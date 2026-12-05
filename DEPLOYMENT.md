@@ -2,6 +2,8 @@
 
 Released November 3, 2026, after owner approval of the launch pass and clean Russound portfolio edition.
 
+On December 5, 2026, [portfolio PR #10](https://github.com/TreezCode/treed-portfolio-v2/pull/10) added `BlogPosting` JSON-LD to the shared article template. Google’s smartphone inspection tool fetched the live Steam story and detected one valid Articles item with its headline, original publication timestamp, author, section, canonical page and cover image. [Google Rich Results Test for the Steam story](https://search.google.com/test/rich-results/result?id=OlzFiUtLTi_0Iul-uv_cRA)
+
 On December 5, 2026, [portfolio PR #9](https://github.com/TreezCode/treed-portfolio-v2/pull/9) published the [Articles index](https://buildwithtreez.com/articles) and the [Steam AI disclosure story](https://buildwithtreez.com/articles/steam-ai-disclosures-november-2026). Both URLs appear in the production sitemap. The public film, poster, share card and dated CSV matched the reviewed files byte for byte. Fresh Chrome and WebKit phone emulations followed the index link, played the 28-second film inline after a tap and sought past 22 seconds. Chrome confirmed decoded audio and video.
 
 On November 15, 2026, Still Atlas began painting the twelve photos in their original rows before the interactive sphere starts. The branded gallery and fixed Netlify edition each passed 22 public file hash checks and 19 private-path checks. The Playground links, sitemap and legacy redirect all lead to the branded gallery. [Portfolio PR #8](https://github.com/TreezCode/treed-portfolio-v2/pull/8) · [Fixed production gallery](https://6af9e65534e5f94d687a273e--buildwithtreez.netlify.app/playground/still-atlas)
@@ -22,7 +24,7 @@ The previous portfolio release was the November 4 temporary Russound hold and Po
 
 | Surface | URL | Release |
 | --- | --- | --- |
-| Portfolio | https://buildwithtreez.com | Git commit `d1e32cba5d7f25ccc714cbf36c79289f5495ee2a`, Netlify deploy `6b1472961649dcfc5c60860f` |
+| Portfolio | https://buildwithtreez.com | Git commit `698185622066a7b1e4afed370e7c79d3a386c1d4`, Netlify deploy `6b1489cc5ecf12a1e933cd79` |
 | Clean Russound experience | https://treez-russound-experience.netlify.app | Netlify deploy `6aea1fb01491af4b74be38d7`; immutable 81-file `experiences/russound/release/upload` artifact |
 
 The initial portfolio [PR #2](https://github.com/TreezCode/treed-portfolio-v2/pull/2) was merged at 18:01:46 UTC, publishing commit `6173ee9356ac1c947e75871cdbdac69656d19811` as deploy `6aea218d53f77b439f44e0f5`. The follow-up above supersedes that deployment. Local `main` was fast-forwarded to the merged release. Later documentation-only commits do not change these deployed application bytes.
