@@ -4,10 +4,12 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
 import { articles, articleDate, articlePath } from '@/data/articles'
-import { createPageMetadata } from '@/lib/metadata'
+import { createPageMetadata, SITE_URL } from '@/lib/metadata'
 import styles from '../articles.module.css'
 
 type Props = { params: Promise<{ slug: string }> }
+
+const author = { name: 'Joey Kubalak', path: '/about' }
 
 export const dynamicParams = false
 
@@ -34,7 +36,7 @@ export async function generateMetadata({ params }: Props) {
       ...metadata.openGraph,
       type: 'article' as const,
       publishedTime: article.date,
-      authors: ['Joey Kubalak'],
+      authors: [author.name],
       section: article.topic,
     },
   }
@@ -43,9 +45,26 @@ export async function generateMetadata({ params }: Props) {
 export default async function ArticlePage({ params }: Props) {
   const article = getArticle((await params).slug)
   const media = article.media
+  const url = new URL(articlePath(article.slug), SITE_URL).href
+  const blogPosting = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    mainEntityOfPage: url,
+    headline: article.title,
+    description: article.description,
+    image: new URL(article.cover.src, SITE_URL).href,
+    datePublished: article.date,
+    articleSection: article.topic,
+    author: { '@type': 'Person', name: author.name, url: new URL(author.path, SITE_URL).href },
+  }
   return (
     <PortfolioShell active="articles" detail>
       <article className={`folio-container ${styles.story}`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPosting).replace(/</g, '\\u003c') }}
+        />
         <header className={styles.opening} data-media={media ? 'true' : undefined}>
           <div className={styles.openingText}>
             <div className={styles.trail}>
@@ -57,8 +76,8 @@ export default async function ArticlePage({ params }: Props) {
             <h1>{article.title}</h1>
             <p className={styles.intro}>{article.intro}</p>
             <div className={styles.facts}>
-              <Link href="/about" rel="author">
-                Joey Kubalak
+              <Link href={author.path} rel="author">
+                {author.name}
               </Link>
               <time dateTime={article.date}>{articleDate(article.date)}</time>
             </div>

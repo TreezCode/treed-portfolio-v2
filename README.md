@@ -10,7 +10,7 @@ The Living Archive browser icon is authored in `src/app/icon.svg`. Run `node scr
 
 Create a story file in `src/data/articles/` using `steam-ai-disclosures.tsx` as an example. Give it a unique URL slug, a topic, an ISO date, a headline, an introduction, and a short description. Write the story in the `body` fragment. Supply a 1200 × 630 PNG cover with alt text for the index and social previews. The lead media can be a video with a poster, an image with alt text, or omitted. Add sources when the story calls for them.
 
-Keep its public assets together under `public/portfolio/<year>/articles/<story>/`. Import the story into `src/data/articles/index.ts` and add it to `entries`. The dated index, article route, metadata and sitemap use that list. Run `npm run build` to check the result.
+Keep its public assets together under `public/portfolio/<year>/articles/<story>/`. Import the story into `src/data/articles/index.ts` and add it to `entries`. The dated index, article route, metadata and sitemap use that list. The story template also generates `BlogPosting` structured data from the entry and its byline. Use the original publication timestamp in UTC when known. Run `npm run build` to check the result.
 
 ## November 2026 release
 

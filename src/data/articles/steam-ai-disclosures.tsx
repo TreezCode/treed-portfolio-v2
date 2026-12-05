@@ -15,7 +15,7 @@ export const steamAiDisclosures = {
   slug: 'steam-ai-disclosures-november-2026',
   title: 'More Steam games disclosed AI use in November 2026 than in all of 2024.',
   topic: 'Games',
-  date: '2026-12-05',
+  date: '2026-12-05T20:23:42Z',
   description:
     'Generative AI disclosures went from 13.4% of new Steam releases in 2024 to 55.5% in November 2026. I checked the release counts and read what developers disclosed.',
   intro:
