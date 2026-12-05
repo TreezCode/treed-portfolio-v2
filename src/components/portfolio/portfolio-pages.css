@@ -31,7 +31,7 @@
     max-width: 260px;
   }
 }
-.folio-header a[aria-current='page'] {
+.folio-header a[aria-current] {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 7px;

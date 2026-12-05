@@ -6,6 +6,12 @@ The portfolio of Joey Kubalak, a software engineer and creative maker. The Novem
 
 The Living Archive browser icon is authored in `src/app/icon.svg`. Run `node scripts/prepare-favicon.mjs` after editing it to regenerate the matching ICO fallback at 16, 32, 48, 64, 128 and 256 pixels. Next.js owns the icon links and their versioned URLs. The Apple home-screen icon remains in `src/app/apple-icon.tsx`.
 
+## Adding an article
+
+Create a story file in `src/data/articles/` using `steam-ai-disclosures.tsx` as an example. Give it a unique URL slug, a topic, an ISO date, a headline, an introduction, and a short description. Write the story in the `body` fragment. Supply a 1200 × 630 PNG cover with alt text for the index and social previews. The lead media can be a video with a poster, an image with alt text, or omitted. Add sources when the story calls for them.
+
+Keep its public assets together under `public/portfolio/<year>/articles/<story>/`. Import the story into `src/data/articles/index.ts` and add it to `entries`. The dated index, article route, metadata and sitemap use that list. Run `npm run build` to check the result.
+
 ## November 2026 release
 
 - `/`: Living Archive, the approved direction with three featured stories and a creative selection.

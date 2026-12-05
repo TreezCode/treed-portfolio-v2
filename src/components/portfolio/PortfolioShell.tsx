@@ -1,19 +1,21 @@
 import Link from 'next/link'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
-import { PortfolioFooter, PortfolioHeader } from './PortfolioChrome'
+import { PortfolioFooter, PortfolioHeader, type PortfolioSection } from './PortfolioChrome'
 import './portfolio.css'
 import './portfolio-pages.css'
 
 export function PortfolioShell({
   children,
   active,
+  detail,
 }: {
   children: React.ReactNode
-  active?: 'work' | 'playground' | 'about' | 'contact'
+  active?: PortfolioSection
+  detail?: boolean
 }) {
   return (
     <div className="folio folio-archive folio-page">
-      <PortfolioHeader active={active} />
+      <PortfolioHeader active={active} detail={detail} />
       <main id="main-content" tabIndex={-1}>
         {children}
       </main>

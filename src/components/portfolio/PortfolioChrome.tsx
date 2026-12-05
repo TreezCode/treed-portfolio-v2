@@ -3,6 +3,8 @@ import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { AnalyticsPreferencesButton } from '@/components/analytics/PortfolioAnalytics'
 import { TieredHeader } from './TieredHeader'
 
+export type PortfolioSection = 'work' | 'playground' | 'articles' | 'about' | 'contact'
+
 export function GeometryMark({ className = '' }: { className?: string }) {
   return (
     <svg
@@ -35,7 +37,7 @@ export function PortfolioHeader({
 }: {
   direction?: 'archive' | 'fieldnotes'
   detail?: boolean
-  active?: 'work' | 'playground' | 'about' | 'contact'
+  active?: PortfolioSection
 }) {
   const home = direction === 'archive' ? '/' : '/directions/fieldnotes'
   return (
@@ -66,6 +68,12 @@ export function PortfolioHeader({
           aria-current={active === 'playground' ? 'page' : undefined}
         >
           Playground
+        </Link>
+        <Link
+          href="/articles"
+          aria-current={active === 'articles' ? (detail ? 'location' : 'page') : undefined}
+        >
+          Articles
         </Link>
         <Link
           className="folio-header__contact"
@@ -108,6 +116,7 @@ export function PortfolioFooter() {
         <Link href="/playground" prefetch={false}>
           Playground
         </Link>
+        <Link href="/articles">Articles</Link>
         <Link href="/about">About</Link>
         <Link href="/contact">Contact</Link>
         <Link href="/privacy">Privacy</Link>
