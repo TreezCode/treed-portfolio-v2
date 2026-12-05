@@ -28,6 +28,12 @@ const pages: Record<string, SocialCard> = {
     label: 'About Joey',
     path: 'buildwithtreez.com/about',
   },
+  articles: {
+    title: 'Articles.',
+    subtitle: 'What I found and what I made along the way.',
+    label: 'Articles by Joey Kubalak',
+    path: 'buildwithtreez.com/articles',
+  },
   contact: {
     title: 'Let’s build something.',
     subtitle: 'Engineering opportunities, product ideas and creative collaboration.',

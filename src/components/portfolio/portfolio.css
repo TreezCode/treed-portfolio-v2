@@ -190,6 +190,7 @@ html:has(.folio-archive) #skip-to-content:focus-visible {
 }
 .folio-header__primary {
   min-height: 46px;
+  flex-wrap: wrap;
   gap: clamp(24px, 3vw, 46px);
 }
 .folio-header__identity .folio-brand {
@@ -1469,7 +1470,7 @@ html:has(.folio-archive) #skip-to-content:focus-visible {
   }
   .folio-header__primary {
     min-height: 44px;
-    gap: 28px;
+    gap: 0 clamp(10px, 4vw, 28px);
   }
   .folio-header__primary a {
     font-size: 13px;

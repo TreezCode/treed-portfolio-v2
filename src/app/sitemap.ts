@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { indexablePortfolioProjects } from '@/data/portfolio'
+import { articles, articlePath } from '@/data/articles'
+import { SITE_URL } from '@/lib/metadata'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -29,6 +31,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
+    {
+      url: `${SITE_URL}/articles`,
+      lastModified: new Date(articles[0].date),
+    },
+    ...articles.map((article) => ({
+      url: `${SITE_URL}${articlePath(article.slug)}`,
+      lastModified: new Date(article.date),
+    })),
     ...indexablePortfolioProjects.map((project) => ({
       url: `https://buildwithtreez.com/work/${project.id}`,
       lastModified: new Date('2026-11-03'),

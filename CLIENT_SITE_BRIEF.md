@@ -66,6 +66,10 @@ The subsequent Playground hub and Portal Keeper case study reuse the same-day po
 
 The Still Atlas card uses the gallery’s twelve original stills and its sphere and grid controls to describe what visitors can do. The Playground card and share copy reuse the existing portfolio audience research. Research not needed for the gallery link label.
 
+### December 5, 2026 · Articles and the Steam film
+
+Fallback research for the first article and its X caption. The Build With Treez OpenSEO project (US, English) had no saved Steam keywords or reports on December 5. The article follows the question an English-speaking viewer could bring from the film: how much a busy release month explains, and what developers actually disclosed. The headline uses “disclosed AI use.” PCGame’s December 5 snapshot supplies the figures and change in collection method. Valve’s survey and the Steam disclosures for Tryll Colony and Power Grid Tycoon supply the developer terminology and examples. At 2024’s exact rate, 6,076 releases would yield about 812 disclosures (6,076 × 2,323 ÷ 17,387). The X draft uses that same reporting. No paid query or search-volume estimate was needed.
+
 ## Acceptance and measurement
 
 Make identity, real work and next actions legible at desktop and mobile widths. Retain native scrolling, keyboard access, reduced-motion parity and useful failure states. Verify normal-motion sequences as well as settled views. Record actual browser coverage and remaining physical-device limits in `LAUNCH_SCORECARD.md`.
