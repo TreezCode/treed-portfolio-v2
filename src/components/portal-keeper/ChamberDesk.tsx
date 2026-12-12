@@ -26,7 +26,7 @@ import {
   type RoomProgress,
   type TableState,
 } from './chambers'
-import type { KeeperChime } from './keeper-audio'
+import type { KeeperChime, KeeperCue } from './keeper-audio'
 
 const ChamberModel = dynamic(() => import('./ChamberModel'), {
   ssr: false,
@@ -92,7 +92,7 @@ export function RoomMap({ journey, visit, ready }: RoomNavigation & { ready: boo
 
 type Props = RoomNavigation & {
   room: Chamber
-  onChange: (progress: RoomProgress, chime: KeeperChime) => void
+  onChange: (progress: RoomProgress, chime: KeeperChime, cue?: KeeperCue) => void
   paused: boolean
   reducedMotion: boolean
   saveAvailable: boolean
@@ -133,11 +133,12 @@ export function ChamberDesk({
   const linked = room.instruments.filter((piece) => piece.links.length)
   const needsSplit = room.instruments.some((piece) => piece.kind === 'splitter')
 
-  function change(next: TableState, chime: KeeperChime) {
+  function change(next: TableState, chime: KeeperChime, cue?: KeeperCue) {
     setHistory((old) => [...old.slice(-79), state])
     onChange(
       { state: next, best: next.entered ? Math.min(next.moves, best ?? Infinity) : best },
-      chime
+      chime,
+      cue
     )
   }
   function turn(i: number) {
@@ -151,9 +152,19 @@ export function ChamberDesk({
       return id + ' ' + ['rising', 'falling', 'open'][position]
     })
     setNotice(status.join(', ') + '.')
-    const awake = traceChamber(room, points).solved
-    if (awake) setHint(0)
-    change({ turns: points, moves: moves + 1, entered: false }, awake ? 'wake' : 'move')
+    const next = traceChamber(room, points)
+    if (next.solved) setHint(0)
+    change(
+      { turns: points, moves: moves + 1, entered: false },
+      next.solved && !trace.solved ? 'wake' : 'move',
+      {
+        piece: i,
+        pan: (piece.x - 3) * 0.17,
+        linked: piece.links.length > 0,
+        lit: next.lit,
+        newLight: next.lit.filter((socket) => !trace.lit.includes(socket)),
+      }
+    )
   }
   function undo() {
     const previous = history.at(-1)

@@ -9,6 +9,39 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+test('Sound settings pause the flight and remember the mix without opting in on reload', async ({
+  page,
+}) => {
+  await page.goto(url)
+  await button(page, 'Sound off').click()
+  await expect(button(page, 'Sound on')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Expand').click()
+  await button(page, 'Start flight').click()
+  await button(page, 'Sound settings').click()
+  const mixer = page.getByRole('dialog', { name: 'Sound', exact: true })
+  const effects = mixer.getByRole('slider', { name: 'Effects' })
+  await effects.press('Home')
+  await effects.press('ArrowRight')
+  await expect(effects).toHaveValue('1')
+  await page.keyboard.press('p')
+  await page.keyboard.press('Escape')
+  await expect(mixer).not.toBeVisible()
+  await expect(button(page, 'Exit expanded view')).toBeVisible()
+  await button(page, 'Resume').click()
+  await expect(page.locator('canvas')).toBeFocused()
+  await button(page, 'Sound on').click()
+  await expect(button(page, 'Sound off')).toBeVisible()
+  await expect(page.locator('canvas')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(button(page, 'Pulse')).toBeDisabled()
+  await button(page, 'Sound off').press('Space')
+  await expect(button(page, 'Sound on')).toBeFocused()
+  await page.reload()
+  await expect(button(page, 'Sound off')).toHaveAttribute('aria-pressed', 'false')
+  await button(page, 'Sound settings').click()
+  await expect(effects).toHaveValue('1')
+})
+
 test('Wickwing supports a keyboard flight, safe pause, restart, and changing routes', async ({
   page,
 }) => {

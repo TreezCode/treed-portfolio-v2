@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,7 +16,10 @@ import {
   Star,
   Wind,
 } from 'lucide-react'
+import { SoundControls } from '@/components/arcade/SoundControls'
+import { useFlightSound } from '@/components/arcade/useFlightSound'
 import { Flight, height, flights, artUrl, pulseDelay, capacity, type Point } from './flight'
+import { makeEffects } from './foley'
 import { playScene, titleScene } from './art'
 import { NightCard, type Receipt } from './NightCard'
 import {
@@ -40,6 +43,7 @@ const dailyTip =
   'Carry fireflies to the 2× lantern for double points. Shadows steal up to two fireflies.'
 const storage = 'wickwing:records:v1'
 const lastFlight = 'wickwing:last-flight:v1'
+const soundscapes = ['wood', 'tide', 'dawn', 'endless'] as const
 const directions = new Set([
   'KeyW',
   'KeyS',
@@ -112,6 +116,22 @@ export default function Wickwing() {
   const primary = useRef<HTMLButtonElement>(null)
   const result = useRef<HTMLHeadingElement>(null)
   const game = useRef<Flight | null>(null)
+  const { controls, play, scene, update } = useFlightSound(makeEffects)
+  const transition = useCallback(
+    (next: Mode, restart = false) => {
+      const run = game.current
+      if (run && (next === 'playing' || next === 'paused')) {
+        scene(run.night ? 'night' : soundscapes[run.id], {
+          paused: next === 'paused',
+          restart,
+          entrance: restart ? 'start' : undefined,
+        })
+      } else if (next === 'title') scene('title')
+      else if (next === 'lost' || next === 'complete') scene(next, { entrance: next })
+      setMode(next)
+    },
+    [scene]
+  )
   const held = useRef(new Set<string>())
   const pointer = useRef<Point | null>(null)
   const flight = flights[id]
@@ -164,7 +184,7 @@ export default function Wickwing() {
   function leave() {
     game.current = null
     setReceipt(null)
-    setMode('title')
+    transition('title')
   }
   function start(next = id) {
     const c = screen.current!
@@ -175,6 +195,7 @@ export default function Wickwing() {
       course ?? undefined
     )
     game.current = run
+    run.onCue = play
     setReceipt(null)
     try {
       if (!course) localStorage.setItem(lastFlight, JSON.stringify({ id: next, calm }))
@@ -185,7 +206,7 @@ export default function Wickwing() {
     // Keep Pulse accessible if a first-time visitor starts without choosing analytics.
     if (window.innerHeight < 550 || document.querySelector('.analytics-notice')) setExpanded(true)
     setId(next)
-    setMode('playing')
+    transition('playing', true)
   }
   function steer(e: PointerEvent<HTMLCanvasElement>) {
     if (!playing || (e.pointerType !== 'mouse' && !e.buttons && e.type !== 'pointerdown')) return
@@ -240,6 +261,7 @@ export default function Wickwing() {
           run.step(1 / 120, pointer.current, axis)
           accumulator -= 1 / 120
         }
+        update(run)
         if (elapsed >= tick || run.phase !== 'flying') {
           setHud(snapshot(run))
           tick = elapsed + 0.08
@@ -277,7 +299,7 @@ export default function Wickwing() {
               /* Private browsing. */
             }
           }
-          setMode(run.phase)
+          transition(run.phase)
           return
         }
       }
@@ -298,7 +320,7 @@ export default function Wickwing() {
       paint()
     }
     function pause() {
-      if (playing && !finished) setMode('paused')
+      if (playing && !finished) transition('paused')
     }
     // A portrait run rotated into landscape needs the full height, including
     // the area normally occupied by the portfolio's fixed navigation.
@@ -317,10 +339,11 @@ export default function Wickwing() {
     }
     function keydown(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.target instanceof Element && e.target.closest('[data-arcade-mix]')) return
       if (expanded && e.key === 'Tab') {
-        const targets = bounds.querySelectorAll<HTMLElement>(
-          'canvas[tabindex="0"],button:enabled,input'
-        )
+        const targets = Array.from(
+          bounds.querySelectorAll<HTMLElement>('canvas[tabindex="0"],button:enabled,input')
+        ).filter((item) => item.getClientRects().length)
         const first = targets[0]
         const last = targets[targets.length - 1]
         if (
@@ -338,7 +361,7 @@ export default function Wickwing() {
       }
       if (e.code === 'KeyP' && (playing || mode === 'paused') && !e.repeat) {
         if (playing) pause()
-        else setMode('playing')
+        else transition('playing')
       }
       if (!playing) return
       if (directions.has(e.code)) {
@@ -392,7 +415,7 @@ export default function Wickwing() {
       shortLandscape.removeEventListener('change', rotate)
       reduce.removeEventListener('change', sync)
     }
-  }, [mode, playing, title, expanded, saveId, dailyMarks])
+  }, [mode, playing, title, expanded, saveId, dailyMarks, transition, update])
 
   return (
     <div className={styles.page}>
@@ -500,6 +523,7 @@ export default function Wickwing() {
               })}
             </div>
           )}
+          {title && <SoundControls {...controls} className={styles.titleSound} />}
           {expanded && title && (
             <button
               className={styles.shrink}
@@ -565,7 +589,7 @@ export default function Wickwing() {
                       ref={primary}
                       onClick={() =>
                         mode === 'paused'
-                          ? setMode('playing')
+                          ? transition('playing')
                           : start(mode === 'complete' ? id + 1 : id)
                       }
                     >
@@ -621,11 +645,21 @@ export default function Wickwing() {
             </span>
             <span className={styles.counter}>{hud.points} pts</span>
             {!daily && <span className={styles.time}>{(hud.tenths / 10).toFixed(1)} s</span>}
+            <SoundControls
+              {...controls}
+              compact
+              onPointerToggle={() => {
+                if (playing) screen.current?.focus({ preventScroll: true })
+              }}
+              onOpen={() => {
+                if (playing) transition('paused')
+              }}
+            />
             <button
               type="button"
               aria-label={mode === 'paused' ? 'Resume flight' : 'Pause flight'}
               disabled={mode === 'complete' || mode === 'lost'}
-              onClick={() => setMode(playing ? 'paused' : 'playing')}
+              onClick={() => transition(playing ? 'paused' : 'playing')}
             >
               {playing ? <Pause size={17} /> : <Play size={17} />}
             </button>

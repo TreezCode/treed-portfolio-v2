@@ -66,6 +66,8 @@ export const artUrl = (id: number) => '/portfolio/wickwing/scenery-' + flights[i
 
 // A scene is independent of the DOM, display refresh rate, and input device.
 export class Flight {
+  // Optional presentation events. Positions use the same scale on every screen.
+  onCue?: (event: string, position: number) => void
   id: number
   calm: boolean
   width: number
@@ -221,6 +223,7 @@ export class Flight {
     this.chargedAt = this.clock + pulseDelay
     this.protectedUntil = Math.max(this.protectedUntil, this.clock + 0.68)
     const radius = 208 * this.scale
+    this.onCue?.('pulse', this.hero.x / this.width)
     this.burst(this.hero, radius, '#87fff4')
     this.repel(this.hero, radius)
     for (const mote of this.motes) {
@@ -234,6 +237,7 @@ export class Flight {
     this.burst(mote, 35, '#ffda63')
     mote.phase = -1
     this.carrying++
+    this.onCue?.('mote' + this.carrying, mote.x / this.width)
     if (!this.night) this.points += 10
   }
   private spawn(dive: boolean) {
@@ -241,6 +245,7 @@ export class Flight {
     const y = (this.random() * 0.84 + 0.08) * height
     const speed = (dive ? 450 + 60 * this.id : 0) * this.scale
     const angle = Math.atan2(this.hero.y - y, this.hero.x - x)
+    if (dive) this.onCue?.('dive', x < 0 ? 0 : 1)
     this.shadows.push({
       x,
       y,
@@ -284,6 +289,7 @@ export class Flight {
         const dropped = Math.min(this.carrying, 2)
         this.carrying = Math.max(0, this.carrying - 2)
         this.protectedUntil = this.clock + 2
+        this.onCue?.('hit', this.hero.x / this.width)
         this.burst(this.hero, 90, '#ff8aab', this.night ? (dropped ? '−' + dropped : '') : '−1')
         if (this.hp === 0) this.phase = 'lost'
         return false
@@ -340,11 +346,13 @@ export class Flight {
     for (const lamp of this.lanterns) {
       if (!this.carrying || lamp.light === capacity || distance(lamp, p) > 56 * this.scale) continue
       const n = Math.min(this.carrying, capacity - lamp.light)
-      const delivery = n * (this.night ? (this.bonusLamp === lamp ? 100 : 50) : 40)
+      const bonus = this.bonusLamp === lamp
+      const delivery = n * (this.night ? (bonus ? 100 : 50) : 40)
       this.carrying -= n
       lamp.light += n
       this.points += delivery
       if (lamp.light === capacity) {
+        this.onCue?.(bonus ? 'double' : 'lit', lamp.x / this.width)
         this.points += 200
         this.burst(lamp, 174 * this.scale, '#ffdf85', this.night ? '+' + (delivery + 200) : '+200')
         this.repel(lamp, 174 * this.scale)
@@ -367,7 +375,10 @@ export class Flight {
             this.hp * 100 + Math.max(0, Math.ceil((flights[this.id].target - this.clock) * 10))
           return
         }
-      } else this.burst(lamp, 60, '#ffecb3', '+' + delivery)
+      } else {
+        this.onCue?.(bonus ? 'bonus' : 'bank', lamp.x / this.width)
+        this.burst(lamp, 60, '#ffecb3', '+' + delivery)
+      }
     }
     this.hazards(dt)
   }

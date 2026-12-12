@@ -6,6 +6,47 @@ const game = '/play/portal-keeper'
 const story = '/work/portal-keeper'
 const afterHours = '#bench=v1.orbit.7.4.72.37.36.271828.cosmic'
 
+test('page spacing survives shared typography and production CSS ordering', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const checkLayout = async (path: string, margins: Record<string, number>) => {
+    await page.goto(path)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [390, 660, 786, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const [selector, minimum] of Object.entries(margins)) {
+        const spaces = await page.locator(selector).evaluateAll((elements) =>
+          elements.map((e) => {
+            const before = e.previousElementSibling!
+            return e.getBoundingClientRect().top - before.getBoundingClientRect().bottom
+          })
+        )
+        const message = path + ' at ' + width + 'px, ' + selector
+        expect(spaces.length, message).toBeGreaterThan(0)
+        expect(Math.min(...spaces), message).toBeGreaterThanOrEqual(minimum)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width
+      )
+    }
+  }
+  await checkLayout('/', {
+    '#folio-title + p': 19,
+    '#folio-title + p + div': 19,
+    '#work article h3': 19,
+    '[aria-labelledby="worlds-title"] h3': 11,
+    '#home-about-title + p': 20,
+  })
+  await checkLayout('/articles', { 'main article h2': 10, 'main article h2 + p': 10 })
+  await checkLayout('/articles/portfolio-redesign-with-astra', {
+    'article p + p': 14,
+    'article p + h2': 32,
+  })
+  await checkLayout(hub, { '.playground-story h2 + p': 17 })
+})
+
 test('Astra story compares real screens and links the interactive swarm to the print tutorial', async ({
   page,
 }) => {

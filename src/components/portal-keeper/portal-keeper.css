@@ -353,9 +353,10 @@
 }
 .keeper-utilities > div {
   display: flex;
-  gap: 20px;
+  align-items: center;
+  gap: 14px;
 }
-.folio .keeper-utilities button,
+.folio .keeper-utilities > div > button,
 .folio .keeper-actions button {
   display: inline-flex;
   justify-content: center;
@@ -364,7 +365,7 @@
   min-height: 44px;
   font-size: 12px;
 }
-.keeper-utilities button[aria-pressed='true'] {
+.keeper-utilities > div > button[aria-pressed='true'] {
   color: var(--accent);
 }
 .portal-keeper button:disabled {
@@ -396,7 +397,7 @@
   border-radius: 6px;
 }
 .keeper-selectors button:hover,
-.keeper-utilities button:enabled:hover {
+.keeper-utilities > div > button:enabled:hover {
   color: var(--accent);
 }
 .keeper-selectors button[aria-pressed='true'] .keeper-instrument-mark {
@@ -689,6 +690,7 @@
     font-size: 12px;
   }
   .keeper-utilities > div {
+    gap: 6px;
     width: 100%;
     justify-content: space-between;
   }
@@ -768,6 +770,11 @@
   .folio .keeper-completion h2,
   .folio .keeper-utilities button {
     scroll-margin-top: calc(var(--folio-header-visible-height) + 16px);
+  }
+}
+@media (max-width: 360px) {
+  .keeper-utilities [data-arcade-sound] button > span {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

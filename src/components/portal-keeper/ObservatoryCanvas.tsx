@@ -1207,10 +1207,12 @@ function World(props: ObservatoryCanvasProps) {
 
 /** DOM controls own keyboard interaction and the diagram fallback. */
 export default function ObservatoryCanvas(props: ObservatoryCanvasProps) {
-  const supported = useWebGL(props.onFailure)
+  const { supported, canvasRef, canvasKey } = useWebGL(props.onFailure)
   if (!supported) return null
   return (
     <Canvas
+      key={canvasKey}
+      ref={canvasRef}
       orthographic
       camera={{ position: [8.5, 11, 14], near: 0.1, far: 70, zoom: 50 }}
       dpr={[1, 1.5]}

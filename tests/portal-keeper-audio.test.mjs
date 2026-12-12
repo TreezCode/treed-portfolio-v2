@@ -11,7 +11,7 @@ class FakeContext {
     this.currentTime = 5
     this.destination = {}
     this.resumes = []
-    this.oscillators = []
+    this.sources = []
     this.gains = []
     this.closeCalls = 0
   }
@@ -44,14 +44,31 @@ class FakeContext {
     return Promise.resolve()
   }
 
-  createOscillator() {
-    const oscillator = {
-      frequency: { value: 0 },
+  createBuffer(channels, length) {
+    const data = new Float32Array(length)
+    return { getChannelData: () => data }
+  }
+
+  createStereoPanner() {
+    return {
+      pan: { value: 0 },
+      connect(node) {
+        this.bus = node
+      },
+      disconnect() {},
+    }
+  }
+
+  createBufferSource() {
+    const source = {
+      playbackRate: { value: 0 },
       starts: [],
       stops: [],
       disconnected: false,
       onended: null,
-      connect() {},
+      connect(node) {
+        this.output = node
+      },
       disconnect() {
         this.disconnected = true
       },
@@ -62,19 +79,21 @@ class FakeContext {
         this.stops.push(time)
       },
     }
-    this.oscillators.push(oscillator)
-    return oscillator
+    this.sources.push(source)
+    return source
   }
 
   createGain() {
     const gain = {
       gain: {
-        setValueAtTime() {},
-        linearRampToValueAtTime() {},
-        exponentialRampToValueAtTime() {},
+        setTargetAtTime(value) {
+          this.value = value
+        },
       },
       disconnected: false,
-      connect() {},
+      connect(node) {
+        this.output = node
+      },
       disconnect() {
         this.disconnected = true
       },
@@ -113,20 +132,20 @@ test('audio is lazy, opt-in and releases both nodes and device when muted', () =
 
   audio.setEnabled(true)
   const context = contexts[0]
-  assert.equal(context.oscillators.length, 1)
-  assert.equal(context.oscillators[0].starts.length, 1)
+  assert.equal(context.sources.length, 3)
+  assert.equal(context.sources[0].starts.length, 1)
   assert.equal(state.failures, 0)
 
   audio.setEnabled(false)
   assert.equal(context.closeCalls, 1)
   assert.equal(context.state, 'closed')
-  assert.equal(context.oscillators[0].onended, null)
-  assert.equal(context.oscillators[0].stops.length, 2)
-  assert.ok(context.oscillators[0].disconnected)
+  assert.equal(context.sources[0].onended, null)
+  assert.equal(context.sources[0].stops.length, 1)
+  assert.ok(context.sources[0].disconnected)
   assert.ok(context.gains[0].disconnected)
   audio.play('enter')
   assert.equal(contexts.length, 1)
-  assert.equal(context.oscillators.length, 1)
+  assert.equal(context.sources.length, 3)
 })
 
 test('the next explicit action resumes suspended or interrupted sound immediately', async (t) => {
@@ -141,7 +160,7 @@ test('the next explicit action resumes suspended or interrupted sound immediatel
       assert.equal(context.resumes.length, 1)
       await flush()
       assert.equal(context.state, 'running')
-      assert.equal(context.oscillators.length, 5)
+      assert.equal(context.sources.length, 8)
       assert.equal(contexts.length, 1)
       audio.dispose()
     })
@@ -163,7 +182,7 @@ test('muting or disposing while resume is unresolved cancels late sounds and fai
         if (settlement === 'resolve') context.resolveResume(0)
         else context.resumes[0].reject(new Error('Late browser rejection'))
         await flush()
-        assert.equal(context.oscillators.length, 0)
+        assert.equal(context.sources.length, 0)
         assert.equal(state.failures, 0)
         audio.play('move')
         assert.equal(contexts.length, 1)
@@ -184,14 +203,16 @@ test('later gestures can recover pending resume and only their current feedback 
   context.resolveResume(0)
   context.resumes[1].reject(new Error('Stale attempt rejected'))
   await flush()
-  assert.equal(context.oscillators.length, 0)
+  assert.equal(context.sources.length, 0)
   assert.equal(state.failures, 0)
 
   context.resolveResume(2)
   await flush()
   assert.deepEqual(
-    context.oscillators.map((node) => node.frequency.value),
-    [440, 587.33, 659.25, 880]
+    context.sources
+      .map((node) => node.starts[0] - context.currentTime)
+      .map((delay) => Math.round(delay * 1000)),
+    [0, 290, 16, 211, 635]
   )
   t.mock.timers.tick(3000)
   assert.equal(state.failures, 0)
@@ -205,7 +226,7 @@ test('a device context closed by the browser is replaced on the next explicit ac
   contexts[0].state = 'closed'
   audio.play('move')
   assert.equal(contexts.length, 2)
-  assert.equal(contexts[1].oscillators.length, 1)
+  assert.equal(contexts[1].sources.length, 1)
   assert.equal(state.failures, 0)
   audio.dispose()
 })
@@ -220,11 +241,11 @@ test('hiding drops active and queued notes; returning stays quiet until a fresh 
   state.visible = false
   audio.quiet()
   assert.equal(first.closeCalls, 1)
-  assert.equal(first.oscillators[0].onended, null)
-  assert.ok(first.oscillators[0].disconnected)
+  assert.equal(first.sources[0].onended, null)
+  assert.ok(first.sources[0].disconnected)
   first.resolveResume(0)
   await flush()
-  assert.equal(first.oscillators.length, 1)
+  assert.equal(first.sources.length, 3)
   audio.play('enter')
   assert.equal(contexts.length, 1)
 
@@ -233,7 +254,7 @@ test('hiding drops active and queued notes; returning stays quiet until a fresh 
   assert.equal(contexts.length, 1)
   audio.play('move')
   assert.equal(contexts.length, 2)
-  assert.equal(contexts[1].oscillators.length, 1)
+  assert.equal(contexts[1].sources.length, 1)
   assert.equal(state.failures, 0)
   audio.dispose()
 })
@@ -246,12 +267,12 @@ test('rejected resumes release the failed device and allow explicit retry', asyn
   await flush()
   assert.equal(state.failures, 1)
   assert.equal(contexts[0].closeCalls, 1)
-  assert.equal(contexts[0].oscillators.length, 0)
+  assert.equal(contexts[0].sources.length, 0)
   audio.play('move')
   assert.equal(contexts.length, 1)
   audio.setEnabled(true)
   assert.equal(contexts.length, 2)
-  assert.equal(contexts[1].oscillators.length, 1)
+  assert.equal(contexts[1].sources.length, 3)
   audio.dispose()
 })
 
@@ -267,10 +288,10 @@ test('a never-settled resume times out, releases its device and leaves retry usa
   assert.equal(contexts[0].closeCalls, 1)
   audio.setEnabled(true)
   assert.equal(contexts.length, 2)
-  assert.equal(contexts[1].oscillators.length, 1)
+  assert.equal(contexts[1].sources.length, 3)
   contexts[0].resolveResume(0)
   await flush()
-  assert.equal(contexts[0].oscillators.length, 0)
+  assert.equal(contexts[0].sources.length, 0)
   assert.equal(state.failures, 1)
   audio.dispose()
 })
@@ -279,13 +300,50 @@ test('ended notes clean their nodes and are not stopped again during later dispo
   const { audio, contexts } = setup()
   audio.setEnabled(true)
   const {
-    oscillators: [oscillator],
-    gains: [gain],
+    sources: [source],
   } = contexts[0]
-  oscillator.onended()
-  assert.ok(oscillator.disconnected)
+  const gain = source.output
+  source.onended()
+  assert.ok(source.disconnected)
   assert.ok(gain.disconnected)
-  assert.equal(oscillator.stops.length, 1)
+  assert.equal(source.stops.length, 0)
   audio.dispose()
-  assert.equal(oscillator.stops.length, 1)
+  assert.equal(source.stops.length, 0)
+})
+
+test('six room voicings share an instrument but have distinct opening intervals or roots', () => {
+  const { audio, contexts } = setup()
+  const keys = new Set()
+  audio.setEnabled(true)
+  const context = contexts[0]
+  const glass = context.sources[0].buffer
+  for (const room of ['observatory', 'glasshouse', 'tide', 'kiln', 'orrery', 'garden']) {
+    audio.play('visit', { room })
+    const [low, body, high] = context.sources.slice(-3)
+    assert.equal(low.buffer, glass)
+    assert.equal(high.buffer, glass)
+    assert.notEqual(body.buffer, glass)
+    keys.add([low, body, high].map((node) => node.playbackRate.value).join(','))
+  }
+  assert.equal(keys.size, 6)
+  audio.dispose()
+})
+
+test('new sockets sing against held notes on separate, live mix channels', () => {
+  const { audio, contexts } = setup()
+  audio.setLevels({ effects: 38, music: 27, ambience: 12 })
+  audio.setEnabled(true)
+  const context = contexts[0]
+  audio.play('move', { room: 'garden', piece: 1, lit: [0, 2], newLight: [2] })
+  const [click, pot, held, fresh, air] = context.sources.slice(-5)
+  const bus = (node) => node.output.output.bus.gain.value
+  assert.deepEqual([click, pot, held, fresh, air].map(bus), [0.38, 0.38, 0.27, 0.27, 0.12])
+  assert.ok(fresh.output.gain.value > held.output.gain.value)
+  assert.notEqual(fresh.playbackRate.value, held.playbackRate.value)
+  audio.setLevels({ effects: 0, music: 75, ambience: 50 })
+  assert.deepEqual([click, pot, held, fresh, air].map(bus), [0, 0, 0.75, 0.75, 0.5])
+  for (let i = 0; i < 90; i++) audio.play('move', { piece: 1 })
+  assert.ok(context.sources.filter((source) => !source.disconnected).length <= 32)
+  audio.dispose()
+  assert.ok(context.sources.every((source) => source.disconnected))
 })

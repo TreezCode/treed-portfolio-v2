@@ -78,6 +78,21 @@ test('a pulse respects capacity, cooldown and protection, and repelling alone ea
   assert.ok(game.shadows.every((s) => distance(s, game.hero) >= 110))
 })
 
+test('a pulse voices each collected firefly once and stays silent during cooldown', () => {
+  const game = new Flight(0, 840)
+  const events = []
+  game.onCue = (name, position) => {
+    assert.ok(position >= 0 && position <= 1)
+    events.push(name)
+  }
+  game.pulse()
+  game.pulse()
+  assert.deepEqual(events, ['pulse', 'mote1', 'mote2', 'mote3', 'mote4', 'mote5'])
+  advanceUntil(game, () => game.lit === 1, 2, game.lanterns[0])
+  assert.equal(events.at(-1), 'lit')
+  assert.equal(events.length, 7)
+})
+
 test('a collision costs a heart and two fireflies, with a recovery window before defeat', () => {
   const game = new Flight(2, 840)
   game.pulse()

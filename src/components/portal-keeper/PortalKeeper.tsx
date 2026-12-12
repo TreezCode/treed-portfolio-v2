@@ -2,14 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import {
-  useCallback,
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,9 +13,8 @@ import {
   Play,
   RotateCcw,
   Undo2,
-  Volume2,
-  VolumeX,
 } from 'lucide-react'
+import { SoundControls, useMixLevels } from '@/components/arcade/SoundControls'
 import {
   applyMove,
   describeState,
@@ -106,6 +98,7 @@ export default function PortalKeeper() {
   const [visible, setVisible] = useState(true)
   const [hintLevel, setHintLevel] = useState(0)
   const [sound, setSound] = useState(false)
+  const { levels, setLevel } = useMixLevels()
   const [notice, setNotice] = useState('')
   const [saveAvailable, setSaveAvailable] = useState(true)
   const audioRef = useRef<KeeperAudio | null>(null)
@@ -197,13 +190,18 @@ export default function PortalKeeper() {
     // Do not automatically resume audio outside a user gesture on return.
     if (!documentVisible) audioRef.current?.quiet()
   }, [documentVisible])
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    audioRef.current?.setLevels(levels)
+  }, [levels])
+  useEffect(() => {
+    const quiet = () => audioRef.current?.quiet()
+    window.addEventListener('pagehide', quiet)
+    return () => {
+      window.removeEventListener('pagehide', quiet)
       audioRef.current?.dispose()
       audioRef.current = null
-    },
-    []
-  )
+    }
+  }, [])
   useEffect(() => {
     if (!state.entered || room) return
     const frame = requestAnimationFrame(() => completionRef.current?.focus())
@@ -223,7 +221,8 @@ export default function PortalKeeper() {
       })
     }
     setSound(!sound)
-    audioRef.current.setEnabled(!sound)
+    audioRef.current.setLevels(levels)
+    audioRef.current.setEnabled(!sound, journey.active)
   }
 
   function change(next: PuzzleState) {
@@ -242,10 +241,20 @@ export default function PortalKeeper() {
     }
     dispatch({ type: 'change', state: next })
     setNotice('')
-    if (sound)
+    if (sound) {
+      const trace = traceLight(next)
+      const sockets = (beam: typeof light) =>
+        [beam.hits.includes('mirrorB'), beam.receiverLit, beam.hits.includes('lens')].flatMap(
+          (hit, i) => (hit ? [i] : [])
+        )
+      const lit = sockets(trace)
+      const before = sockets(light)
+      const piece = mechanisms.findIndex(({ id }) => id === selected)
       audioRef.current?.play(
-        next.entered ? 'enter' : traceLight(next).solved && !light.solved ? 'wake' : 'move'
+        next.entered ? 'enter' : trace.solved && !light.solved ? 'wake' : 'move',
+        { piece, pan: (piece - 1) * 0.4, lit, newLight: lit.filter((i) => !before.includes(i)) }
       )
+    }
   }
   function rotate(delta: 1 | -1) {
     change(applyMove(state, { type: 'rotate', target: selected, delta }))
@@ -256,6 +265,7 @@ export default function PortalKeeper() {
     if (!session.hydrated || id === journey.active) return
     setJourney((current) => ({ ...current, active: id }))
     setNotice('')
+    if (sound) audioRef.current?.play('visit', { room: id })
     requestAnimationFrame(() => {
       const map = mapRef.current
       map?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true })
@@ -286,10 +296,13 @@ export default function PortalKeeper() {
         {paused || reducedMotion ? <Play size={15} /> : <Pause size={15} />}
         <span>{reducedMotion ? 'Still' : paused ? 'Play' : 'Pause'}</span>
       </button>
-      <button type="button" onClick={toggleSound} aria-pressed={sound}>
-        {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
-        <span>Sound {sound ? 'on' : 'off'}</span>
-      </button>
+      <SoundControls
+        enabled={sound}
+        onToggle={toggleSound}
+        levels={levels}
+        setLevel={setLevel}
+        credit="Six Doors of Glass"
+      />
     </>
   )
 
@@ -321,13 +334,13 @@ export default function PortalKeeper() {
             reducedMotion={reducedMotion}
             saveAvailable={saveAvailable}
             soundNotice={notice.startsWith('Sound') ? notice : ''}
-            onChange={(progress, chime) => {
+            onChange={(progress, chime, cue) => {
               setJourney((current) => ({
                 ...current,
                 last: progress.state.entered ? room.id : current.last,
                 rooms: { ...current.rooms, [room.id]: progress },
               }))
-              if (sound) audioRef.current?.play(chime)
+              if (sound) audioRef.current?.play(chime, { ...cue, room: room.id })
             }}
           />
         </div>
@@ -548,6 +561,7 @@ export default function PortalKeeper() {
                   disabled={!session.history.length}
                   onClick={() => {
                     dispatch({ type: 'undo' })
+                    if (sound) audioRef.current?.play('move')
                     setNotice('Last move undone.')
                   }}
                 >

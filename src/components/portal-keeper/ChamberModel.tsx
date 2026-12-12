@@ -155,13 +155,15 @@ export default function ChamberModel(props: Props) {
   const { room, turns, selected, trace, entered, paused, reducedMotion, angle, onFailure } = props
   const active = !paused && !reducedMotion
   const stage = useRef<HTMLDivElement>(null)
-  const supported = useWebGL(onFailure)
+  const { supported, canvasRef, canvasKey } = useWebGL(onFailure)
   return (
     <div className="keeper-chamber-art">
       <div ref={stage} className="keeper-chamber-board chamber-model" data-open={entered}>
         <div className="keeper-loading">Opening the room…</div>
         {supported && (
           <Canvas
+            key={canvasKey}
+            ref={canvasRef}
             orthographic
             camera={{ near: 0.1, far: 60, zoom: 50, position: [2, 12, 11] }}
             dpr={[1, 1.65]}

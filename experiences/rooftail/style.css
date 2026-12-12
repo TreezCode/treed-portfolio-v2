@@ -914,6 +914,7 @@ noscript a {color:var(--orange);}
 #sound[aria-pressed="true"] { color:var(--orange); }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on,
 #game:not([data-screen="title"]) #sound span,
+#game[data-screen="menu"] #sound,
 #game:not([data-screen="title"]) #mix {display:none}
 #game[data-screen="title"] #sound {
   display:flex;

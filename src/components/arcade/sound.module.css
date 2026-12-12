@@ -1,0 +1,176 @@
+.group[data-arcade-sound] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+  isolation: isolate;
+}
+.group[data-arcade-sound] > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: 99px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.group[data-arcade-sound] > button[aria-pressed='true'] {
+  color: var(--accent, #ffcb84);
+}
+.group[data-arcade-sound] > button:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.group[data-arcade-sound] > button:focus-visible,
+.mixer :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.message {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  color: #ffefda;
+  background: #161425;
+  box-shadow: 0 8px 28px #0004;
+  padding: 12px 15px;
+  min-width: min(220px, 55vw);
+  white-space: normal;
+  font: 500 13px/1.4 system-ui;
+  border-radius: 12px;
+  z-index: 3;
+}
+.mixer[data-arcade-mix] {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(394px, 92vw);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #fff2dd;
+  color-scheme: dark;
+  background: linear-gradient(135deg, #282538, #111524 80%);
+  border: 1px solid #e7cfa54d;
+  border-radius: 20px;
+  box-shadow: 0 18px 110px #050310aa;
+  font:
+    500 14px/1.32 var(--font-archivo, system-ui),
+    sans-serif;
+}
+.mixer::backdrop {
+  background: #020410ad;
+  backdrop-filter: blur(5px);
+}
+.mixer form {
+  padding: clamp(16px, 3dvh, 26px);
+}
+.title,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.title {
+  margin-bottom: 10px;
+}
+.title h2 {
+  font:
+    italic 500 34px/1.1 var(--font-fraunces, Georgia),
+    serif;
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.mixer button {
+  color: inherit;
+  font: inherit;
+  background: #fff1;
+  cursor: pointer;
+  border: 1px solid #ffffff29;
+  border-radius: 44px;
+  min-height: 40px;
+  padding: 0 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mixer button:hover {
+  background: #fff2;
+}
+.mixer button.close {
+  width: 40px;
+  padding: 0;
+}
+.mixer label {
+  display: grid;
+  grid-template-columns: 5.25em minmax(0, 1fr) 3.2em;
+  gap: 0.5em;
+  align-items: center;
+  min-height: 44px;
+  text-transform: capitalize;
+}
+.mixer input {
+  width: 100%;
+  accent-color: #ffc883;
+  cursor: pointer;
+  min-height: 32px;
+  margin: 0;
+  touch-action: pan-y;
+}
+.mixer output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #ffe1ba;
+}
+.mixer p {
+  margin: 13px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff24;
+  color: #e8d7cc;
+  font:
+    italic 17px/1.2 var(--font-fraunces, Georgia),
+    serif;
+}
+.actions {
+  margin-top: 16px;
+}
+.actions button:last-child {
+  color: #211522;
+  background: #ffd293;
+  font-weight: 650;
+  min-width: 82px;
+}
+.actions button:last-child:hover {
+  background: #ffe3bc;
+}
+@media (max-height: 440px) {
+  .mixer form {
+    padding: 12px 20px;
+  }
+  .title {
+    margin: 0;
+  }
+  .title h2 {
+    font-size: 26px;
+  }
+  .mixer label {
+    min-height: 36px;
+  }
+  .mixer p {
+    margin-top: 6px;
+    padding-top: 8px;
+  }
+  .actions {
+    margin-top: 10px;
+  }
+}

@@ -1,7 +1,16 @@
 // Shared opt-in Web Audio mixer. Music follows the current scene, effects are live events only.
 ;(function (root) {
   'use strict'
-  root.createArcadeSound = function ({ tracks, makeEffects, report, onChange }) {
+  if (!root) return
+  root.createArcadeSound = function ({
+    tracks,
+    makeEffects,
+    report,
+    onChange,
+    wind = true,
+    effectsTrim = 1.58,
+    ambienceTrim = 1,
+  }) {
     const defaults = { music: 72, effects: 84, ambience: 53 }
     const levels = { ...defaults }
     const key = 'treehouse:mix:v1'
@@ -33,7 +42,7 @@
     function volume() {
       if (!master) return
       for (const name in levels) {
-        const trim = name === 'effects' ? 1.58 : name === 'music' ? musicTrim : 1
+        const trim = name === 'effects' ? effectsTrim : name === 'music' ? musicTrim : ambienceTrim
         gain(
           buses[name],
           Math.pow(levels[name] / 100, 1.55) * trim,
@@ -119,8 +128,7 @@
         node.connect(name === 'music' ? tone : master)
         buses[name] = node
       }
-      foley = makeEffects(context, buses.effects)
-      air = breeze()
+      air = wind ? breeze() : () => {}
     }
     function dropPending() {
       for (const entry of pending.values()) entry.abort.abort()
@@ -229,7 +237,7 @@
         if (c.state !== 'running') await c.resume()
         if (context !== c || id !== epoch || !live()) return
         if (c.state !== 'running') throw Error('Audio blocked')
-        if (!foley) foley = makeEffects(c, buses.effects)
+        if (!foley) foley = makeEffects(c, buses.effects, buses.ambience)
         air(scene)
         volume()
         if (entrance) play(entrance, 0.8)
@@ -311,8 +319,18 @@
     document.addEventListener('visibilitychange', hide)
     root.addEventListener('pagehide', dispose)
     return {
+      destroy() {
+        document.removeEventListener('pointerdown', recover)
+        document.removeEventListener('keydown', recover)
+        document.removeEventListener('visibilitychange', hide)
+        root.removeEventListener('pagehide', dispose)
+        dispose()
+      },
       enable,
       play,
+      update(state) {
+        if (live() && context?.state === 'running') foley?.update?.(state)
+      },
       prepare,
       setScene,
       setLevel,
@@ -322,4 +340,4 @@
       },
     }
   }
-})(window)
+})(typeof window === 'undefined' ? null : window)

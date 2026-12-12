@@ -173,6 +173,59 @@ test('the optional analytics notice leaves game links and flight controls usable
   }
 })
 
+test('a phone carries the mix across games without carrying sound permission', async ({
+  browser,
+  baseURL,
+}) => {
+  const phone = await browser.newPage({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const music: string[] = []
+  phone.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.endsWith('.mp3')) music.push(path)
+  })
+  await phone.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+  })
+  const button = (name: string) => phone.getByRole('button', { name, exact: true })
+  const sliders = phone.getByRole('slider', { name: /^Music/ })
+  try {
+    await phone.goto('/play/rooftail')
+    await phone.locator('#mix').tap()
+    await sliders.press('Home')
+    await sliders.press('ArrowRight')
+    const saved = await sliders.inputValue()
+    expect(Number(saved)).toBeGreaterThan(0)
+    expect(Number(saved)).toBeLessThan(72)
+    await phone.keyboard.press('Escape')
+    for (const game of ['portal-keeper', 'wickwing']) {
+      await phone.goto('/play/' + game)
+      await expect(button('Sound off')).toHaveAttribute('aria-pressed', 'false')
+      await button('Sound settings').tap()
+      await expect(sliders).toHaveValue(saved)
+      await button('Done').tap()
+      await expect(button('Sound off')).toBeVisible()
+    }
+    expect(music).toEqual([])
+    await button('Sound off').tap()
+    await expect.poll(() => music).toContain('/portfolio/wickwing/dusk.mp3')
+    await button('Daily Night Flight').tap()
+    await button('Start challenge').tap()
+    await expect.poll(() => music).toContain('/portfolio/wickwing/night.mp3')
+    await button('Sound on').tap()
+    await phone.reload()
+    await expect(button('Sound off')).toHaveAttribute('aria-pressed', 'false')
+    await button('Sound settings').tap()
+    await expect(sliders).toHaveValue(saved)
+  } finally {
+    await phone.close()
+  }
+})
+
 test('sitemap lists arcade games and cover images resolve on this host', async ({ request }) => {
   const xml = await (await request.get('/sitemap.xml')).text()
   for (const path of ['/arcade', '/play/rooftail', '/play/wickwing', '/play/portal-keeper']) {

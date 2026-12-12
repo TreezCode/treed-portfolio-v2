@@ -1,4 +1,4 @@
-import { Component, useState, useEffect } from 'react'
+import { Component, useState, useEffect, useRef } from 'react'
 
 // Probe once before attempting to create a renderer. Each mounted scene also
 // handles a lost context so the puzzle survives a GPU reset.
@@ -29,7 +29,33 @@ export function useWebGL(onFailure: () => void) {
     })
     return () => cancelAnimationFrame(frame)
   }, [onFailure])
-  return supported
+
+  // WebKit can keep displaying a transparent layer after the drawing buffer
+  // resizes, even when WebGL reports valid pixels. Recreate only the renderer
+  // after its measured box settles. The board uses svh, so mobile browser
+  // chrome sliding in and out does not cause a stream of new contexts.
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [canvasKey, setCanvasKey] = useState(0)
+  useEffect(() => {
+    const box = canvasRef.current?.parentElement
+    if (!supported || !box || navigator.vendor !== 'Apple Computer, Inc.') return
+    let initial = true
+    let timer: number
+    const observer = new ResizeObserver(() => {
+      if (initial) {
+        initial = false
+        return
+      }
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setCanvasKey((key) => key + 1), 180)
+    })
+    observer.observe(box)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(timer)
+    }
+  }, [supported, canvasKey])
+  return { supported, canvasRef, canvasKey }
 }
 
 export class SceneBoundary extends Component<

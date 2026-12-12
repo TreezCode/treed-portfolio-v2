@@ -11,7 +11,7 @@
 .bar,
 .health,
 .cargo,
-.page .bar button,
+.page .bar > button,
 .base,
 .pulse,
 .actions,
@@ -42,7 +42,7 @@
 .head a,
 .page .note button,
 .actions button,
-.page .bar button,
+.page .bar > button,
 .pulse,
 .shrink {
   min-height: 44px;
@@ -212,7 +212,7 @@
 .page .choices button[aria-pressed='true'],
 .page .choices button:hover,
 .actions button:not(.gold):hover,
-.page .bar button:hover,
+.page .bar > button:hover,
 .stars {
   color: var(--accent);
 }
@@ -235,6 +235,18 @@
   width: 46px;
   background: #051b29c9;
   border-radius: 50%;
+}
+.stage .titleSound[data-arcade-sound] {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: 1px solid #97e5f02b;
+  border-radius: 99px;
+  background: #051b29c9;
+  padding-inline: 6px;
+}
+.stage[data-expand] .titleSound[data-arcade-sound] {
+  right: 64px;
 }
 .bar,
 .base {
@@ -261,10 +273,10 @@
   width: 5ch;
   white-space: nowrap;
 }
-.page .bar button {
+.page .bar > button {
   width: 44px;
 }
-.page .bar button:disabled {
+.page .bar > button:disabled {
   visibility: hidden;
 }
 .base {
@@ -453,7 +465,7 @@
   .base .pulse {
     width: 110px;
   }
-  .page .bar button {
+  .page .bar > button {
     width: 36px;
   }
   .health {
@@ -470,7 +482,32 @@
     padding: 0.7rem 1rem;
   }
 }
+@media (max-width: 410px) {
+  .bar {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .bar .timer {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .timer svg {
+    display: none;
+  }
+  .health svg {
+    width: 12px;
+  }
+  .bar {
+    font-size: 0.72rem;
+  }
+}
 @container (aspect-ratio < 1.234) {
+  .titleSound button span {
+    display: none;
+  }
   .scene[data-art='wood']::before,
   .scene[data-art='tide']::before,
   .scene[data-art='dawn']::before {
@@ -636,14 +673,13 @@
   box-shadow: 0 0 0 100vmax #01151dd4;
 }
 .stage[data-daily][data-mode='complete'] .bar {
-  height: 0;
-  position: absolute;
-  top: 28px;
-  right: 8px;
+  justify-content: flex-end;
+  gap: 4px;
   border: 0;
-  padding: 0;
+  padding-inline: 8px;
+  background: #02111a;
 }
-.stage[data-daily][data-mode='complete'] .bar > :not(button:last-child) {
+.stage[data-daily][data-mode='complete'] .bar > :not(button:enabled, [data-arcade-sound]) {
   display: none;
 }
 .receipt {
@@ -752,6 +788,9 @@
   }
 }
 @container (width < 355px) {
+  .receipt canvas {
+    max-height: 34cqh;
+  }
   .page .intro .launch button {
     font-size: 0.75rem;
     padding-inline: 2.5cqw;

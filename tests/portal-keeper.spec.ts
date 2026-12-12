@@ -22,6 +22,34 @@ async function placeLens(page: Page) {
   await page.getByRole('button', { name: 'Place the lens', exact: true }).click()
 }
 
+test('mix changes persist but room audio always needs an explicit choice', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto(route)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(button('Turn Mirror A right')).toBeEnabled()
+  await expect(button('Sound off')).toHaveAttribute('aria-pressed', 'false')
+  await button('Sound settings').click()
+  const dialog = page.getByRole('dialog', { name: 'Sound' })
+  await expect(dialog).toContainText('Six Doors of Glass')
+  const music = dialog.getByRole('slider', { name: 'Music' })
+  await music.press('Home')
+  await expect(music).toHaveAttribute('aria-valuetext', '0%')
+  await music.press('Escape')
+  await expect(button('Sound settings')).toBeFocused()
+  await button('Sound off').click()
+  await expect(button('Sound on')).toHaveAttribute('aria-pressed', 'true')
+  await button('Flat view').click()
+  await button('Turn Mirror A right').click()
+  await page.getByRole('button', { name: /Room 3\./ }).click()
+  await expect(button('Sound on')).toBeVisible()
+  await page.reload()
+  await expect(button('Sound off')).toBeVisible()
+  await button('Sound settings').click()
+  await expect(music).toHaveAttribute('aria-valuetext', '0%')
+  await button('Done').click()
+  await expect(dialog).toHaveCount(0)
+})
+
 test('complete room, wrong pattern, restoration, undo and reversible reset', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

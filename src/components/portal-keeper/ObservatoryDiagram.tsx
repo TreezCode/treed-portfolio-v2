@@ -1,6 +1,11 @@
 import { POSITIONS, traceLight, type Mechanism, type PuzzleState } from './puzzle'
 
-const map = ([x, z]: readonly number[]) => [250 + x * 44, 195 + z * 43]
+// The last decimal of a reflected ray can differ between the server and WebKit.
+// Round only the projected SVG coordinates so hydration sees identical attributes.
+const map = ([x, z]: readonly number[]) => [
+  Math.round((250 + x * 44) * 100) / 100,
+  Math.round((195 + z * 43) * 100) / 100,
+]
 export function ObservatoryDiagram({
   state,
   selected,

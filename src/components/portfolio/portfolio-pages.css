@@ -1,5 +1,5 @@
 /* Living Archive: distinct destinations, shared framing and readable native scroll. */
-.folio-archive :where(main) :is(h1, h2) {
+.folio-archive :where(main h1, main h2) {
   font-family: var(--display);
   font-weight: 400;
   letter-spacing: -0.02em;

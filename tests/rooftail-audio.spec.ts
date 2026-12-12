@@ -124,6 +124,7 @@ test('no autoplay, live mix, persistent levels, pause and disposal', async ({ pa
   await page.click('#start')
   await page.keyboard.press('Escape')
   await waitState(page, 'suspended')
+  await expect(page.locator('#sound')).toBeHidden()
   await page.click('#pauseMix')
   await page.keyboard.press('Escape')
   await expect(page.locator('#game')).toHaveAttribute('data-screen', 'menu')
