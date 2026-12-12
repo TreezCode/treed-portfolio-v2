@@ -1,6 +1,16 @@
 # Rooftail · Afterlight
 
-A silent, standalone adventure for Treehouse Arcade. Visit **/play/rooftail** or open **build/rooftail/Afterlight.html** after building the offline edition. The game, art and postcard printer work offline. No accounts, services or asset downloads are needed.
+A standalone adventure for Treehouse Arcade. Visit **/play/rooftail** or open **build/rooftail/Afterlight.html** after building the offline edition. The game, art and postcard printer work offline.
+
+## Sound
+
+Each visit starts silent. Select **Sound off** to turn on the sound. Use the sliders on the title screen or **Sound settings** in the pause menu to set levels. The speaker button mutes immediately. Volume settings are saved in this browser when storage is available. Play remains possible with audio off or unavailable.
+
+The shared mixer in `../arcade/audio.js` controls the soundtrack, effects and ambience. The fox’s running animation drives the contact timing in `app.js`. The motion sounds in `foley.js` use procedurally varied noise. The website only requests music on opt-in. The standalone builder embeds the four cues for offline use.
+
+The Sky Post is a Treehouse Arcade instrumental generated with Suno v6 and edited for Afterlight. The arrangement uses the [orchestral take](https://suno.com/song/9d5fd2a1-9bbe-4450-a4ac-834a46a246c6). The files in `public/portfolio/rooftail/` are the web edits. `score.js` maps these to the game. Three loops have a one-second pickup which plays once. The grotto filters Lantern Row’s theme without losing the musical position. The belfry and races share a faster passage. Morrow’s unlooped flight continues through a normal landing before returning to the town theme.
+
+After building, run `npx playwright test --config tests/rooftail-audio.config.ts` in Chrome. Set ROOFTAIL_URL to test a served edition.
 
 ## Your first delivery
 

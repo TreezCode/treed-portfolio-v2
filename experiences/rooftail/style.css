@@ -909,3 +909,57 @@ noscript a {color:var(--orange);}
 @media (max-width: 660px) and (orientation: portrait) {
   [data-screen="menu"] #overlay .exit{ top: .35cqw; padding:.6cqw; font-size:1.7cqw; }
 }
+
+/* The title carries the full label. In a run it collapses to a single mute button. */
+#sound[aria-pressed="true"] { color:var(--orange); }
+#sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on,
+#game:not([data-screen="title"]) #sound span,
+#game:not([data-screen="title"]) #mix {display:none}
+#game[data-screen="title"] #sound {
+  display:flex;
+  width:auto;
+  aspect-ratio:auto;
+  border-radius:999px;
+  padding:0 1.38cqw;
+  gap:.65cqw;
+  font-weight:bold;
+  font-size:clamp(12px,1.3cqw,20px);
+}
+#game[data-screen="title"] #sound svg {width:clamp(15px,1.82cqw,30px);height:auto}
+#pauseMix {position:absolute;right:2cqw;top:1.5cqw;color:var(--orange);min-height:4.2cqw;padding:1cqw;background:#101429cc;z-index:1}
+#game[data-story="false"] #clock {right:16.5cqw}
+#soundNotice {position:absolute;z-index:6;top:14%;left:50%;transform:translateX(-50%);padding:.55em 1em;border-radius:.65em;background:#101429;box-shadow:0 2px 8px #0007;pointer-events:none;font-size:clamp(12px,1.4cqw,18px)}
+#mixer {
+  border:1px solid #ffd99740;
+  padding:clamp(16px,3.4vmin,32px);
+  width:min(395px,94vw);
+  max-height:95dvh;
+  background:linear-gradient(150deg,#242943,#0b0f25);
+  color:var(--cream);
+  border-radius:22px;
+  box-shadow:0 18px 70px #090923bd;
+}
+#mixer::backdrop { background:#060819aa }
+#mixer header,#mixer footer {display:flex;align-items:center;justify-content:space-between}
+#mixer h2 {font:italic bold 33px/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
+#mixer header button{font:26px/1 Arial;width:36px;height:36px;border-radius:50%;background:#ffffff14}
+#mixer label {display:grid;grid-template-columns:5.7em 1fr 3em;gap:.5em;align-items:center;font-weight:bold;font-size:15px;min-height:48px}
+#mixer input{width:100%;min-width:0;accent-color:var(--orange);height:32px;margin:0;cursor:pointer}
+#mixer output{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;color:#f9d8ac}
+#mixer footer {margin-top:14px}
+#mixer footer button {padding:11px 26px;font-size:16px;min-height:40px}
+#credit {font:italic 18px/1.2 Georgia,serif;color:#ffe5bc}
+#listen {border-radius:24px;background:#ffd59916;border:1px solid #ffbd6950;color:var(--orange);font-size:15px;padding:8px 20px;font-weight:bold;margin:14px 0}
+@media(pointer:coarse), (max-height:550px) {
+  #game[data-story="false"] #clock{right:20cqw}
+}
+@media(max-width:660px) and (orientation:portrait){
+  #game[data-story="false"] #clock{right:29cqw}
+  #game[data-screen="title"] #sound{font-size:11px;padding:0 2.4cqw}
+  #pauseMix {font-size:1.85cqw;top:.35cqw;padding:.6cqw}
+}
+@media(max-height:440px){
+  #mixer label {min-height:36px}
+  #mixer footer {margin-top:6px}
+  #listen {margin:6px 0}
+}

@@ -6,6 +6,47 @@
     c = canvas.getContext("2d", { alpha: false });
   const pausedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const touch = matchMedia("(pointer:coarse)");
+  const mixer = el("mixer");
+  let soundMessage;
+  const sound = window.createArcadeSound({
+    tracks: window.rooftailScore,
+    makeEffects: window.makeRooftailFoley,
+    report(message) {
+      clearTimeout(soundMessage);
+      text("soundNotice", message);
+      el("soundNotice").hidden = false;
+      soundMessage = setTimeout(() => (el("soundNotice").hidden = true), 4200);
+    },
+    onChange(enabled) {
+      const title = enabled ? "Mute sound" : "Turn sound on";
+      el("sound").title = title;
+      el("sound").querySelector("span").textContent = enabled
+        ? "Sound on"
+        : "Sound off";
+      for (const button of [el("listen"), el("sound")])
+        button.setAttribute("aria-pressed", String(enabled));
+      text("listen", title);
+    },
+  });
+  el("mix").onclick = el("pauseMix").onclick = () => mixer.showModal();
+  el("sound").onclick = el("listen").onclick = () => {
+    sound.enable(!sound.enabled);
+    if (mode === "run") document.activeElement?.blur();
+  };
+  for (const [name, value] of Object.entries(sound.levels)) {
+    const range = el(name + "Level");
+    range.value = value;
+    const show = () => {
+      range.nextElementSibling.value = range.value + "%";
+    };
+    show();
+    range.oninput = () => {
+      show();
+      sound.setLevel(name, range.value);
+    };
+  }
+  if (window.rooftailScore.town) text("credit", "The Sky Post");
+  else el("musicRow").hidden = true;
   const colors = {
     glide: "#fff59a",
     wing: "#ffed87",
@@ -110,7 +151,7 @@
       .querySelectorAll(".held")
       .forEach((b) => b.classList.remove("held"));
   }
-  function screen(next) {
+  function screen(next, newTrip = false) {
     repaint = true;
     mode = next;
     inputReset();
@@ -128,6 +169,32 @@
       );
     }
     el("game").dataset.story = String(!!s.story && mode !== "title");
+    const area =
+      mode === "title"
+        ? "town"
+        : s.flight
+          ? "flight"
+          : s.story
+            ? s.land
+            : "race";
+    const cue =
+      area === "crown" ? "race" : window.rooftailScore[area] ? area : "town";
+    const landing = area === "flight" && s.arrived;
+    const reading = area === "crown" && (mode === "ending" || mode === "chat");
+    sound.setScene(area, landing ? "town" : cue, {
+      paused: ["menu", "routes", "help"].includes(mode),
+      musicTrim: reading
+        ? 0.12
+        : ["chat", "card", "atlas"].includes(mode)
+          ? 0.52
+          : 1,
+      carry: landing,
+      filtered: area === "grotto",
+      entrance: newTrip && s.flight ? "wind" : null,
+      restart: newTrip && s.flight,
+    });
+    if (area === "crown" || (mode === "atlas" && s.story?.done))
+      sound.prepare("flight");
     el("journal").hidden = mode !== "run" || !s.story || !!s.flight;
     if (!s.story) {
       el("interact").hidden = el("wing").hidden = true;
@@ -456,6 +523,7 @@
   }
   function effects() {
     for (const { k, x, y, dir } of s.events) {
+      sound.play(k);
       if (s.story) post.receive({ k, x, y, dir });
       const col = colors[k] || "#fff0c8";
       if (k === "return") {
@@ -562,6 +630,8 @@
         if (!s.story && frame % 4 === 0 && record.length < 5400)
           record.push(RooftailGame.sample(p));
         const dir = Number(held("right")) - Number(held("left"));
+        const stride = Math.floor(p.run / 48);
+        const boost = s.boost;
         (s.flight ? MorrowFlight.step : s.story ? Afterlight.step : tick)(s, {
           dir,
           dive: held("dive"),
@@ -570,6 +640,17 @@
           dash: d,
         });
         j = d = false;
+        if (s.flight) {
+          if (!boost && s.boost) sound.play("wind");
+        } else if (
+          p.ground &&
+          !p.dash &&
+          !s.freeze &&
+          Math.abs(p.vx) > 60 &&
+          stride !== Math.floor(p.run / 48) &&
+          !s.events.some((e) => e.k === "land")
+        )
+          sound.play("step", 0.6 + 0.4 * Math.min(1, Math.abs(p.vx) / 352));
         if (p.dash && frame % 2 === 0 && !pausedMotion.matches)
           trail.push({ ...p, life: 1 });
         effects();
@@ -693,7 +774,9 @@
     resize();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || mixer.open) return;
+    if (e.code === "Space" && document.activeElement?.matches("button, a"))
+      return;
     const a = controls[e.code];
     if (mode === "run" && a) {
       e.preventDefault();
@@ -792,7 +875,7 @@
     el("rival").hidden = true;
     el("stars").removeAttribute("aria-label");
     text("place", s.flight ? "The dawn flight" : Afterlight.names[s.land]);
-    screen("run");
+    screen("run", true);
     hud();
   }
   const post = window.createPost({

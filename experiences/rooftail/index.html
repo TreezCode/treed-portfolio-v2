@@ -31,6 +31,8 @@
 <div id="frame">
 <canvas width="1620" height="912" aria-label="Rooftail. Run and jump right across the rooftops. Climb by jumping between walls, then dash over the long drops."></canvas>
 <div class="utility">
+<button id="mix" class="glass" title="Sound settings" aria-label="Sound settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
+<button id="sound" class="glass" aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg><span>Sound off</span></button>
 <button id="journal" class="glass" aria-label="Map and letters" title="Map and letters (M)" hidden><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button>
 <button id="pause" class="glass" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
 <button id="full" class="glass" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg></button>
@@ -56,12 +58,23 @@
 </div>
 <div id="overlay" hidden>
 <a class="exit micro" href="/arcade">← Treehouse Arcade</a>
+<button type="button" id="pauseMix" class="micro" aria-haspopup="dialog">Sound settings</button>
 <section class="menu" role="dialog" aria-labelledby="heading">
 <small id="kicker" class="micro"></small><h2 id="heading"></h2>
 <div id="detail"></div><div id="options"></div>
 </section>
 </div>
+<p id="soundNotice" role="status" hidden></p>
 </div>
+<dialog id="mixer" aria-labelledby="mixTitle">
+<form method="dialog"><header><h2 id="mixTitle">Sound</h2><button type="submit" aria-label="Close sound settings">×</button></header>
+<button id="listen" type="button" aria-pressed="false">Turn sound on</button>
+<label id="musicRow">Music <input type="range" id="musicLevel" min="0" max="100" aria-label="Music volume"><output for="musicLevel"></output></label>
+<label>Effects <input type="range" id="effectsLevel" min="0" max="100" aria-label="Effects volume"><output for="effectsLevel"></output></label>
+<label>Ambience <input type="range" id="ambienceLevel" min="0" max="100" aria-label="Ambience volume"><output for="ambienceLevel"></output></label>
+<footer><small id="credit"></small><button class="action">Done</button></footer>
+</form>
+</dialog>
 <div id="touch" hidden>
 <div><button data-control="left" aria-label="Left">‹</button><button data-control="right" aria-label="Right">›</button></div>
 <div><button data-control="dash" aria-label="Dash">»</button><button data-control="jump" aria-label="Jump">↑</button></div>
@@ -84,6 +97,9 @@
 <script src="draw.js"></script>
 <script src="postcard.js"></script>
 <script src="post.js"></script>
+<script src="../arcade/audio.js"></script>
+<script src="foley.js"></script>
+<script src="score.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
