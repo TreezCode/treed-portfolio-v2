@@ -17,6 +17,22 @@
   position: relative;
   container-type: inline-size;
 }
+/* Keep all three labels above the optional banner on a first visit. On a
+   short screen the shelf can still scroll into view before a choice. */
+:global(body:has(.analytics-notice)) .root {
+  --notice-space: 96px;
+  padding-bottom: calc(var(--notice-space) + env(safe-area-inset-bottom));
+}
+@media (max-width: 640px) {
+  :global(body:has(.analytics-notice)) .root {
+    --notice-space: 148px;
+  }
+}
+@media (min-width: 731px), (min-width: 541px) and (orientation: landscape) {
+  :global(body:has(.analytics-notice)) .stage {
+    width: min(100%, max(440px, (100svh - var(--notice-space)) * 1.46), 2100px);
+  }
+}
 .header {
   height: clamp(66px, 6.6cqw, 99px);
   position: relative;
@@ -388,7 +404,7 @@
     width: min(100%, 149svh, 2100px);
   }
 }
-@media (max-width: 950px) {
+@media (max-width: 950px), (max-height: 640px) {
   .tools button:first-child {
     padding: 0 0.1rem;
   }
@@ -500,7 +516,7 @@
     padding: 13px 0;
   }
 }
-@media (max-height: 590px) and (orientation: landscape) and (min-width: 541px) {
+@media (max-height: 640px) and (orientation: landscape) and (min-width: 541px) {
   .stage {
     width: min(100%, 156svh);
   }
@@ -517,7 +533,7 @@
     display: none;
   }
   .name {
-    font-size: 3.1cqw;
+    font-size: max(14px, 3.1cqw);
   }
   .shelf {
     margin-top: -4.1cqw;

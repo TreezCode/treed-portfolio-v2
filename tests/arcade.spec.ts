@@ -106,28 +106,73 @@ test('touch and reduced motion preserve all painted targets', async ({ browser, 
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height })
-    const checks = await page.evaluate(() => {
-      const { left, top, width, height } = document
-        .querySelector('main picture img')!
-        .getBoundingClientRect()
-      return [
-        [0.21, 0.67],
-        [0.5, 0.65],
-        [0.79, 0.6],
-      ].map(([x, y]) =>
-        document
-          .elementFromPoint(left + x * width, top + y * height)
-          ?.closest('a')
-          ?.getAttribute('href')
-      )
-    })
-    expect(checks).toEqual(['/play/rooftail', '/play/wickwing', '/play/portal-keeper'])
+    // Viewport units can lag the orientation change for a frame.
+    const checks = () =>
+      page.evaluate(() => {
+        const { left, top, width, height } = document
+          .querySelector('main picture img')!
+          .getBoundingClientRect()
+        return [
+          [0.21, 0.67],
+          [0.5, 0.65],
+          [0.79, 0.6],
+        ].map(([x, y]) =>
+          document
+            .elementFromPoint(left + x * width, top + y * height)
+            ?.closest('a')
+            ?.getAttribute('href')
+        )
+      })
+    await expect.poll(checks).toEqual(['/play/rooftail', '/play/wickwing', '/play/portal-keeper'])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width
     )
   }
   await page.close()
 })
+test('the optional analytics notice leaves game links and flight controls usable', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, hasTouch: true, isMobile: true })
+  // Exercise the same panel even on builds without an analytics ID.
+  const withNotice = async (url: string) => {
+    await page.goto(url)
+    const notice = page.getByRole('region', { name: 'Optional analytics' })
+    await expect
+      .poll(async () => {
+        if (await notice.isVisible()) return true
+        await page.evaluate(() => window.dispatchEvent(new Event('treez:analytics-preferences')))
+        return notice.isVisible()
+      })
+      .toBe(true)
+  }
+  try {
+    await withNotice('/arcade')
+    for (const [width, height] of [
+      [1366, 768],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const links = page.getByRole('navigation', { name: 'Choose a game' }).getByRole('link')
+      await expect(links).toHaveCount(3)
+      for (const link of await links.all()) await link.tap({ trial: true })
+    }
+    await withNotice('/play/wickwing')
+    await page.getByRole('button', { name: 'Start flight' }).tap()
+    const pulse = page.getByRole('button', { name: 'Pulse', exact: true })
+    await pulse.tap()
+    await expect(pulse).toBeDisabled()
+    await page.getByRole('button', { name: 'Pause flight' }).tap()
+    await page.getByRole('button', { name: 'Exit expanded view' }).tap()
+    await page.getByRole('button', { name: 'No analytics' }).tap()
+    await expect(page.getByRole('region', { name: 'Optional analytics' })).toHaveCount(0)
+  } finally {
+    await page.close()
+  }
+})
+
 test('sitemap lists arcade games and cover images resolve on this host', async ({ request }) => {
   const xml = await (await request.get('/sitemap.xml')).text()
   for (const path of ['/arcade', '/play/rooftail', '/play/wickwing', '/play/portal-keeper']) {

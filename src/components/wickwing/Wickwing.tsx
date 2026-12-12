@@ -182,7 +182,8 @@ export default function Wickwing() {
       /* No storage needed to play. */
     }
     setHud(snapshot(run))
-    if (window.innerHeight < 550) setExpanded(true)
+    // Keep Pulse accessible if a first-time visitor starts without choosing analytics.
+    if (window.innerHeight < 550 || document.querySelector('.analytics-notice')) setExpanded(true)
     setId(next)
     setMode('playing')
   }
@@ -303,7 +304,7 @@ export default function Wickwing() {
     // the area normally occupied by the portfolio's fixed navigation.
     const shortLandscape = matchMedia('(max-height: 550px) and (orientation: landscape)')
     function rotate() {
-      if (run?.night && (playing || mode === 'paused') && shortLandscape.matches) setExpanded(true)
+      if ((playing || mode === 'paused') && shortLandscape.matches) setExpanded(true)
     }
     function sync() {
       cancelAnimationFrame(raf)
