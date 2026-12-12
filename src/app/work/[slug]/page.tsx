@@ -139,7 +139,7 @@ export default async function ProjectPage({ params }: Props) {
               src={project.image.src}
               alt={project.image.alt}
               fill
-              sizes="(max-width: 760px) 100vw, 90vw"
+              sizes="(max-width: 960px) 100vw, (max-width: 1552px) 54vw, 800px"
               preload
             />
           </div>

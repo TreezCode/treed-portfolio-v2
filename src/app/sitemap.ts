@@ -7,27 +7,43 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: 'https://buildwithtreez.com',
-      lastModified: new Date('2026-11-03'),
+      lastModified: new Date('2026-12-12'),
       changeFrequency: 'monthly',
       priority: 1,
     },
     ...[
       'work',
       'playground',
+      'arcade',
+      'play/rooftail',
       'playground/geometry-bench',
       'play/portal-keeper',
+      'play/wickwing',
       'about',
       'contact',
       'privacy',
     ].map((path) => ({
       url: `https://buildwithtreez.com/${path}`,
-      lastModified: new Date('2026-11-03'),
+      lastModified: new Date(
+        [
+          'playground',
+          'arcade',
+          'play/rooftail',
+          'play/portal-keeper',
+          'play/wickwing',
+          'privacy',
+        ].includes(path)
+          ? '2026-12-12'
+          : ['work', 'playground/geometry-bench'].includes(path)
+            ? '2026-12-11'
+            : '2026-11-03'
+      ),
       changeFrequency: 'monthly' as const,
       priority: path === 'work' ? 0.9 : 0.6,
     })),
     {
       url: 'https://buildwithtreez.com/playground/still-atlas',
-      lastModified: new Date('2026-11-14'),
+      lastModified: new Date('2026-12-11'),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
@@ -41,7 +57,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...indexablePortfolioProjects.map((project) => ({
       url: `https://buildwithtreez.com/work/${project.id}`,
-      lastModified: new Date('2026-11-03'),
+      lastModified: new Date(project.id === 'portal-keeper' ? '2026-12-11' : '2026-11-03'),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),

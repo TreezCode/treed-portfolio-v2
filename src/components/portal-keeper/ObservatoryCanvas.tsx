@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useWebGL } from './SceneBoundary'
 import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera, RenderTexture } from '@react-three/drei'
 import {
@@ -19,8 +20,9 @@ import {
   Color,
   DoubleSide,
   Group,
-  Mesh,
+  InstancedMesh,
   MeshBasicMaterial,
+  Object3D,
   OrthographicCamera,
   Path,
   Quaternion,
@@ -31,6 +33,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { type Mechanism, type PuzzleState, traceLight } from './puzzle'
+import { door, enamel, glass, halo, nightSky, sequence } from './observatory-paint'
 
 export type ObservatoryCanvasProps = {
   state: PuzzleState
@@ -42,12 +45,74 @@ export type ObservatoryCanvasProps = {
 }
 
 type Point3 = [number, number, number]
-const BRASS = '#ac8f5e'
-const GOLD = '#d7be7d'
-const LIGHT = '#e7f5a8'
+const BRASS = '#eca359'
+const GOLD = '#ffcf80'
+const LIGHT = '#fff3bf'
 const BEAM_HEIGHT = 1.12
 const Y_AXIS = new Vector3(0, 1, 0)
 const MotionContext = createContext(false)
+
+// One paint pass per WebGL session. The doorway uses a different crop of
+// the same sky texture source while both cameras are rendering.
+function paintRoom() {
+  const sky = nightSky()
+  return { sky, windowSky: sky.clone(), glass: glass(), seal: door(), dial: enamel(), glow: halo() }
+}
+const PaintContext = createContext<ReturnType<typeof paintRoom> | null>(null)
+function usePaint() {
+  const paint = useContext(PaintContext)
+  if (!paint) throw new Error('The observatory needs a painted scene.')
+  return paint
+}
+
+function PaintedRoom(props: ObservatoryCanvasProps) {
+  const paint = useMemo(() => paintRoom(), [])
+  useEffect(() => () => Object.values(paint).forEach((texture) => texture.dispose()), [paint])
+  return (
+    <PaintContext value={paint}>
+      <World {...props} />
+    </PaintContext>
+  )
+}
+
+function Glow({
+  position,
+  size,
+  color = '#ffa539',
+  strength = 0.95,
+}: {
+  position: Point3
+  size: number
+  color?: string
+  strength?: number
+}) {
+  const texture = usePaint().glow
+  return (
+    <sprite position={position} scale={size} renderOrder={9}>
+      <spriteMaterial
+        map={texture}
+        color={color}
+        transparent
+        depthWrite={false}
+        blending={AdditiveBlending}
+        opacity={strength}
+        toneMapped={false}
+      />
+    </sprite>
+  )
+}
+
+function Sky({ embedded = false }: { embedded?: boolean }) {
+  const paint = usePaint()
+  const texture = embedded ? paint.windowSky : paint.sky
+  const { width, height } = useThree((state) => state.size)
+  useLayoutEffect(() => {
+    const ratio = (embedded ? 1.74 / 2.83 : width / height) / (2048 / 864)
+    texture.repeat.set(Math.min(1, ratio), Math.min(1, 1 / ratio))
+    texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2)
+  }, [texture, width, height, embedded])
+  return <primitive object={texture} attach="background" />
+}
 
 function refreshShadows(renderer: WebGLRenderer) {
   renderer.shadowMap.needsUpdate = true
@@ -68,8 +133,8 @@ function DialTicks({
     const result = new BufferGeometry()
     const vertices: number[] = []
     const colors: number[] = []
-    const major = new Color('#a08d60')
-    const minor = new Color('#62765e')
+    const major = new Color('#ffcc75')
+    const minor = new Color('#c79e64')
     for (let index = 0; index < count; index++) {
       const angle = (index * Math.PI * 2) / count
       const tick = index % 4 === 0 ? length : length * 0.45
@@ -118,6 +183,14 @@ function Rod({
   color?: string
   luminous?: boolean
 }) {
+  const aura = useRef<MeshBasicMaterial>(null)
+  const moving = useContext(MotionContext)
+  const phase = useRef(0)
+  useFrame((_, delta) => {
+    if (!moving || !aura.current) return
+    phase.current += Math.min(delta, 0.05)
+    aura.current.opacity = 0.15 + Math.sin(phase.current * 1.67) * 0.035
+  })
   const pose = useMemo(() => {
     const a = new Vector3(...from)
     const b = new Vector3(...to)
@@ -134,16 +207,18 @@ function Rod({
         {luminous ? (
           <meshBasicMaterial color={color} toneMapped={false} />
         ) : (
-          <meshStandardMaterial color={color} metalness={0.7} roughness={0.35} />
+          <meshStandardMaterial color={color} metalness={0.44} roughness={0.33} />
         )}
       </mesh>
       {luminous && (
         <mesh>
           <cylinderGeometry args={[radius * 5, radius * 5, pose.length, 8]} />
           <meshBasicMaterial
-            color={color}
+            ref={aura}
+            color="#ffab40"
             transparent
-            opacity={0.075}
+            opacity={0.16}
+            toneMapped={false}
             blending={AdditiveBlending}
             depthWrite={false}
           />
@@ -176,7 +251,7 @@ function Ring({
       {luminous ? (
         <meshBasicMaterial color={color} toneMapped={false} />
       ) : (
-        <meshStandardMaterial color={color} roughness={0.38} metalness={0.65} />
+        <meshStandardMaterial color={color} roughness={0.33} metalness={0.43} />
       )}
     </mesh>
   )
@@ -187,19 +262,22 @@ function Pedestal({ selected = false }: { selected?: boolean }) {
     <>
       <mesh position={[0, 0.12, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[0.6, 0.66, 0.24, 32]} />
-        <meshStandardMaterial color="#293b35" roughness={0.6} metalness={0.35} />
+        <meshStandardMaterial color="#193b40" roughness={0.4} metalness={0.32} />
       </mesh>
       <Ring
         radius={0.59}
         position={[0, 0.25, 0]}
-        color={selected ? LIGHT : BRASS}
+        color={selected ? GOLD : BRASS}
+        thickness={selected ? 0.035 : 0.018}
         luminous={selected}
       />
-      <Ring radius={0.45} position={[0, 0.255, 0]} thickness={0.008} color="#5b6650" />
+      <Ring radius={0.65} position={[0, 0.035, 0]} thickness={0.03} />
+      <Ring radius={0.45} position={[0, 0.255, 0]} thickness={0.012} color={GOLD} />
+      <Ring radius={0.16} position={[0, 0.265, 0]} thickness={0.06} color={GOLD} />
       <DialTicks radius={0.55} count={16} length={0.065} y={0.26} />
       <mesh position={[0, 0.48, 0]} castShadow>
         <cylinderGeometry args={[0.075, 0.1, 0.5, 12]} />
-        <meshStandardMaterial color={BRASS} roughness={0.35} metalness={0.8} />
+        <meshStandardMaterial color={BRASS} roughness={0.35} metalness={0.5} />
       </mesh>
     </>
   )
@@ -212,14 +290,14 @@ function InstrumentMarker({ label, selected }: { label: 'A' | 'B'; selected: boo
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 128
     const context = canvas.getContext('2d')!
-    context.fillStyle = selected ? '#d5ed9b' : '#172a24'
+    context.fillStyle = selected ? GOLD : '#041219'
     context.beginPath()
     context.arc(64, 64, 56, 0, Math.PI * 2)
     context.fill()
-    context.strokeStyle = '#d5ed9b'
+    context.strokeStyle = GOLD
     context.lineWidth = 4
     context.stroke()
-    context.fillStyle = selected ? '#172a24' : '#f4f1e7'
+    context.fillStyle = selected ? '#041219' : '#faf4e5'
     context.font = '600 68px Arial, sans-serif'
     context.textAlign = 'center'
     context.textBaseline = 'middle'
@@ -255,6 +333,7 @@ function Mirror({
   selected: boolean
   onSelect: ObservatoryCanvasProps['onSelect']
 }) {
+  const reflection = usePaint().glass
   const choose = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
     onSelect(name)
@@ -266,21 +345,21 @@ function Mirror({
       <group position={[0, BEAM_HEIGHT, 0]} rotation={[0, -(step * Math.PI) / 8, 0]}>
         <mesh castShadow>
           <boxGeometry args={[1.34, 0.88, 0.1]} />
-          <meshStandardMaterial color={BRASS} metalness={0.8} roughness={0.32} />
+          <meshStandardMaterial color={BRASS} metalness={0.41} roughness={0.28} />
         </mesh>
         <mesh position={[0, 0, 0.057]}>
           <planeGeometry args={[1.19, 0.73]} />
-          <meshStandardMaterial color="#b9d2c4" metalness={0.75} roughness={0.16} />
+          <meshBasicMaterial map={reflection} toneMapped={false} />
         </mesh>
         <mesh position={[0, 0, -0.057]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[1.19, 0.73]} />
-          <meshStandardMaterial color="#8eb9af" metalness={0.75} roughness={0.16} />
+          <meshBasicMaterial map={reflection} toneMapped={false} />
         </mesh>
         <Rod from={[-0.72, -0.54, 0]} to={[-0.72, 0.53, 0]} radius={0.025} />
         <Rod from={[0.72, -0.54, 0]} to={[0.72, 0.53, 0]} radius={0.025} />
         <mesh position={[0.76, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.12, 0.12, 0.12, 16]} />
-          <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.3} />
+          <meshStandardMaterial color={GOLD} metalness={0.42} roughness={0.3} />
         </mesh>
       </group>
       <mesh position={[0, 0.98, 0]}>
@@ -303,24 +382,30 @@ function Source() {
     <group position={[-3.9, 0, 2]}>
       <mesh position={[0, 0.18, 0]} castShadow>
         <cylinderGeometry args={[0.47, 0.55, 0.36, 8]} />
-        <meshStandardMaterial color="#4b5140" roughness={0.6} metalness={0.35} />
+        <meshStandardMaterial color="#17313b" roughness={0.38} metalness={0.35} />
       </mesh>
+      <Ring radius={0.47} position={[0, 0.36, 0]} thickness={0.035} />
+      <Ring radius={0.54} position={[0, 0.05, 0]} thickness={0.035} />
       <Rod from={[0, 0.3, 0]} to={[0, BEAM_HEIGHT, 0]} radius={0.08} />
       <group position={[0, BEAM_HEIGHT, 0]} rotation={[0, 0, -Math.PI / 2]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.31, 0.22, 0.57, 16, 1, true]} />
-          <meshStandardMaterial color={BRASS} roughness={0.3} metalness={0.85} side={DoubleSide} />
+          <meshStandardMaterial color={BRASS} roughness={0.3} metalness={0.47} side={DoubleSide} />
         </mesh>
+        <Ring radius={0.31} position={[0, 0.28, 0]} thickness={0.042} color={GOLD} />
+        <Ring radius={0.23} position={[0, -0.29, 0]} thickness={0.03} color={GOLD} />
+        <Ring radius={0.27} position={[0, 0, 0]} thickness={0.018} color="#5e2e1a" />
         <mesh position={[0, 0.29, 0]}>
           <cylinderGeometry args={[0.26, 0.26, 0.02, 24]} />
           <meshBasicMaterial color={LIGHT} toneMapped={false} />
         </mesh>
       </group>
+      <Glow position={[0.39, BEAM_HEIGHT + 0.14, 0.07]} size={2.1} />
       <pointLight
-        position={[0.4, BEAM_HEIGHT, 0]}
-        color="#e2eab1"
-        intensity={2}
-        distance={3}
+        position={[0.55, BEAM_HEIGHT, 0.2]}
+        color="#ffa44e"
+        intensity={7}
+        distance={3.6}
         decay={2}
       />
     </group>
@@ -349,10 +434,10 @@ function Lens({
         <mesh>
           <circleGeometry args={[0.43, 48]} />
           <meshStandardMaterial
-            color="#9bc1b1"
+            color="#59d4ff"
             transparent
-            opacity={0.25}
-            metalness={0.6}
+            opacity={0.44}
+            metalness={0.16}
             roughness={0.15}
             side={DoubleSide}
           />
@@ -393,7 +478,7 @@ function Lens({
           position={[0, BEAM_HEIGHT, 0]}
           rotation={[0, Math.PI / 2, 0]}
           thickness={0.022}
-          color="#69715b"
+          color="#6fabb2"
         />
       )}
     </group>
@@ -405,25 +490,25 @@ function Receiver({ lit, solved }: { lit: boolean; solved: boolean }) {
     <group position={[2.1, 0, -1.1]}>
       <mesh position={[0, 0.35, 0]} castShadow>
         <cylinderGeometry args={[0.33, 0.48, 0.7, 6]} />
-        <meshStandardMaterial color="#435646" roughness={0.65} />
+        <meshStandardMaterial color="#224447" roughness={0.45} />
       </mesh>
       <group position={[0, BEAM_HEIGHT, 0]} rotation={[0, Math.PI / 2, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.5, 0.5, 0.15, 32]} />
-          <meshStandardMaterial color={BRASS} roughness={0.35} metalness={0.7} />
+          <meshStandardMaterial color={BRASS} roughness={0.35} metalness={0.45} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.47, 0.47, 0.12, 32]} />
-          <meshStandardMaterial color="#172a28" roughness={0.45} metalness={0.45} />
+          <cylinderGeometry args={[0.43, 0.43, 0.16, 32]} />
+          <meshStandardMaterial color="#113337" roughness={0.45} metalness={0.45} />
         </mesh>
-        <group position={[0, 0, 0.07]} rotation={[0, 0, (-3 * Math.PI) / 2]}>
+        <group position={[0, 0, 0.09]} rotation={[0, 0, (-3 * Math.PI) / 2]}>
           <Ring
             radius={0.3}
             thickness={0.024}
             rotation={[0, 0, 0]}
             position={[0, 0, 0]}
             arc={Math.PI * 1.65}
-            color={solved ? LIGHT : lit ? '#dcb681' : '#82907a'}
+            color={solved ? LIGHT : lit ? GOLD : '#9abaaf'}
             luminous
           />
           <mesh position={[0, 0.37, 0]} rotation={[0, 0, Math.PI / 4]}>
@@ -480,19 +565,22 @@ function Flower({
   return (
     <group position={position} scale={scale} rotation={[0, phase, 0]}>
       <mesh position={[0, 0.13, 0]}>
-        <cylinderGeometry args={[0.24, 0.17, 0.26, 6]} />
-        <meshStandardMaterial color="#616347" roughness={0.8} />
+        <cylinderGeometry args={[0.24, 0.17, 0.26, 8]} />
+        <meshStandardMaterial color="#39796a" roughness={0.8} />
       </mesh>
+      <Ring radius={0.24} position={[0, 0.25, 0]} thickness={0.02} />
       <Rod from={[0, 0.1, 0]} to={[0, 0.9, 0]} radius={0.025} color="#709172" />
       <group position={[0, 0.85, 0]} ref={bloom} scale={initialScale}>
-        {Array.from({ length: 5 }, (_, index) => {
-          const angle = (index * Math.PI * 2) / 5
+        {Array.from({ length: scale > 1.5 ? 12 : 6 }, (_, index) => {
+          const angle = ((index % 6) * Math.PI) / 3 + (index >= 6 ? Math.PI / 6 : 0)
           return (
-            <group key={index} rotation={[0, angle, 0]}>
+            <group key={index} rotation={[0, angle, 0]} scale={index >= 6 ? [0.65, 1.4, 0.72] : 1}>
               <mesh position={[0.21, 0.15, 0]} rotation={[0, 0, -0.65]} scale={[0.18, 0.43, 0.11]}>
                 <octahedronGeometry args={[1, 0]} />
                 <meshStandardMaterial
-                  color={open ? '#d6db97' : '#7a9984'}
+                  color={open ? '#ffca78' : '#1fb291'}
+                  emissive={open ? '#f88e22' : '#126e76'}
+                  emissiveIntensity={open ? 0.28 : 0.16}
                   roughness={0.45}
                   metalness={0.18}
                 />
@@ -502,9 +590,14 @@ function Flower({
         })}
         <mesh position={[0, 0.09, 0]}>
           <icosahedronGeometry args={[0.12, 0]} />
-          <meshBasicMaterial color={open ? '#f3d99c' : '#a6b991'} />
+          <meshBasicMaterial color={open ? LIGHT : '#a6e6bf'} />
         </mesh>
+        {open && <Glow position={[0, 0.48, 0.12]} size={1.65} color="#ffb139" />}
       </group>
+      <mesh position={[-0.19, 0.55, 0]} rotation={[0.2, 0, 0.95]} scale={[0.13, 0.34, 0.075]}>
+        <octahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial color="#39ad86" roughness={0.7} />
+      </mesh>
       <mesh position={[0.11, 0.48, 0]} rotation={[0, 0, -0.7]} scale={[0.11, 0.3, 0.045]}>
         <octahedronGeometry args={[1, 0]} />
         <meshStandardMaterial color="#709172" roughness={0.7} />
@@ -513,25 +606,124 @@ function Flower({
   )
 }
 
-function Stars() {
-  const geometry = useMemo(() => {
-    const result = new BufferGeometry()
-    const positions: number[] = []
-    for (let i = 0; i < 54; i++) {
-      positions.push(
-        Math.sin(i * 23.17) * 7,
-        1.5 + (Math.sin(i * 7.93) * 0.5 + 0.5) * 6,
-        -4 - (i % 5) * 0.4
+// A single instanced mesh for each planting bed. The live flower hinges
+// above it can still unfold and settle independently of the leaves.
+function Planting({ island = false }: { island?: boolean }) {
+  const bed = useRef<InstancedMesh>(null)
+  const count = island ? 400 : 380
+  useLayoutEffect(() => {
+    const mesh = bed.current!
+    const next = sequence(19)
+    const pose = new Object3D()
+    const colors = ['#12765b', '#3b9965', '#2d8469', '#55ad69', '#68d7a2', '#247b6c', '#77b678']
+    const centers = [
+      [-3.51, -1.49, 0.85],
+      [3.72, 0.23, 0.91],
+      [2.95, 2.1, 0.7],
+      [-0.78, 3.16, 0.52],
+      [-2.72, -2.44, 0.56],
+      [0.01, -3.09, 0.55],
+      [3.55, -2.01, 0.54],
+    ]
+    for (let i = 0; i < count; i++) {
+      const az = i * 2.4
+      const [x, z, r] = centers[i % centers.length]
+      const extent = island ? 1.5 + next() * 0.25 : r * Math.sqrt(next())
+      const height = (0.09 + next() ** 3 * 0.35) * (island ? 0.61 : 1 - extent * 0.62)
+      const width = 0.035 + 0.46 * height * next()
+      const base = i % 6 === 0
+      pose.rotation.set((next() - 0.5) * 1.8, az, (next() - 0.5) * 1.6)
+      pose.position.set(
+        (island ? 0 : x) + extent * Math.cos(az),
+        base ? -0.048 : height * 0.54,
+        (island ? 0 : z) + extent * Math.sin(az)
       )
+      pose.scale.set(width, base ? width : height, width * 0.7)
+      pose.updateMatrix()
+      mesh.setMatrixAt(i, pose.matrix)
+      const color = i % 23 === 0 ? '#ffc354' : colors[Math.floor(next() * colors.length)]
+      mesh.setColorAt(i, new Color(color))
     }
-    result.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
-    return result
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [island, count])
+  return (
+    <instancedMesh ref={bed} args={[undefined, undefined, count]} castShadow receiveShadow>
+      <octahedronGeometry />
+      <meshStandardMaterial flatShading roughness={0.81} />
+    </instancedMesh>
+  )
+}
+
+function Crags() {
+  const group = useRef<InstancedMesh>(null)
+  const count = 100
+  useLayoutEffect(() => {
+    const mesh = group.current!
+    const next = sequence(55)
+    const pose = new Object3D()
+    for (let i = 0; i < count; i++) {
+      const distance = 1.72 * Math.sqrt(next())
+      const depth = (2 - distance * 0.74) * (0.51 + next() * 0.62)
+      pose.position.set(
+        Math.cos(i * 2.4) * distance,
+        -0.044 - depth * 0.53,
+        Math.sin(i * 2.4) * distance
+      )
+      pose.scale.set(0.12 + next() * 0.24, depth, 0.15 + next() * 0.19)
+      pose.rotation.set(next() * 0.2, i, next() * 0.22)
+      pose.updateMatrix()
+      mesh.setMatrixAt(i, pose.matrix)
+      mesh.setColorAt(i, new Color(['#123143', '#2b5554', '#274a53', '#3a665c', '#122435'][i % 5]))
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [])
+  return (
+    <instancedMesh ref={group} args={[undefined, undefined, count]}>
+      <cylinderGeometry args={[1, 0.21, 1, 5]} />
+      <meshStandardMaterial flatShading />
+    </instancedMesh>
+  )
+}
+
+// Fireflies form a loose orbit above the newly awakened plants.
+function Motes({ moving }: { moving: boolean }) {
+  const drift = useRef<Group>(null)
+  const geometry = useMemo(() => {
+    const g = new BufferGeometry()
+    const random = sequence(16)
+    const coords = []
+    for (let i = 0; i < 72; i++) {
+      const angle = i * 2.399
+      const r = 1.4 + random() * 2.55
+      coords.push(Math.cos(angle) * r, 0.27 + random() ** 2 * 2.85, Math.sin(angle) * r)
+    }
+    g.setAttribute('position', new BufferAttribute(new Float32Array(coords), 3))
+    return g
   }, [])
   useEffect(() => () => geometry.dispose(), [geometry])
+  const light = usePaint().glow
+  useFrame((_, delta) => {
+    if (moving && drift.current) drift.current.rotation.y += Math.min(delta, 0.05) * 0.069
+  })
   return (
-    <points geometry={geometry}>
-      <pointsMaterial color="#dfe9bb" size={0.035} sizeAttenuation />
-    </points>
+    <group ref={drift}>
+      <points geometry={geometry}>
+        <pointsMaterial
+          size={13}
+          sizeAttenuation={false}
+          map={light}
+          color="#ffbf6c"
+          transparent
+          blending={AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </points>
+    </group>
   )
 }
 
@@ -544,6 +736,7 @@ function Garden({
   reducedMotion: boolean
   arrival?: boolean
 }) {
+  const lawn = usePaint().dial
   const islands = useRef<Group>(null)
   const phase = useRef(0)
   useFrame((_, delta) => {
@@ -552,20 +745,23 @@ function Garden({
   })
   return (
     <>
-      <color attach="background" args={['#172a32']} />
-      <ambientLight intensity={1.5} color="#a7c6b8" />
-      <directionalLight position={[3, 6, 5]} intensity={3} color="#f4d5a0" />
-      <Stars />
-      <mesh position={[-2.2, 3.8, -5]}>
-        <sphereGeometry args={[0.95, 40, 24]} />
-        <meshBasicMaterial color="#d5dda0" />
+      <Sky embedded={!arrival} />
+      <hemisphereLight args={['#d0f5ff', '#26435c', 1.32]} />
+      <directionalLight position={[2, 5, 4]} intensity={2.6} color="#ffcb96" />
+      <directionalLight position={[-1, 2, -5]} intensity={3.5} color="#75c5ff" />
+      <pointLight position={[0, 1.78, 0.1]} color="#ffac52" intensity={4.8} distance={4.5} />
+      <Motes moving={active && !reducedMotion} />
+      <Glow position={[-3.1, 2.45, -0.84]} size={4} color="#ffb442" />
+      <mesh position={[-3.1, 2.45, -0.84]}>
+        <sphereGeometry args={[0.48, 40, 24]} />
+        <meshBasicMaterial color="#ffdf98" toneMapped={false} />
       </mesh>
       <Ring
-        radius={1.22}
-        thickness={0.012}
-        position={[-2.2, 3.8, -5]}
+        radius={0.69}
+        thickness={0.008}
+        position={[-3.1, 2.45, -0.84]}
         rotation={[0.3, 0.5, 0.2]}
-        color="#bfcf93"
+        color="#ffd578"
         luminous
       />
       <group ref={islands}>
@@ -575,25 +771,36 @@ function Garden({
         </mesh>
         <mesh position={[0, 0.25, 0]}>
           <cylinderGeometry args={[1.9, 1.85, 0.15, 7]} />
-          <meshStandardMaterial color="#779477" roughness={0.9} />
+          <meshStandardMaterial color="#306853" roughness={0.9} />
         </mesh>
+        <mesh position={[0, 0.328, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[1.6, 64]} />
+          <meshStandardMaterial map={lawn} roughness={0.75} />
+        </mesh>
+        <Ring radius={0.95} position={[0, 0.34, 0]} thickness={0.012} color={GOLD} />
         <Ring radius={1.45} position={[0, 0.34, 0]} thickness={0.025} color={GOLD} />
         <group position={[0, 0.32, 0]}>
-          <Flower position={[0, 0, 0]} scale={2} open phase={0.2} />
+          <Crags />
+          <Planting island />
+          <Flower position={[0, 0, 0]} scale={1.9} open phase={0.2} />
           <Flower position={[-1.1, 0, 0.35]} scale={0.6} open />
           <Flower position={[0.7, 0, 0.9]} scale={0.75} open phase={1.3} />
           <Flower position={[0.85, 0, -0.8]} scale={0.5} open />
         </group>
         {[-1, 1].map((side) => (
-          <group key={side} position={[side * 3.1, side === -1 ? -0.25 : 0.65, -1.2]} scale={0.5}>
+          <group key={side} position={[side * 3.28, side === -1 ? -0.63 : 0.65, -1.04]} scale={0.5}>
             <mesh rotation={[0, 0, Math.PI]}>
               <coneGeometry args={[1.25, 1.2, 5]} />
               <meshStandardMaterial color="#466558" flatShading />
             </mesh>
             <mesh position={[0, 0.6, 0]}>
               <cylinderGeometry args={[1.25, 1.25, 0.14, 5]} />
-              <meshStandardMaterial color="#9aa986" />
+              <meshStandardMaterial color="#4a8b75" />
             </mesh>
+            <group position={[0, 0.65, 0]} scale={0.65}>
+              <Crags />
+              <Planting island />
+            </group>
             <Flower position={[0, 0.65, 0]} open scale={1.4} />
           </group>
         ))}
@@ -604,7 +811,7 @@ function Garden({
             rotation={[0, i * 0.2, 0]}
           >
             <cylinderGeometry args={[0.24, 0.2, 0.14, 6]} />
-            <meshStandardMaterial color="#b3bc91" roughness={0.7} />
+            <meshStandardMaterial color="#d8995a" roughness={0.7} />
           </mesh>
         ))}
       </group>
@@ -613,7 +820,7 @@ function Garden({
           active={active}
           reducedMotion={reducedMotion}
           awakened
-          position={[-1.5, 1.4, 1.3]}
+          position={[2.18, 2.65, 0.22]}
         />
       )}
     </>
@@ -640,6 +847,7 @@ function Portal({
   active: boolean
   reducedMotion: boolean
 }) {
+  const seal = usePaint().seal
   const frame = useMemo(() => {
     const shape = portalShape(-0.12)
     const inner = portalShape(0.04)
@@ -681,11 +889,11 @@ function Portal({
             },
           ]}
         />
-        <meshStandardMaterial color={solved ? GOLD : BRASS} roughness={0.36} metalness={0.78} />
+        <meshStandardMaterial color={solved ? GOLD : BRASS} roughness={0.36} metalness={0.39} />
       </mesh>
       <mesh geometry={surface} position={[0, 0, -0.035]}>
         {solved ? (
-          <meshBasicMaterial toneMapped={false}>
+          <meshBasicMaterial key="window" toneMapped={false}>
             <RenderTexture
               attach="map"
               width={320}
@@ -706,59 +914,44 @@ function Portal({
             </RenderTexture>
           </meshBasicMaterial>
         ) : (
-          <meshStandardMaterial color="#101f24" roughness={0.3} metalness={0.5} />
+          <meshBasicMaterial key="seal" map={seal} toneMapped={false} />
         )}
       </mesh>
-      {!solved && (
-        <group position={[0, 1.6, 0.01]}>
-          <Ring
-            radius={0.55}
-            thickness={0.015}
-            rotation={[0, 0, 0]}
-            position={[0, 0, 0]}
-            color="#687d70"
-          />
-          <Ring
-            radius={0.38}
-            thickness={0.008}
-            rotation={[0, 0, Math.PI / 6]}
-            position={[0, 0, 0]}
-            color="#687d70"
-            arc={Math.PI * 1.6}
-          />
-          {Array.from({ length: 6 }, (_, index) => (
-            <mesh key={index} rotation={[0, 0, (index * Math.PI) / 3]}>
-              <planeGeometry args={[0.04, 0.86]} />
-              <meshBasicMaterial color="#344c47" />
-            </mesh>
-          ))}
-          <mesh>
-            <icosahedronGeometry args={[0.09, 0]} />
-            <meshBasicMaterial color="#a9b592" />
-          </mesh>
-        </group>
-      )}
+      <Ring
+        radius={1.15}
+        position={[0, 2.2, 0]}
+        rotation={[0, 0, 0]}
+        arc={Math.PI}
+        thickness={0.023}
+        color={GOLD}
+      />
+      <mesh position={[0, 3.35, 0]} scale={[0.13, 0.23, 0.1]}>
+        <octahedronGeometry />
+        <meshBasicMaterial color={GOLD} />
+      </mesh>
+      <Glow position={[0, 3.35, 0.04]} size={1.1} />
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 1.17, 0, 0]}>
           <mesh position={[0, 1, 0]} castShadow>
             <cylinderGeometry args={[0.085, 0.11, 2, 8]} />
-            <meshStandardMaterial color={BRASS} metalness={0.65} roughness={0.5} />
+            <meshStandardMaterial color={BRASS} metalness={0.44} roughness={0.4} />
           </mesh>
           <mesh position={[0, 2.06, 0]}>
             <octahedronGeometry args={[0.14, 0]} />
-            <meshStandardMaterial color={GOLD} metalness={0.6} roughness={0.35} />
+            <meshBasicMaterial color={LIGHT} />
           </mesh>
+          <Glow position={[0, 2.06, 0.09]} size={1.05} />
+          <Ring radius={0.14} position={[0, 0.34, 0]} thickness={0.05} />
+          <Ring radius={0.1} position={[0, 1.92, 0]} thickness={0.035} color={GOLD} />
         </group>
       ))}
-      {solved && (
-        <pointLight
-          position={[0, 1.5, 0.5]}
-          color="#bce0b4"
-          intensity={3.5}
-          distance={5}
-          decay={2}
-        />
-      )}
+      <pointLight
+        position={[-0.4, 1.6, 0.85]}
+        color={solved ? '#8afdc7' : '#ff9e41'}
+        intensity={solved ? 7 : 3.8}
+        distance={4}
+        decay={2}
+      />
     </group>
   )
 }
@@ -767,7 +960,7 @@ function Keeper({
   active,
   reducedMotion,
   awakened,
-  position = [0.15, 1.7, 1],
+  position = [0.72, 3.23, 0.55],
 }: {
   active: boolean
   reducedMotion: boolean
@@ -775,43 +968,56 @@ function Keeper({
   position?: Point3
 }) {
   const body = useRef<Group>(null)
-  const wingLeft = useRef<Mesh>(null)
-  const wingRight = useRef<Mesh>(null)
+  const wingLeft = useRef<Group>(null)
+  const wingRight = useRef<Group>(null)
   const phase = useRef(0)
   useFrame((_, delta) => {
     if (active && !reducedMotion) phase.current += Math.min(delta, 0.05)
     if (body.current) {
       body.current.position.y = position[1] + Math.sin(phase.current * 1.1) * 0.11
-      body.current.rotation.y = Math.sin(phase.current * 0.6) * 0.3
+      body.current.rotation.y = 0.62 + Math.sin(phase.current * 0.6) * 0.31
     }
-    const flap = Math.sin(phase.current * 7) * 0.3
-    if (wingLeft.current) wingLeft.current.rotation.z = -0.55 + flap
-    if (wingRight.current) wingRight.current.rotation.z = 0.55 - flap
+    const flap = 0.33 + Math.sin(phase.current * 7) * 0.51
+    if (wingLeft.current) wingLeft.current.rotation.y = flap
+    if (wingRight.current) wingRight.current.rotation.y = -flap
   })
   return (
-    <group ref={body} position={position} scale={awakened ? 1.15 : 0.85}>
-      <mesh scale={[0.07, 0.17, 0.07]}>
+    <group
+      ref={body}
+      position={position}
+      rotation={[-0.21, 0.62, 0]}
+      scale={awakened ? 1.18 : 1.04}
+    >
+      <Glow position={[0, 0, 0.16]} strength={0.49} size={1.36} color="#ffbc56" />
+      <mesh scale={[0.06, 0.17, 0.06]}>
         <sphereGeometry args={[1, 12, 8]} />
-        <meshBasicMaterial color={LIGHT} toneMapped={false} />
+        <meshBasicMaterial color="#f19230" toneMapped={false} />
       </mesh>
-      <mesh
-        ref={wingLeft}
-        position={[-0.12, 0.06, 0]}
-        scale={[0.16, 0.28, 0.025]}
-        rotation={[0, 0, -0.55]}
-      >
-        <octahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color="#d6d5ab" roughness={0.4} side={DoubleSide} />
-      </mesh>
-      <mesh
-        ref={wingRight}
-        position={[0.12, 0.06, 0]}
-        scale={[0.16, 0.28, 0.025]}
-        rotation={[0, 0, 0.55]}
-      >
-        <octahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color="#d6d5ab" roughness={0.4} side={DoubleSide} />
-      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side} ref={side === -1 ? wingLeft : wingRight} position={[side * 0.025, 0, 0]}>
+          <mesh
+            position={[side * 0.17, 0.13, 0]}
+            rotation={[0, 0, -side * 0.91]}
+            scale={[0.1, 0.264, 0.03]}
+          >
+            <octahedronGeometry />
+            <meshStandardMaterial
+              color="#fff2bb"
+              emissive="#ffcd57"
+              emissiveIntensity={0.36}
+              roughness={0.5}
+            />
+          </mesh>
+          <mesh
+            position={[side * 0.14, -0.075, 0]}
+            rotation={[0, 0, side * 1.08]}
+            scale={[0.075, 0.16, 0.038]}
+          >
+            <octahedronGeometry />
+            <meshStandardMaterial color="#ffab51" emissive="#fea71f" emissiveIntensity={0.29} />
+          </mesh>
+        </group>
+      ))}
       <Rod from={[-0.025, 0.1, 0]} to={[-0.09, 0.25, 0]} radius={0.006} color={LIGHT} luminous />
       <Rod from={[0.025, 0.1, 0]} to={[0.09, 0.25, 0]} radius={0.006} color={LIGHT} luminous />
     </group>
@@ -819,38 +1025,51 @@ function Keeper({
 }
 
 function ObservatoryFloor({ solved }: { solved: boolean }) {
+  const dial = usePaint().dial
   return (
     <group>
-      <mesh position={[0, -0.38, 0]} scale={[1, 1, 0.78]} receiveShadow castShadow>
-        <cylinderGeometry args={[5.3, 5.02, 0.6, 80]} />
-        <meshStandardMaterial color="#263b34" roughness={0.75} metalness={0.18} />
+      <mesh position={[0, -0.34, 0]} scale={[1, 1, 0.78]} receiveShadow castShadow>
+        <cylinderGeometry args={[5.3, 5.02, 0.66, 80]} />
+        <meshStandardMaterial color="#13313a" roughness={0.75} metalness={0.18} />
       </mesh>
-      <mesh position={[0, -0.055, 0]} scale={[1, 1, 0.78]} receiveShadow>
-        <cylinderGeometry args={[5.3, 5.3, 0.08, 80]} />
+      <mesh
+        position={[0, -0.005, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        scale={[1, 0.78, 1]}
+        receiveShadow
+      >
+        <circleGeometry args={[5.3, 96]} />
         <meshStandardMaterial
-          color={solved ? '#365145' : '#2c423a'}
-          roughness={0.8}
-          metalness={0.1}
+          map={dial}
+          color={solved ? '#fff8e3' : '#ecffff'}
+          roughness={0.62}
+          metalness={0.12}
         />
       </mesh>
       <group scale={[1, 1, 0.78]}>
+        <Ring radius={5.27} position={[0, -0.096, 0]} thickness={0.077} />
+        <Ring radius={5.1} position={[0, -0.57, 0]} thickness={0.058} />
+        <Ring radius={5.19} position={[0, -0.4, 0]} thickness={0.012} color={GOLD} luminous />
         <Ring radius={5.25} position={[0, 0, 0]} thickness={0.027} color={BRASS} />
         <Ring radius={5.06} position={[0, 0.005, 0]} thickness={0.008} color="#809079" />
         <Ring radius={4.85} position={[0, 0.005, 0]} thickness={0.009} color="#60755f" />
         <DialTicks radius={5.2} count={48} length={0.16} y={0.005} />
       </group>
-      <Ring radius={1.25} position={[0.4, 0.01, 0.5]} color="#506751" thickness={0.012} />
-      <Ring radius={0.96} position={[0.4, 0.01, 0.5]} color="#506751" thickness={0.008} />
-      <Rod from={[-3.4, 0.025, 2.75]} to={[3.9, 0.025, 2.75]} radius={0.007} color="#7e7a53" />
+
       {/* A fragment of the observatory dome gives the miniature a silhouette. */}
       <group position={[-1.7, 0.03, -2.8]}>
+        <mesh position={[0, 2.25, 0]} scale={[0.11, 0.2, 0.11]}>
+          <octahedronGeometry />
+          <meshBasicMaterial color={GOLD} />
+        </mesh>
+        <Glow position={[0, 2.25, 0]} size={0.93} />
         <Ring
           radius={2.25}
           thickness={0.032}
           position={[0, 0, 0]}
           rotation={[0, 0, 0]}
           arc={Math.PI}
-          color="#7c7958"
+          color="#fabc67"
         />
         <Ring
           radius={2.35}
@@ -858,23 +1077,21 @@ function ObservatoryFloor({ solved }: { solved: boolean }) {
           position={[0, 0, 0]}
           rotation={[0, 0, 0]}
           arc={Math.PI}
-          color="#627259"
+          color="#b17b43"
         />
-        <Rod from={[-2.25, 0, 0]} to={[-2.25, 1.4, 0]} radius={0.045} color="#7c7958" />
+        <Rod from={[-2.25, 0, 0]} to={[-2.25, 1.4, 0]} radius={0.045} color="#fabc67" />
         <mesh position={[-2.25, 1.57, 0]}>
           <sphereGeometry args={[0.13, 16, 10]} />
-          <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.3} />
+          <meshBasicMaterial color={GOLD} />
         </mesh>
+        <Glow position={[-2.25, 1.57, 0]} size={1.5} />
         <Ring radius={0.3} position={[-2.25, 1.57, 0]} rotation={[0.3, 0.5, 0]} thickness={0.014} />
       </group>
+      <Planting />
       <Flower position={[-3.5, 0, -1.5]} scale={1.3} open={solved} phase={0.4} />
       <Flower position={[3.55, 0, 0.3]} scale={1.15} open={solved} phase={1.4} />
       <Flower position={[2.9, 0, 2.2]} scale={0.75} open={solved} />
       <Flower position={[-0.9, 0, 3.1]} scale={0.62} open={solved} phase={0.7} />
-      <mesh position={[0, -0.73, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.78, 1]}>
-        <circleGeometry args={[5.7, 80]} />
-        <meshBasicMaterial color="#080f10" transparent opacity={0.35} depthWrite={false} />
-      </mesh>
     </group>
   )
 }
@@ -883,8 +1100,6 @@ function World(props: ObservatoryCanvasProps) {
   const { state, selected, onSelect, active, reducedMotion, onFailure } = props
   const { camera, gl, size, invalidate } = useThree()
   const light = useMemo(() => traceLight(state), [state])
-  const beam = useRef<Group>(null)
-  const phase = useRef(0)
   const moving = active && !reducedMotion
 
   useLayoutEffect(() => {
@@ -911,15 +1126,7 @@ function World(props: ObservatoryCanvasProps) {
     invalidate()
   }, [state, selected, moving, gl, invalidate])
 
-  useFrame((_, delta) => {
-    if (moving) phase.current += Math.min(delta, 0.05)
-    if (beam.current) {
-      const value = 0.96 + Math.sin(phase.current * 1.6) * 0.04
-      beam.current.children.forEach((child) => {
-        const material = (child as Mesh).material
-        if (material instanceof MeshBasicMaterial) material.opacity = value
-      })
-    }
+  useFrame(() => {
     if (moving) invalidate()
   })
 
@@ -932,25 +1139,25 @@ function World(props: ObservatoryCanvasProps) {
 
   return (
     <MotionContext value={moving}>
-      <color attach="background" args={['#142320']} />
-      <ambientLight intensity={1.15} color="#afc7ae" />
-      <hemisphereLight args={['#c4d7bc', '#172721', 1.4]} />
+      <Sky />
+      <hemisphereLight args={['#ccf8ff', '#4791b1', 1.28]} />
       <directionalLight
-        position={[-4, 9, 5]}
-        intensity={3.1}
-        color="#f5deb4"
+        position={[-5, 7, 4]}
+        intensity={3.55}
+        color="#ffe3ba"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-7}
         shadow-camera-right={7}
         shadow-camera-top={6}
         shadow-camera-bottom={-6}
-        shadow-normalBias={0.04}
+        shadow-normalBias={0.022}
+        shadow-radius={2}
       />
       <directionalLight
-        position={[5, 4, -4]}
-        intensity={light.solved ? 2.4 : 1.3}
-        color="#9bcdbf"
+        position={[4, 3, -5]}
+        intensity={light.solved ? 3.55 : 2.65}
+        color="#87d4ff"
       />
       <ObservatoryFloor solved={light.solved} />
       <Source />
@@ -972,13 +1179,14 @@ function World(props: ObservatoryCanvasProps) {
       <Receiver lit={light.receiverLit} solved={light.solved} />
       <Portal solved={light.solved} active={active} reducedMotion={reducedMotion} />
       <Keeper active={active} reducedMotion={reducedMotion} awakened={light.solved} />
-      <group ref={beam}>
+      {light.solved && <Motes moving={moving} />}
+      <group>
         {light.segments.map((segment, index) => (
           <Rod
             key={index}
             from={[segment.from[0], BEAM_HEIGHT, segment.from[1]]}
             to={[segment.to[0], BEAM_HEIGHT, segment.to[1]]}
-            radius={0.016}
+            radius={0.022}
             color={LIGHT}
             luminous
           />
@@ -999,33 +1207,12 @@ function World(props: ObservatoryCanvasProps) {
 
 /** DOM controls own keyboard interaction and the diagram fallback. */
 export default function ObservatoryCanvas(props: ObservatoryCanvasProps) {
-  const [supported, setSupported] = useState(false)
-  const { onFailure } = props
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const probe = document.createElement('canvas')
-      probe.width = probe.height = 1
-      try {
-        const context = probe.getContext('webgl2', {
-          antialias: true,
-          alpha: false,
-          powerPreference: 'low-power',
-        })
-        if (!context) {
-          onFailure()
-          return
-        }
-        context.getExtension('WEBGL_lose_context')?.loseContext()
-        setSupported(true)
-      } catch {
-        onFailure()
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [onFailure])
+  const { supported, canvasRef, canvasKey } = useWebGL(props.onFailure)
   if (!supported) return null
   return (
     <Canvas
+      key={canvasKey}
+      ref={canvasRef}
       orthographic
       camera={{ position: [8.5, 11, 14], near: 0.1, far: 70, zoom: 50 }}
       dpr={[1, 1.5]}
@@ -1044,7 +1231,7 @@ export default function ObservatoryCanvas(props: ObservatoryCanvasProps) {
       style={{ position: 'absolute', inset: 0, touchAction: 'pan-y' }}
       aria-hidden="true"
     >
-      <World {...props} />
+      <PaintedRoom {...props} />
     </Canvas>
   )
 }

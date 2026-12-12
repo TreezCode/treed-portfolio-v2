@@ -12,7 +12,7 @@ export default function KeeperStoryPreview() {
         aria-label="Read The Portal Keeper case study"
       >
         <Image
-          src="/portfolio/portal-keeper/awake.png"
+          src="/portfolio/portal-keeper/awake-starlight.webp"
           alt="Light reaches the receiver and reveals a garden inside the awakened portal"
           width={960}
           height={641}

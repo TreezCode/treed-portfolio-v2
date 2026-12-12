@@ -37,7 +37,7 @@ export function PortfolioCTA() {
         <p>Tell me about your team and the work you want to do.</p>
       </div>
       <div className="folio-next-actions">
-        <Link className="folio-button" href="/contact">
+        <Link className="folio-button" href="/contact" prefetch={false}>
           Start a conversation <ArrowUpRight size={18} />
         </Link>
         <a className="folio-text-link" href="/joey-kubalak-resume.pdf" download>

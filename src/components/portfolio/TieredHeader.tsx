@@ -31,8 +31,9 @@ export function TieredHeader({ children }: { children: ReactNode }) {
 
     const measure = () => {
       fullHeight = header.offsetHeight
+      // At wide widths the rows use display: contents and share a single sticky bar.
       shell.style.setProperty('--folio-upper-height', `${upper.offsetHeight}px`)
-      shell.style.setProperty('--folio-primary-height', `${primary.offsetHeight}px`)
+      shell.style.setProperty('--folio-primary-height', `${fullHeight - upper.offsetHeight}px`)
       resetTravel()
     }
 
@@ -81,6 +82,7 @@ export function TieredHeader({ children }: { children: ReactNode }) {
       pressed = false
     }
     const observer = new ResizeObserver(measure)
+    observer.observe(header)
     observer.observe(upper)
     observer.observe(primary)
     restore()

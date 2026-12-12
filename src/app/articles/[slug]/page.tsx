@@ -56,11 +56,19 @@ export default async function ArticlePage({ params }: Props) {
     image: new URL(article.cover.src, SITE_URL).href,
     datePublished: article.date,
     articleSection: article.topic,
-    author: { '@type': 'Person', name: author.name, url: new URL(author.path, SITE_URL).href },
+    author: {
+      '@type': 'Person',
+      '@id': `${SITE_URL}/#joey`,
+      name: author.name,
+      url: new URL(author.path, SITE_URL).href,
+    },
   }
   return (
     <PortfolioShell active="articles" detail>
-      <article className={`folio-container ${styles.story}`}>
+      <article
+        className={`folio-container ${styles.story}`}
+        data-feature={article.feature ? 'true' : undefined}
+      >
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPosting).replace(/</g, '\\u003c') }}
@@ -73,7 +81,7 @@ export default async function ArticlePage({ params }: Props) {
               </Link>
               <span className={styles.topic}>{article.topic}</span>
             </div>
-            <h1>{article.title}</h1>
+            <h1>{article.feature?.heading ?? article.title}</h1>
             <p className={styles.intro}>{article.intro}</p>
             <div className={styles.facts}>
               <Link href={author.path} rel="author">
@@ -110,6 +118,7 @@ export default async function ArticlePage({ params }: Props) {
             </figure>
           )}
         </header>
+        {article.feature?.content}
         <div className={styles.reading}>
           <div className={styles.body}>{article.body}</div>
           {!!article.sources?.length && (

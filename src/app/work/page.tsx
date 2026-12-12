@@ -2,6 +2,7 @@ import { createPageMetadata } from '@/lib/metadata'
 import { PortfolioShell, PortfolioCTA } from '@/components/portfolio/PortfolioShell'
 import ProjectCollection from '@/components/portfolio/ProjectCollection'
 import KeeperStoryPreview from '@/components/playground/KeeperStoryPreview'
+import { portfolioProjects } from '@/data/portfolio'
 
 export const metadata = createPageMetadata({
   title: 'Selected Work',
@@ -14,18 +15,29 @@ export const metadata = createPageMetadata({
 export default function WorkPage() {
   return (
     <PortfolioShell active="work">
-      <header className="folio-page-lead folio-container">
-        <h1>
-          The work,
-          <br />
-          <span>up close.</span>
-        </h1>
+      <header className="folio-work-heading folio-container">
+        <h1>Selected work</h1>
         <p>
-          A selection of things I’ve built, from useful software to imagined worlds. Open a project
-          to see the decisions behind it.
+          From a family gifting app to a puzzle in a sleeping observatory, here’s what I built and
+          how it works.
         </p>
       </header>
-      <ProjectCollection />
+      <ProjectCollection
+        projects={portfolioProjects.map(
+          ({ id, title, category, description, image, group, tags, year, kind, role }) => ({
+            id,
+            title,
+            category,
+            description,
+            image,
+            group,
+            tags,
+            year,
+            kind,
+            role,
+          })
+        )}
+      />
       <KeeperStoryPreview />
       <PortfolioCTA />
     </PortfolioShell>

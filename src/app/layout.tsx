@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { createPageMetadata, SITE_URL } from '@/lib/metadata'
-import { Archivo, Geist_Mono } from 'next/font/google'
+import { Archivo, Fraunces, Geist_Mono } from 'next/font/google'
 import Script from 'next/script'
 import { PortfolioAnalytics } from '@/components/analytics/PortfolioAnalytics'
+import { articlePath, articles } from '@/data/articles'
 import { indexablePortfolioProjects } from '@/data/portfolio'
 import './globals.css'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -26,12 +27,11 @@ const PerfOverlayRoot = isPerfEnabled
     )
   : () => null
 
-// Variable font with the width axis: display type uses 'wdth' 118-125 (see globals.css)
+// The display face is Fraunces. Only load the weight axis of the supporting sans.
 const archivo = Archivo({
   variable: '--font-archivo',
   subsets: ['latin'],
   display: 'optional',
-  axes: ['wdth'],
 })
 
 const geistMono = Geist_Mono({
@@ -39,6 +39,14 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
   display: 'optional',
   preload: false,
+})
+
+const fraunces = Fraunces({
+  variable: '--font-fraunces',
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  display: 'swap',
 })
 
 const themeInitializationScript = `
@@ -74,7 +82,7 @@ export const metadata: Metadata = {
   ...createPageMetadata({
     title: 'Joey Kubalak | Software Engineer & Creative Maker',
     description:
-      'Software, imaginative digital worlds, and the curiosity behind them. Explore websites, apps, motion design, and creative projects by Joey Kubalak.',
+      'Explore Joey Kubalak’s software engineering portfolio. Try a Three.js puzzle, see how PresentSphere keeps gifts private, or read about the code behind the artwork.',
     path: '/',
   }),
   metadataBase: new URL(SITE_URL),
@@ -119,7 +127,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${archivo.variable} ${fraunces.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -137,7 +145,9 @@ export default function RootLayout({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'Person',
+              '@id': `${SITE_URL}/#joey`,
               name: 'Joey Kubalak',
+              alternateName: 'Treez',
               url: 'https://buildwithtreez.com',
               jobTitle: 'Software Engineer',
               knowsAbout: [
@@ -169,7 +179,10 @@ export default function RootLayout({
             {isPerfEnabled && <PerfOverlayRoot />}
           </PerfProvider>
         </ThemeProvider>
-        <PortfolioAnalytics projectIds={indexablePortfolioProjects.map((project) => project.id)} />
+        <PortfolioAnalytics
+          projectIds={indexablePortfolioProjects.map((project) => project.id)}
+          articlePaths={articles.map(({ slug }) => articlePath(slug))}
+        />
       </body>
     </html>
   )

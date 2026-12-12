@@ -12,10 +12,10 @@ export default function AppleIcon() {
         height: '100%',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#191c1b',
+        background: '#041219',
       }}
     >
-      <svg width="150" height="150" viewBox="0 0 100 100" fill="none" stroke="#d5ed9b">
+      <svg width="150" height="150" viewBox="0 0 100 100" fill="none" stroke="#ffcf80">
         <circle cx="50" cy="50" r="43" strokeWidth="1" />
         {[0, 60, 120, 180, 240, 300].map((angle) => (
           <circle

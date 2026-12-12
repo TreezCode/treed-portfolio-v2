@@ -1,5 +1,33 @@
 # The Portal Keeper
 
+## December 11, 2026 · Local playtest
+
+The six-room build lives at [The Portal Keeper](/play/portal-keeper). You can choose any room. The original observatory keeps its 3D and flat views, sound opt-in and v1 save. A separate local journey save remembers your active room, turns, solved tables and best routes. Each additional room uses a new board and ends in an illustrated view through the portal.
+
+| Room | New challenge | Shortest route |
+| --- | --- | --- |
+| The Curious Glasshouse | Swing mirrors clear to let light through | 7 turns |
+| The Tidal Engine | Split one beam across two sockets | 9 turns |
+| The Ember Kiln | Turn two gears with one tap | 11 turns |
+| The Violet Orrery | Work around a ring of coupled gears | 13 turns |
+| The Quiet Sky Garden | Synchronize three splitters and four sockets | 17 turns |
+
+The [room model](src/components/portal-keeper/chambers.ts) traces each branch until it reaches a socket, the lamp, a boundary or a repeated direction. The last hint uses a reverse breadth-first search from the winning arrangement. The puzzle suite enumerates every setting, checks uniqueness and verifies the suggested path against every alternative move. Run `npm run test:portal-keeper` with `PORTFOLIO_URL` set to the preview origin.
+
+For the next human playtest, start at the Glasshouse and ask a player to explain the pass-through position. Then watch where they first use a hint in the Orrery or Garden. Check that the gear arrows and their direction stay legible on a real phone. Keep the earlier observatory test in [PLAYTEST.md](PLAYTEST.md) as a separate first-room check.
+
+## Wickwing
+
+The [second game](/play/wickwing) is a silent arcade flight through Lantern Wood, the Cloud Sea and the Sunspire, with a separate Endless Night survival mode. All routes are available from the start. A four-second pulse gathers fireflies and clears nearby shadows. A full lantern also scatters shadows, so a well-timed delivery can save a heart. In Endless Night, relighting all four lanterns restores one heart and rotates the layout. Calm flight uses slower hazards and a separate set of local records.
+
+The [flight simulation](src/components/wickwing/flight.ts) uses a fixed time step. [Canvas artwork](src/components/wickwing/art.ts) supplies the articulated moth, fireflies, particle trails and lanterns over [three painted backgrounds](content/treehouse-2026-12-11/WICKWING-ART.md). Run `npm run test:wickwing` with the same preview origin. Use `node scripts/prepare-wickwing-art.mjs` against that origin to refresh the static thumbnail and link card.
+
+Check whether new players spot the pulse before the first chase, recognize a partial lantern and understand the pink dive lines. Timed stars are optional. Automated playthroughs verify that the routes are attainable. Human difficulty and physical phone comfort still need observation.
+
+Design and copy follow the existing Playground language and behavior. The portfolio OpenSEO project had no saved search terms in the December 11 review. No traffic or difficulty claims rely on search volumes.
+
+## Original November 3 brief
+
 November 3, 2026. The owner approved this direction and requested the first playable build. This document defines the one-room delivery; additional rooms remain future proposals. Living Archive and the Geometry Bench remain the visual and interaction foundation.
 
 ## Recommendation

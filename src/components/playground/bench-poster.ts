@@ -7,6 +7,19 @@ function point(radius: number, angle: number) {
   return `${decimal(Math.cos(angle) * radius)},${decimal(Math.sin(angle) * radius)}`
 }
 
+// Separate plate for the new palette. Earlier recipe links retain their original prints.
+function starlightDial() {
+  const ticks = Array.from({ length: 120 }, (_, i) => {
+    const angle = (i * TAU) / 120
+    return `M${point(454, angle)}L${point(i % 10 ? 447 : 431, angle)}`
+  }).join('')
+  return `<g transform="translate(600 565)" fill="none" stroke="${PALETTES.starlight.line}">
+    <circle r="454" opacity=".5"/><circle r="430" opacity=".24"/>
+    <path d="${ticks}" opacity=".68"/>
+    <path fill="${PALETTES.starlight.line}" d="M0 -472l6 18 -6 26 -6 -26ZM0 472l6 -18 -6 -26 -6 26ZM-472 0l18 6 26 -6 -26 -6ZM472 0l-18 6 -26 -6 26 -6Z"/>
+  </g>`
+}
+
 /** An original flat print of the same parameters, rather than a screenshot of the 3D camera. */
 export function buildPosterSvg(input: BenchConfig): string {
   const config = normalizeConfig(input)
@@ -16,6 +29,9 @@ export function buildPosterSvg(input: BenchConfig): string {
   const spread = config.spread / 100
   const lines: string[] = []
   const nodes: string[] = []
+  const starlight = config.palette === 'starlight'
+  const thread = (layer: number) =>
+    starlight && layer > 0 && layer < config.layers - 1 ? ` stroke="${palette.secondary}"` : ''
 
   if (config.shape === 'bloom') {
     for (let layer = 0; layer < config.layers; layer++) {
@@ -30,7 +46,7 @@ export function buildPosterSvg(input: BenchConfig): string {
         const x = Math.cos(angle) * offset
         const y = Math.sin(angle) * offset
         lines.push(
-          `<circle cx="${decimal(x)}" cy="${decimal(y)}" r="${decimal(radius)}" opacity="${opacity}"/>`
+          `<circle cx="${decimal(x)}" cy="${decimal(y)}" r="${decimal(radius)}" opacity="${opacity}"${thread(layer)}/>`
         )
         if (layer === config.layers - 1) {
           const nodeRadius = offset + radius
@@ -40,7 +56,8 @@ export function buildPosterSvg(input: BenchConfig): string {
         }
       }
     }
-    lines.push('<circle r="440" opacity=".16"/>', '<circle r="36" opacity=".8"/>')
+    if (!starlight) lines.push('<circle r="440" opacity=".16"/>')
+    lines.push('<circle r="36" opacity=".8"/>')
   } else if (config.shape === 'orbit') {
     for (let layer = 0; layer < config.layers; layer++) {
       const progress = layer / (config.layers - 1)
@@ -50,7 +67,7 @@ export function buildPosterSvg(input: BenchConfig): string {
         const angle =
           ((rotation + twist * progress) * 180) / Math.PI + (orbit * 180) / config.symmetry
         lines.push(
-          `<ellipse rx="${decimal(radius)}" ry="${decimal(minor)}" transform="rotate(${decimal(angle)})" opacity="${decimal(0.24 + progress * 0.49)}"/>`
+          `<ellipse rx="${decimal(radius)}" ry="${decimal(minor)}" transform="rotate(${decimal(angle)})" opacity="${decimal(0.24 + progress * 0.49)}"${thread(layer)}/>`
         )
         if (layer === config.layers - 1) {
           const radians = (angle * Math.PI) / 180
@@ -81,7 +98,7 @@ export function buildPosterSvg(input: BenchConfig): string {
         )
       }
       lines.push(
-        `<polygon points="${vertices.join(' ')}" opacity="${decimal(0.9 - progress * 0.5)}"/>`
+        `<polygon points="${vertices.join(' ')}" opacity="${decimal(0.9 - progress * 0.5)}"${thread(layer)}/>`
       )
       // A second edge gives each aperture a precise, drawn thickness.
       lines.push(`<polygon points="${vertices.join(' ')}" transform="scale(.98)" opacity=".15"/>`)
@@ -102,8 +119,8 @@ export function buildPosterSvg(input: BenchConfig): string {
 <rect width="1200" height="1200" fill="${palette.bg}"/>
 <rect x="40" y="40" width="1120" height="1120" fill="none" stroke="${palette.ink}" stroke-opacity=".15"/>
 <rect x="80" y="130" width="1040" height="900" fill="url(#grid)"/>
-<circle cx="600" cy="565" r="490" fill="url(#light)"/>
-<g transform="translate(600 565) rotate(-8)" fill="none" stroke="${palette.line}" stroke-width="1.7">${lines.join('')}</g>
+<circle cx="600" cy="565" r="490" fill="url(#light)"/>${starlight ? starlightDial() : ''}
+<g transform="translate(600 565) rotate(-8)" fill="none" stroke="${palette.line}" stroke-width="${starlight ? 2.4 : 1.7}">${lines.join('')}</g>
 <g transform="translate(600 565) rotate(-8)" fill="${palette.node}">${nodes.join('')}<circle r="5"/></g>
 <g fill="${palette.ink}" font-family="Arial, Helvetica, sans-serif"><text x="80" y="98" font-size="18" letter-spacing="3">GEOMETRY BENCH</text><text x="1120" y="98" text-anchor="end" font-size="14" letter-spacing="2">${family} / ${String(config.seed).padStart(6, '0')}</text><text x="80" y="1090" font-size="34" letter-spacing="-1">Keep making interesting things.</text><text x="80" y="1125" font-size="15" fill-opacity=".65">${config.symmetry} folds · ${config.layers} layers · ${palette.label}</text><text x="1120" y="1125" text-anchor="end" font-size="15" fill-opacity=".65">buildwithtreez.</text></g>
 </svg>`

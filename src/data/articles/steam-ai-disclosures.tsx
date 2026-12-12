@@ -21,8 +21,8 @@ export const steamAiDisclosures = {
   intro:
     'I drew a line in the film at 2,323 games, a whole year’s worth of disclosures. I thought it was wild watching one month clear that line by 1,049 games.',
   cover: {
-    src: mediaFolder + '/cover.png',
-    alt: 'Steam releases with an AI disclosure numbered 2,323 in all of 2024 and 3,372 in November 2026.',
+    src: mediaFolder + '/steam-disclosure-dots.png',
+    alt: 'Each dot marks one Steam game with an AI disclosure. All of 2024 had 2,323 such releases. November 2026 alone had 3,372.',
   },
   media: {
     kind: 'video',

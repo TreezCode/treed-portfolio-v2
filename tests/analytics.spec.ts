@@ -99,6 +99,23 @@ test('consent gates the tag, cleans payloads, deduplicates routes and supports r
   expect(state.blockedExternal).toEqual([])
 })
 
+test('published article links preserve one consented session', async ({ page, context }) => {
+  const state = await isolate(context)
+  await accepted(context)
+  await page.goto('/articles')
+  await expect.poll(async () => (await events(page, 'page_view')).length).toBe(1)
+  const link = page.locator('main a[href^="/articles/"]').first()
+  const path = await link.getAttribute('href')
+  await link.click()
+  await expect.poll(async () => (await events(page, 'page_view')).length).toBe(2)
+  expect((await events(page, 'page_view'))[1][2]).toMatchObject({
+    page_location: `https://buildwithtreez.com${path}`,
+    page_referrer: 'https://buildwithtreez.com/articles',
+  })
+  expect(state.tagRequests).toBe(1)
+  expect(state.blockedExternal).toEqual([])
+})
+
 test('only a confirmed inquiry converts, and link events use approved classifications', async ({ page, context }) => {
   const state = await isolate(context)
   await accepted(context)

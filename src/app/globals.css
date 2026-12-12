@@ -130,7 +130,6 @@
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
-  font-variation-settings: 'wdth' 125;
 }
 
 .text-headline {
@@ -138,7 +137,6 @@
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.015em;
-  font-variation-settings: 'wdth' 118;
 }
 
 .text-title {
@@ -1044,7 +1042,6 @@ canvas:active {
 .case-study__heading h3 {
   color: var(--text-primary);
   font-size: clamp(2rem, 5vw, 3.75rem);
-  font-variation-settings: 'wdth' 120;
   font-weight: 690;
   letter-spacing: -0.02em;
   line-height: 1.02;
@@ -1394,7 +1391,6 @@ canvas:active {
   margin-block-start: 1.5rem;
   color: var(--text-primary);
   font-size: clamp(1.75rem, 4vw, 2.75rem);
-  font-variation-settings: 'wdth' 118;
   font-weight: 680;
   letter-spacing: -0.02em;
   line-height: 1.08;

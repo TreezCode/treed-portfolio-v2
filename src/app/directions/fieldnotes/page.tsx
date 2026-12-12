@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function Fieldnotes() {
   return (
     <div className={editorial.variable}>
-      <PortfolioPage direction="fieldnotes" />
+      <PortfolioPage />
     </div>
   )
 }

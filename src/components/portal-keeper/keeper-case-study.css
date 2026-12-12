@@ -56,7 +56,7 @@
   height: auto;
   display: block;
   object-fit: contain;
-  background: #14251e;
+  background: var(--surface);
 }
 .keeper-case-figure figcaption {
   color: var(--muted);
@@ -112,8 +112,8 @@
 .keeper-path-demo {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  background: #15251e;
-  border-block: 1px solid #415140;
+  background: var(--surface);
+  border-block: 1px solid var(--line);
 }
 .keeper-path-diagram {
   padding: 26px;
@@ -127,19 +127,20 @@
 }
 .keeper-path-explanation {
   padding: 35px 35px 30px;
-  border-left: 1px solid #415140;
+  border-left: 1px solid var(--line);
 }
 .keeper-path-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: 7px;
   margin-bottom: 30px;
 }
 .keeper-path-controls button {
   min-height: 48px;
   font-size: 13px;
   padding: 11px 8px;
-  border: 1px solid #67765a;
+  border: 1px solid #65828e;
+  border-radius: 999px;
   color: var(--ink);
 }
 .keeper-path-controls button[aria-pressed='true'] {
@@ -345,7 +346,7 @@
   }
   .keeper-path-explanation {
     border-left: 0;
-    border-top: 1px solid #415140;
+    border-top: 1px solid var(--line);
     padding: 22px 18px;
   }
   .keeper-path-controls {

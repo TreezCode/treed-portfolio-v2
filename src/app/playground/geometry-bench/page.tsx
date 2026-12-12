@@ -6,9 +6,9 @@ import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
 import '@/components/playground/playground.css'
 
 export const metadata = createPageMetadata({
-  title: 'Geometry Bench',
+  title: 'Geometry Bench | Interactive geometric pattern maker',
   description:
-    'An interactive geometry instrument by Joey Kubalak. Shape a bloom, explore an orbit or twist a portal, then keep a print or share the recipe.',
+    'Make geometric patterns with radial symmetry in Joey Kubalak’s Geometry Bench. Rotate your design in 3D, download an SVG or PNG, or share the recipe.',
   path: '/playground/geometry-bench',
   image: {
     url: '/share/geometry-bench',
@@ -25,13 +25,13 @@ export default function GeometryBenchPage() {
             <ArrowLeft size={17} /> Back to the Playground
           </Link>
           <h1>
-            The Geometry
-            <br />
-            <span>Bench.</span>
+            The Geometry <em>Bench.</em>
           </h1>
         </div>
         <div>
-          <p>I like seeing how far a simple shape can go. This is a place to play with that.</p>
+          <p>
+            Start with a pattern, turn it in 3D and save a print. Try changing the symmetry first.
+          </p>
           <a className="folio-text-link" href="#how-it-works">
             How it works <ArrowUpRight size={17} />
           </a>
@@ -55,6 +55,11 @@ export default function GeometryBenchPage() {
             The same curiosity runs through my products, animated worlds and little experiments like
             this one.
           </p>
+          <div>
+            <Link className="folio-text-link" href="/articles/radial-symmetry">
+              Try the radial symmetry tutorial <ArrowUpRight size={17} />
+            </Link>
+          </div>
           <Link className="folio-text-link" href="/work">
             Explore the rest of my work <ArrowUpRight size={17} />
           </Link>
@@ -64,7 +69,7 @@ export default function GeometryBenchPage() {
             <summary>How a shape grows</summary>
             <p>
               Three.js draws the sculpture from points and lines. Symmetry repeats a form around a
-              center; layers add depth. Spread and twist change how those repetitions meet. The seed
+              center. Layers add depth. Spread and twist change how those repetitions meet. The seed
               gives each variation a repeatable starting point.
             </p>
           </details>

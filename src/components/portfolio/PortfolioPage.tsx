@@ -10,12 +10,6 @@ import { PortfolioCTA } from './PortfolioShell'
 import { DirectionSwitch, GeometryMark, PortfolioFooter, PortfolioHeader } from './PortfolioChrome'
 import './portfolio.css'
 
-const wallImages = [
-  ['cosmic-zen', 'presentsphere', 'portal-keeper', 'renamerly'],
-  ['ascension-roofing', 'codorus-web', 'little-portal-studio', 'presentsphere'],
-  ['honeyden', 'rift-riders', 'russound-learning-course', 'cosmic-zen'],
-]
-
 function useChoreography(root: React.RefObject<HTMLDivElement | null>, paused: boolean) {
   useEffect(() => {
     const element = root.current
@@ -34,8 +28,6 @@ function useChoreography(root: React.RefObject<HTMLDivElement | null>, paused: b
       frame = 0
       current = target = 0
       element.style.setProperty('--pointer', '0')
-      element.style.setProperty('--hero-travel', '0px')
-      element.style.setProperty('--wall-turn', '-18deg')
       element.style.setProperty('--band-travel', '0px')
     }
     const enabled = () => !paused && !reduced.matches && !document.hidden
@@ -66,12 +58,6 @@ function useChoreography(root: React.RefObject<HTMLDivElement | null>, paused: b
     }
     const scroll = () => {
       if (!enabled()) return
-      if (hero) {
-        const bounds = hero.getBoundingClientRect()
-        const progress = Math.max(0, Math.min(1, -bounds.top / bounds.height))
-        element.style.setProperty('--hero-travel', `${progress * 100}px`)
-        element.style.setProperty('--wall-turn', `${-18 + progress * 7}deg`)
-      }
       if (band) {
         const bounds = band.getBoundingClientRect()
         if (bounds.bottom > 0 && bounds.top < innerHeight) {
@@ -117,65 +103,18 @@ function useChoreography(root: React.RefObject<HTMLDivElement | null>, paused: b
   }, [root, paused])
 }
 
-function MediaWall() {
-  return (
-    <div className="media-wall" aria-hidden="true">
-      <div className="media-wall-scroll">
-        <div className="media-wall-plane">
-          {wallImages.map((row, index) => (
-            <div className={`media-wall-row media-wall-row-${index}`} key={index}>
-              {row.map((slug, i) => (
-                <div className={`media-wall-tile wall-${slug}`} key={`${slug}-${i}`}>
-                  <Image
-                    src={portfolioProjects.find((project) => project.id === slug)!.image.src}
-                    alt=""
-                    fill
-                    sizes="(max-width: 600px) 180px, 340px"
-                    loading={index === 1 ? 'eager' : 'lazy'}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function Hero({
-  direction,
-  paused,
-  setPaused,
-}: {
-  direction: 'archive' | 'fieldnotes'
-  paused: boolean
-  setPaused: (value: boolean) => void
-}) {
+function Hero({ paused, setPaused }: { paused: boolean; setPaused: (value: boolean) => void }) {
   return (
     <section className="folio-hero" aria-labelledby="folio-title">
-      {direction === 'archive' && <MediaWall />}
       <div className="folio-hero-copy">
         <div className="folio-identity">
           <span>Joey Kubalak</span>
           <span>Software engineer & creative maker</span>
         </div>
         <h1 id="folio-title">
-          {direction === 'archive' ? (
-            <>
-              Useful things.
-              <br />
-              <span>Unexpected</span>
-              <br />
-              worlds.
-            </>
-          ) : (
-            <>
-              A practical mind.
-              <br />
-              <span>A curious streak.</span>
-            </>
-          )}
+          A practical mind.
+          <br />
+          <span>A curious streak.</span>
         </h1>
         <div className="folio-hero-bottom">
           <p>
@@ -187,34 +126,30 @@ function Hero({
           </a>
         </div>
       </div>
-      {direction === 'fieldnotes' && (
-        <>
-          <GeometryMark className="fieldnotes-geometry" />
-          <div className="fieldnotes-contact-sheet">
-            {['presentsphere', 'cosmic-zen', 'sugarplum-bakery'].map((slug, i) => (
-              <Link href={`/work/${slug}`} key={slug} className={`sheet-image sheet-image-${i}`}>
-                <Image
-                  src={`/portfolio/2026/${slug}.webp`}
-                  alt={
-                    i === 0
-                      ? 'PresentSphere family gifting product'
-                      : i === 1
-                        ? 'Cosmic Zen Collections artwork'
-                        : 'Sugarplum Bakery animated world'
-                  }
-                  fill
-                  sizes="(max-width: 600px) 50vw, 40vw"
-                  loading="eager"
-                />
-                <span>
-                  {['Useful by design', 'Curious by nature', 'Made to feel something'][i]}
-                  <ArrowUpRight size={17} />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
+      <GeometryMark className="fieldnotes-geometry" />
+      <div className="fieldnotes-contact-sheet">
+        {['presentsphere', 'cosmic-zen', 'sugarplum-bakery'].map((slug, i) => (
+          <Link href={`/work/${slug}`} key={slug} className={`sheet-image sheet-image-${i}`}>
+            <Image
+              src={`/portfolio/2026/${slug}.webp`}
+              alt={
+                i === 0
+                  ? 'PresentSphere family gifting product'
+                  : i === 1
+                    ? 'Cosmic Zen Collections artwork'
+                    : 'Sugarplum Bakery animated world'
+              }
+              fill
+              sizes="(max-width: 600px) 50vw, 40vw"
+              loading="eager"
+            />
+            <span>
+              {['Useful by design', 'Curious by nature', 'Made to feel something'][i]}
+              <ArrowUpRight size={17} />
+            </span>
+          </Link>
+        ))}
+      </div>
       <div className="folio-hero-foot">
         <span>
           Pennsylvania, USA <span className="folio-foot-separator">/</span> Building with curiosity.
@@ -261,11 +196,7 @@ function Feature({ project, flip = false }: { project: PortfolioProject; flip?: 
   )
 }
 
-export default function PortfolioPage({
-  direction = 'archive',
-}: {
-  direction?: 'archive' | 'fieldnotes'
-}) {
+export default function PortfolioPage() {
   const root = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(false)
   useChoreography(root, paused)
@@ -273,11 +204,11 @@ export default function PortfolioPage({
     .map((id) => portfolioProjects.find((project) => project.id === id))
     .filter((project): project is PortfolioProject => Boolean(project))
   return (
-    <div className={`folio folio-${direction}`} ref={root} data-motion-paused={paused}>
-      <PortfolioHeader direction={direction} />
+    <div className="folio folio-fieldnotes" ref={root} data-motion-paused={paused}>
+      <PortfolioHeader direction="fieldnotes" />
       <main id="main-content" tabIndex={-1}>
-        {direction === 'fieldnotes' && <DirectionSwitch direction={direction} />}
-        <Hero direction={direction} paused={paused} setPaused={setPaused} />
+        <DirectionSwitch direction="fieldnotes" />
+        <Hero paused={paused} setPaused={setPaused} />
         <div className="folio-intro folio-container">
           <GeometryMark />
           <p>
@@ -374,8 +305,8 @@ export default function PortfolioPage({
               follow a little curiosity.
             </h2>
             <p>
-              Shape a geometric print or wake a sleeping world. Two little experiences, built for
-              the pleasure of figuring things out.
+              Shape a geometric print, wake a sleeping world or spin a sphere of project stills.
+              Three little experiences, built for the pleasure of figuring things out.
             </p>
             <Link className="folio-text-link" href="/playground" prefetch={false}>
               Explore the Playground <ArrowUpRight size={18} />

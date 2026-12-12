@@ -10,9 +10,18 @@ import {
   DoubleSide,
   Group,
   OrthographicCamera,
+  type ShaderMaterial,
 } from 'three'
 import { PALETTES, type BenchConfig } from './bench-config'
 import { buildBenchGeometry } from './geometry-shapes'
+import {
+  makeDial,
+  makeFilaments,
+  starFragment,
+  starVertex,
+  threadFragment,
+  threadVertex,
+} from './bench-starlight'
 
 export type GeometryCanvasProps = {
   config: BenchConfig
@@ -54,6 +63,63 @@ function makeGeometry(positions: Float32Array) {
   return geometry
 }
 
+function Dial() {
+  const { size, viewport } = useThree()
+  const texture = useMemo(
+    () => makeDial(size.width, size.height, viewport.dpr),
+    [size.width, size.height, viewport.dpr]
+  )
+  useEffect(() => () => texture.dispose(), [texture])
+  return <primitive attach="background" object={texture} />
+}
+
+function Filaments({
+  geometry,
+  secondary,
+  phase,
+}: {
+  geometry: BufferGeometry
+  secondary?: boolean
+  phase: React.RefObject<number>
+}) {
+  const { size } = useThree()
+  const material = useRef<ShaderMaterial>(null)
+  const uniforms = useMemo(
+    () => ({
+      phase: { value: 0 },
+      scale: { value: 4.3 / Math.max(1, Math.min(size.width, size.height)) },
+      tint: {
+        value: new Color(secondary ? PALETTES.starlight.secondary : PALETTES.starlight.line),
+      },
+      strength: {
+        value:
+          (secondary ? 0.49 : 1) *
+          Math.min(1, Math.sqrt((secondary ? 22500 : 9000) / geometry.attributes.position.count)) *
+          Math.min(1, Math.sqrt(Math.min(size.width, size.height) / 360)),
+      },
+    }),
+    [secondary, size.width, size.height, geometry]
+  )
+  useFrame(() => {
+    if (material.current) material.current.uniforms.phase.value = phase.current * 2.8 + 0.6
+  })
+  return (
+    <mesh geometry={geometry} renderOrder={secondary ? 1 : 2}>
+      <shaderMaterial
+        ref={material}
+        vertexShader={threadVertex}
+        fragmentShader={threadFragment}
+        uniforms={uniforms}
+        transparent
+        side={DoubleSide}
+        forceSinglePass
+        blending={AdditiveBlending}
+        depthWrite={false}
+      />
+    </mesh>
+  )
+}
+
 function Sculpture({
   config,
   paused,
@@ -70,18 +136,27 @@ function Sculpture({
   const readyFrame = useRef(0)
   const { gl, camera, scene, size, invalidate, viewport } = useThree()
   const palette = PALETTES[config.palette]
+  const starlight = config.palette === 'starlight'
   const active = !paused && !reducedMotion && config.speed > 0
   const geometry = useMemo(() => {
     const data = buildBenchGeometry(config)
     return {
-      primary: makeGeometry(data.primary),
-      secondary: makeGeometry(data.secondary),
+      primary: starlight ? makeFilaments(data.primary) : makeGeometry(data.primary),
+      secondary: starlight ? makeFilaments(data.secondary) : makeGeometry(data.secondary),
       surfaces: makeGeometry(data.surfaces),
       nodes: makeGeometry(data.nodes),
     }
-    // Palette and speed change materials/motion without reallocating vertex buffers.
+    // Speed and legacy palette changes only affect motion and materials.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.shape, config.symmetry, config.layers, config.spread, config.twist, config.seed])
+  }, [
+    config.shape,
+    config.symmetry,
+    config.layers,
+    config.spread,
+    config.twist,
+    config.seed,
+    starlight,
+  ])
   const uniforms = useMemo(
     () => ({
       uColor: { value: new Color(palette.node) },
@@ -98,6 +173,13 @@ function Sculpture({
   )
 
   useEffect(() => () => cancelAnimationFrame(readyFrame.current), [])
+
+  // Overlapping additive strokes can vary by one color step between identical
+  // GPU draws. Keep just the canonical still for the current art and resolution.
+  const faceOnPng = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    faceOnPng.current = null
+  }, [geometry, palette, size.width, size.height, viewport.dpr])
 
   useLayoutEffect(() => {
     if (camera instanceof OrthographicCamera) {
@@ -119,10 +201,14 @@ function Sculpture({
     canvas.style.touchAction = 'pan-y'
     const capture = () => {
       if (gl.getContext().isContextLost()) return null
+      const faceOn = phase.current === 0 && group.current?.rotation.y === 0
+      if (faceOn && faceOnPng.current) return faceOnPng.current
       // Export synchronously after a render, before the drawing buffer is discarded.
       gl.render(scene, camera)
       try {
-        return canvas.toDataURL('image/png')
+        const png = canvas.toDataURL('image/png')
+        if (faceOn) faceOnPng.current = png
+        return png
       } catch {
         return null
       }
@@ -160,11 +246,11 @@ function Sculpture({
       readyFrame.current = requestAnimationFrame(() => onReady?.())
     }
     if (active) invalidate()
-  })
+  }, -1)
 
   return (
     <>
-      <color attach="background" args={[palette.bg]} />
+      {starlight ? <Dial /> : <color attach="background" args={[palette.bg]} />}
       <group ref={group}>
         <mesh geometry={geometry.surfaces} renderOrder={0}>
           <meshBasicMaterial
@@ -175,21 +261,36 @@ function Sculpture({
             depthWrite={false}
           />
         </mesh>
-        <lineSegments geometry={geometry.secondary} renderOrder={1}>
-          <lineBasicMaterial
-            color={palette.secondary}
-            transparent
-            opacity={0.4}
-            depthWrite={false}
-          />
-        </lineSegments>
-        <lineSegments geometry={geometry.primary} renderOrder={2}>
-          <lineBasicMaterial color={palette.line} transparent opacity={0.88} depthWrite={false} />
-        </lineSegments>
+        {starlight ? (
+          <>
+            <Filaments geometry={geometry.secondary} phase={phase} secondary />
+            <Filaments geometry={geometry.primary} phase={phase} />
+          </>
+        ) : (
+          <>
+            <lineSegments geometry={geometry.secondary} renderOrder={1}>
+              <lineBasicMaterial
+                color={palette.secondary}
+                transparent
+                opacity={0.4}
+                depthWrite={false}
+              />
+            </lineSegments>
+            <lineSegments geometry={geometry.primary} renderOrder={2}>
+              <lineBasicMaterial
+                color={palette.line}
+                transparent
+                opacity={0.88}
+                depthWrite={false}
+              />
+            </lineSegments>
+          </>
+        )}
         <points geometry={geometry.nodes} renderOrder={3}>
           <shaderMaterial
-            vertexShader={nodeVertex}
-            fragmentShader={nodeFragment}
+            key={starlight ? 'star' : 'node'}
+            vertexShader={starlight ? starVertex : nodeVertex}
+            fragmentShader={starlight ? starFragment : nodeFragment}
             uniforms={uniforms}
             transparent
             depthWrite={false}

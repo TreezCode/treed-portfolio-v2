@@ -184,6 +184,50 @@
   padding-block: clamp(2.25rem, 4.8vw, 5rem);
 }
 
+.opening:not([data-media]),
+.reading:not(:has(.sources)) {
+  max-width: 47rem;
+  margin-inline: auto;
+}
+
+.reading:not(:has(.sources)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'body';
+}
+
+.story[data-feature] .opening {
+  max-width: 66rem;
+  padding-bottom: clamp(1.4rem, 3vw, 2.75rem);
+}
+
+.story[data-feature] .opening h1 {
+  max-width: 100%;
+  font-family: var(--display);
+  font-size: clamp(2.1rem, 5.05vw, 4.05rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.story[data-feature] .opening em {
+  display: block;
+  color: var(--accent);
+}
+
+.story[data-feature] .intro {
+  max-width: 63ch;
+}
+
+.story[data-feature] .reading {
+  border: 0;
+}
+
+.story[data-feature] .body h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.022em;
+}
+
 .body {
   grid-area: body;
   font-size: clamp(1.075rem, 1.32vw, 1.23rem);

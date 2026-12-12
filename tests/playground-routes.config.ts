@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'playground-routes.spec.ts',
+  testMatch: ['playground-routes.spec.ts', 'wickwing.spec.ts'],
   timeout: 60000,
   workers: 1,
   retries: 0,

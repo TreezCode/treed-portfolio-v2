@@ -1,0 +1,235 @@
+.compare {
+  width: min(100%, 66rem);
+  margin-inline: auto;
+}
+.toolbar,
+.pages,
+.mode,
+.compare figcaption,
+.compare a,
+.picker {
+  display: flex;
+  align-items: center;
+}
+.toolbar,
+.compare figcaption {
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.toolbar {
+  margin-bottom: 0.85rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+.pages {
+  gap: clamp(0.8rem, 2vw, 2rem);
+}
+.toolbar button {
+  min-height: 44px;
+}
+.pages button {
+  position: relative;
+  font-weight: 500;
+}
+.pages button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  inset: auto 0 0;
+  background: var(--accent);
+}
+.pages button[aria-pressed='true'],
+.toolbar button:hover,
+.compare a {
+  color: var(--accent);
+}
+.picker {
+  display: none;
+  position: relative;
+  color: var(--accent);
+}
+.picker select {
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  min-height: 44px;
+  width: 100%;
+  padding-right: 1.25rem;
+  background: var(--paper);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.picker svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+.mode {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 3px;
+  font-size: 0.88rem;
+}
+.mode button {
+  min-height: 36px;
+  padding: 0.3rem 0.92rem;
+  border-radius: 24px;
+}
+.mode button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--accent);
+  font-weight: 550;
+}
+.frame {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1440 / 900;
+  background: var(--surface);
+  outline: 1px solid var(--line);
+}
+.frame picture,
+.frame img,
+.frame input {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  user-select: none;
+}
+.frame input {
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: pan-y pinch-zoom;
+}
+.frame:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.seam {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  box-shadow: 0 0 12px #030b0f;
+}
+.seam svg {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  padding: 10px;
+  color: var(--paper);
+  background: var(--accent);
+  box-shadow:
+    0 0 0 5px #ffcf8029,
+    0 2px 16px #031219aa;
+  border-radius: 50%;
+}
+@media (scripting: none) {
+  .toolbar,
+  .frame input,
+  .seam {
+    display: none;
+  }
+  .frame {
+    display: grid;
+    gap: 1rem;
+    aspect-ratio: auto;
+  }
+  .frame picture,
+  .frame img {
+    position: relative;
+    height: auto;
+    clip-path: none !important;
+  }
+}
+.compare figcaption {
+  align-items: baseline;
+  margin-top: 1rem;
+  padding-bottom: 1.45rem;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.55;
+}
+.compare a {
+  flex: none;
+  gap: 0.45rem;
+}
+.compare a:hover {
+  text-decoration: underline;
+}
+.demo {
+  margin: 1rem auto 2.6rem;
+  width: min(100%, 36rem);
+}
+.demo > div {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  transform: none;
+}
+.quote {
+  font: italic 400 clamp(1.65rem, 3vw, 2.6rem)/1.2 var(--display);
+  color: var(--accent);
+  margin: 1em 0;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@media (max-width: 960px) {
+  .pages {
+    display: none;
+  }
+  .picker {
+    display: flex;
+    min-width: 0;
+  }
+  .toolbar {
+    gap: 0.5rem;
+  }
+  .compare figcaption {
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .demo {
+    padding-bottom: 2rem;
+  }
+}
+@media (max-width: 600px) {
+  .frame {
+    aspect-ratio: 390 / 844;
+  }
+  .compare {
+    max-width: 390px;
+  }
+  .mode {
+    font-size: 0.82rem;
+  }
+  .mode button {
+    padding-inline: clamp(0.39rem, 2.15vw, 0.8rem);
+  }
+  .seam svg {
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+  }
+}
+@media (forced-colors: active) {
+  .seam,
+  .seam svg,
+  .pages button[aria-pressed='true']::after {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .mode button[aria-pressed='true'] {
+    outline: 1px solid Highlight;
+  }
+}

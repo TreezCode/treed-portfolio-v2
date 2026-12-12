@@ -15,6 +15,7 @@ export type Article = {
   description: string
   intro: string
   cover: { src: string; alt: string }
+  feature?: { heading: ReactNode; content: ReactNode }
   media?: ArticleMedia
   body: ReactNode
   sources?: { title: string; href: string }[]
