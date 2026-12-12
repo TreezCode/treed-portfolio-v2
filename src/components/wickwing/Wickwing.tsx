@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
   Heart,
+  MoonStar,
   Maximize,
   Minimize,
   Pause,
@@ -17,11 +18,26 @@ import {
 } from 'lucide-react'
 import { Flight, height, flights, artUrl, pulseDelay, capacity, type Point } from './flight'
 import { playScene, titleScene } from './art'
+import { NightCard, type Receipt } from './NightCard'
+import {
+  todayKey,
+  nightCourse,
+  nightDate,
+  nightStorage,
+  nightRecords,
+  saveBest,
+  parseChallenge,
+  nightLength,
+  type Challenge,
+  type NightRecords,
+} from './night'
 import styles from './wickwing.module.css'
 
 type Mode = 'title' | 'playing' | 'paused' | 'complete' | 'lost'
 type Mark = { stars: number; time: number; score: number }
 type Records = Record<string, Mark>
+const dailyTip =
+  'Carry fireflies to the 2× lantern for double points. Shadows steal up to two fireflies.'
 const storage = 'wickwing:records:v1'
 const lastFlight = 'wickwing:last-flight:v1'
 const directions = new Set([
@@ -86,6 +102,10 @@ export default function Wickwing() {
   const [calm, setCalm] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [marks, setMarks] = useState<Records>({})
+  const [challenge, setChallenge] = useState<Challenge | null>(null)
+  const [dailyMarks, setDailyMarks] = useState<NightRecords>({})
+  const [receipt, setReceipt] = useState<Receipt | null>(null)
+  const [today, setToday] = useState('')
   const [hud, setHud] = useState(() => snapshot(new Flight(0, 1000)))
   const stage = useRef<HTMLDivElement>(null)
   const screen = useRef<HTMLCanvasElement>(null)
@@ -99,10 +119,20 @@ export default function Wickwing() {
   const playing = mode === 'playing'
   const title = mode === 'title'
   const endless = flight.target === 0
+  const daily = challenge !== null
+  const course = useMemo(() => (challenge ? nightCourse(challenge.key) : null), [challenge])
+  const sky = course?.art ?? id
+  const dailyResult = daily && mode === 'complete' && receipt
+  const dailyBest = challenge ? dailyMarks[challenge.key]?.score : undefined
 
   useEffect(() => {
+    const readLink = () => setChallenge(parseChallenge(location.search))
+    const updateDate = () => setToday(todayKey())
     const restore = requestAnimationFrame(() => {
+      readLink()
+      updateDate()
       try {
+        setDailyMarks(nightRecords(localStorage.getItem(nightStorage)))
         const previous = JSON.parse(localStorage.getItem(lastFlight) || 'null')
         if (
           Number.isInteger(previous?.id) &&
@@ -116,15 +146,38 @@ export default function Wickwing() {
         /* A fresh flight is always available. */
       }
     })
-    return () => cancelAnimationFrame(restore)
+    const timer = setInterval(updateDate, 30000)
+    return () => {
+      cancelAnimationFrame(restore)
+      clearInterval(timer)
+    }
   }, [])
 
+  function choose(next: Challenge | null) {
+    const url = new URL(location.href)
+    url.searchParams.delete('score')
+    if (next) url.searchParams.set('flight', next.key)
+    else url.searchParams.delete('flight')
+    history.replaceState(null, '', url)
+    setChallenge(next)
+  }
+  function leave() {
+    game.current = null
+    setReceipt(null)
+    setMode('title')
+  }
   function start(next = id) {
     const c = screen.current!
-    const run = new Flight(next, (height * c.clientWidth) / c.clientHeight, calm)
+    const run = new Flight(
+      next,
+      (height * c.clientWidth) / c.clientHeight,
+      calm,
+      course ?? undefined
+    )
     game.current = run
+    setReceipt(null)
     try {
-      localStorage.setItem(lastFlight, JSON.stringify({ id: next, calm }))
+      if (!course) localStorage.setItem(lastFlight, JSON.stringify({ id: next, calm }))
     } catch {
       /* No storage needed to play. */
     }
@@ -193,7 +246,19 @@ export default function Wickwing() {
         if (run.phase !== 'flying') {
           finished = true
           paint()
-          if (run.endless || run.phase === 'complete') {
+          if (run.night) {
+            const mark = { score: run.points, lit: run.total }
+            setReceipt({ course: run.night, route: run.route, ...mark })
+            let next = saveBest(dailyMarks, run.night.key, mark)
+            try {
+              const current = nightRecords(localStorage.getItem(nightStorage))
+              next = saveBest(current, run.night.key, next[run.night.key])
+              localStorage.setItem(nightStorage, JSON.stringify(next))
+            } catch {
+              /* Stay playable in private mode. */
+            }
+            setDailyMarks(next)
+          } else if (run.endless || run.phase === 'complete') {
             const old = readRecords()
             const best = old[saveId]
             const next = {
@@ -226,13 +291,19 @@ export default function Wickwing() {
       const dpr = Math.min(2, devicePixelRatio, 2048 / cw)
       c.width = Math.round(cw * dpr)
       c.height = Math.round(ch * dpr)
-      w = (height * cw) / ch
+      w = !title && run?.night ? run.width : (height * cw) / ch
       run?.resize(w)
       pointer.current = null
       paint()
     }
     function pause() {
       if (playing && !finished) setMode('paused')
+    }
+    // A portrait run rotated into landscape needs the full height, including
+    // the area normally occupied by the portfolio's fixed navigation.
+    const shortLandscape = matchMedia('(max-height: 550px) and (orientation: landscape)')
+    function rotate() {
+      if (run?.night && (playing || mode === 'paused') && shortLandscape.matches) setExpanded(true)
     }
     function sync() {
       cancelAnimationFrame(raf)
@@ -246,7 +317,9 @@ export default function Wickwing() {
     function keydown(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return
       if (expanded && e.key === 'Tab') {
-        const targets = bounds.querySelectorAll<HTMLElement>('canvas[tabindex="0"],button:enabled')
+        const targets = bounds.querySelectorAll<HTMLElement>(
+          'canvas[tabindex="0"],button:enabled,input'
+        )
         const first = targets[0]
         const last = targets[targets.length - 1]
         if (
@@ -302,6 +375,7 @@ export default function Wickwing() {
     window.addEventListener('keyup', keyup)
     window.addEventListener('blur', pause)
     document.addEventListener('visibilitychange', sync)
+    shortLandscape.addEventListener('change', rotate)
     reduce.addEventListener('change', sync)
     return () => {
       cancelAnimationFrame(setup)
@@ -314,9 +388,10 @@ export default function Wickwing() {
       window.removeEventListener('keyup', keyup)
       window.removeEventListener('blur', pause)
       document.removeEventListener('visibilitychange', sync)
+      shortLandscape.removeEventListener('change', rotate)
       reduce.removeEventListener('change', sync)
     }
-  }, [mode, playing, title, expanded, saveId])
+  }, [mode, playing, title, expanded, saveId, dailyMarks])
 
   return (
     <div className={styles.page}>
@@ -334,6 +409,7 @@ export default function Wickwing() {
         className={styles.stage}
         ref={stage}
         data-mode={mode}
+        data-daily={daily || undefined}
         data-expand={expanded || undefined}
         aria-label="Wickwing flight"
         role={expanded ? 'dialog' : 'region'}
@@ -341,8 +417,8 @@ export default function Wickwing() {
       >
         <div
           className={styles.scene}
-          style={{ backgroundImage: 'url(' + artUrl(id) + ')' }}
-          data-art={flight.art}
+          style={{ backgroundImage: 'url(' + artUrl(sky) + ')' }}
+          data-art={flights[sky].art}
         >
           <canvas
             ref={screen}
@@ -364,19 +440,41 @@ export default function Wickwing() {
           {title ? (
             <div className={styles.intro}>
               <div className={styles.overline}>
-                <span /> A moonlit flight <span />
+                <span /> {daily ? 'Daily Night Flight' : 'A moonlit flight'} <span />
               </div>
               <h2>
                 Wickwing<span>.</span>
               </h2>
-              <p>
-                Gather fireflies. Light the lanterns.
-                <br />
-                Stay ahead of the shadows.
-              </p>
-              <button type="button" ref={primary} className={styles.gold} onClick={() => start()}>
-                <Play size={17} fill="currentColor" /> {endless ? 'Play endless' : 'Start flight'}
-              </button>
+              {challenge ? (
+                <p>
+                  {nightDate(challenge.key)}
+                  {challenge.score !== null ? ' · Beat ' + challenge.score + ' pts' : ''}
+                  <br />
+                  Fly for 60 seconds. Find the 2× lantern.
+                </p>
+              ) : (
+                <p>
+                  Gather fireflies. Light the lanterns.
+                  <br />
+                  Stay ahead of the shadows.
+                </p>
+              )}
+              <div className={styles.launch}>
+                <button type="button" ref={primary} className={styles.gold} onClick={() => start()}>
+                  <Play size={17} fill="currentColor" />{' '}
+                  {daily ? 'Start challenge' : endless ? 'Play endless' : 'Start flight'}
+                </button>
+                {(!daily || challenge.key !== today) && (
+                  <button
+                    className={styles.nightButton}
+                    type="button"
+                    onClick={() => choose({ key: todayKey(), score: null })}
+                  >
+                    <MoonStar size={18} />
+                    {daily ? 'Today’s flight' : 'Daily Night Flight'}
+                  </button>
+                )}
+              </div>
             </div>
           ) : null}
           {title && (
@@ -387,8 +485,11 @@ export default function Wickwing() {
                   <button
                     key={f.art + i}
                     type="button"
-                    onClick={() => setId(i)}
-                    aria-pressed={id === i}
+                    onClick={() => {
+                      if (daily) choose(null)
+                      setId(i)
+                    }}
+                    aria-pressed={!daily && id === i}
                   >
                     <span>{i === 3 ? '∞' : '0' + (i + 1)}</span>
                     {f.name}
@@ -410,98 +511,115 @@ export default function Wickwing() {
           )}
           {!title && !playing && (
             <div className={styles.veil}>
-              <div className={styles.summary} role="group" aria-label="Flight options">
-                <div className={styles.overline}>
-                  {flight.name}
-                  {calm ? ' · Calm' : ''}
-                </div>
-                <h2 ref={result} tabIndex={-1}>
-                  {mode === 'paused'
-                    ? 'Wings at rest.'
-                    : mode === 'complete'
-                      ? id === 2
-                        ? 'Dawn breaks.'
-                        : 'Lanterns alight.'
-                      : endless
-                        ? 'Night falls.'
-                        : 'Out of light.'}
-                </h2>
-                {mode === 'complete' && stars(hud.stars)}
-                <p>
-                  {mode === 'paused'
-                    ? flight.tip
-                    : mode === 'complete'
-                      ? 'One star for finishing, one for full health and one for finishing in ' +
-                        flight.target +
-                        ' seconds.'
-                      : endless
-                        ? 'You lit ' +
-                          hud.lit +
-                          ' lanterns. Best score ' +
-                          (marks[saveId]?.score ?? 0) +
-                          '.'
-                        : 'A pulse clears nearby shadows. You can also drop off a few fireflies at a time.'}
-                </p>
-                <strong>
-                  {hud.points} pts　·　{(hud.tenths / 10).toFixed(1)} s
-                </strong>
-                <div className={styles.actions}>
-                  <button
-                    type="button"
-                    className={styles.gold}
-                    ref={primary}
-                    onClick={() =>
-                      mode === 'paused'
-                        ? setMode('playing')
-                        : start(mode === 'complete' ? id + 1 : id)
-                    }
-                  >
+              {dailyResult ? (
+                <NightCard
+                  receipt={dailyResult}
+                  best={dailyBest ?? 0}
+                  target={challenge.score}
+                  again={() => start()}
+                  leave={leave}
+                />
+              ) : (
+                <div className={styles.summary} role="group" aria-label="Flight options">
+                  <div className={styles.overline}>
+                    {daily ? 'Daily Night Flight' : flight.name}
+                    {!daily && calm ? ' · Calm' : ''}
+                  </div>
+                  <h2 ref={result} tabIndex={-1}>
                     {mode === 'paused'
-                      ? 'Resume'
+                      ? 'Wings at rest.'
                       : mode === 'complete'
                         ? id === 2
-                          ? 'Play endless'
-                          : 'Next flight'
-                        : 'Try again'}{' '}
-                    <ArrowRight size={17} />
-                  </button>
-                  {mode !== 'lost' && (
-                    <button type="button" onClick={() => start()}>
-                      <RotateCcw size={16} />
-                      Restart
+                          ? 'Dawn breaks.'
+                          : 'Lanterns alight.'
+                        : endless
+                          ? 'Night falls.'
+                          : 'Out of light.'}
+                  </h2>
+                  {mode === 'complete' && stars(hud.stars)}
+                  <p>
+                    {mode === 'paused'
+                      ? daily
+                        ? dailyTip
+                        : flight.tip
+                      : mode === 'complete'
+                        ? 'One star for finishing, one for full health and one for finishing in ' +
+                          flight.target +
+                          ' seconds.'
+                        : endless
+                          ? 'You lit ' +
+                            hud.lit +
+                            ' lanterns. Best score ' +
+                            (marks[saveId]?.score ?? 0) +
+                            '.'
+                          : 'A pulse clears nearby shadows. You can also drop off a few fireflies at a time.'}
+                  </p>
+                  <strong>
+                    {hud.points} pts　·　{(hud.tenths / 10).toFixed(1)} s
+                  </strong>
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.gold}
+                      ref={primary}
+                      onClick={() =>
+                        mode === 'paused'
+                          ? setMode('playing')
+                          : start(mode === 'complete' ? id + 1 : id)
+                      }
+                    >
+                      {mode === 'paused'
+                        ? 'Resume'
+                        : mode === 'complete'
+                          ? id === 2
+                            ? 'Play endless'
+                            : 'Next flight'
+                          : 'Try again'}{' '}
+                      <ArrowRight size={17} />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      game.current = null
-                      setMode('title')
-                    }}
-                  >
-                    Choose flight
-                  </button>
+                    {mode !== 'lost' && (
+                      <button type="button" onClick={() => start()}>
+                        <RotateCcw size={16} />
+                        Restart
+                      </button>
+                    )}
+                    <button type="button" onClick={leave}>
+                      Choose flight
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
         {!title && (
           <div className={styles.bar}>
-            <div className={styles.health} aria-label={hud.hp + ' hearts'}>
-              {[1, 2, 3].map((i) => (
-                <Heart
-                  size={16}
-                  key={i}
-                  fill={i <= hud.hp ? 'currentColor' : 'transparent'}
-                  aria-hidden="true"
-                />
-              ))}
-            </div>
+            {daily ? (
+              <span className={styles.timer} data-low={hud.tenths >= 500 || undefined}>
+                <MoonStar size={16} />
+                {((nightLength * 10 - hud.tenths) / 10).toFixed(1)} s
+              </span>
+            ) : (
+              <div className={styles.health} aria-label={hud.hp + ' hearts'}>
+                {[1, 2, 3].map((i) => (
+                  <Heart
+                    size={16}
+                    key={i}
+                    fill={i <= hud.hp ? 'currentColor' : 'transparent'}
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+            )}
             <span aria-live="polite">
-              {endless ? 'Wave ' + hud.round : hud.lit + ' / ' + flight.lanterns.length + ' lit'}
+              {daily
+                ? hud.lit + ' lit'
+                : endless
+                  ? 'Wave ' + hud.round
+                  : hud.lit + ' / ' + flight.lanterns.length + ' lit'}
             </span>
             <span className={styles.counter}>{hud.points} pts</span>
-            <span className={styles.time}>{(hud.tenths / 10).toFixed(1)} s</span>
+            {!daily && <span className={styles.time}>{(hud.tenths / 10).toFixed(1)} s</span>}
             <button
               type="button"
               aria-label={mode === 'paused' ? 'Resume flight' : 'Pause flight'}
@@ -521,7 +639,7 @@ export default function Wickwing() {
             )}
           </div>
         )}
-        {!title && (
+        {!title && !dailyResult && (
           <div className={styles.base}>
             <div className={styles.cargo} aria-label={hud.carrying + ' fireflies carried'}>
               {Array.from({ length: capacity }, (_, i) => (
@@ -530,7 +648,11 @@ export default function Wickwing() {
               <span>{hud.carrying === capacity ? 'Full' : hud.carrying + ' / 5'}</span>
             </div>
             <p>
-              {hud.tenths < 58 ? flight.tip : 'Mouse or drag to steer　·　Click or Space to pulse'}
+              {daily
+                ? '2× doubles your delivery. A full lantern earns 200 more.'
+                : hud.tenths < 58
+                  ? flight.tip
+                  : 'Mouse or drag to steer　·　Click or Space to pulse'}
             </p>
             <button
               type="button"
@@ -552,18 +674,24 @@ export default function Wickwing() {
       <div className={styles.note}>
         <div>
           <h2>
-            {flight.name}
+            {daily ? 'Daily Night Flight' : flight.name}
             <span>.</span>
           </h2>
-          <p>
-            {flight.tip} {!endless && 'Time goal ' + flight.target + ' s. '}
-            {marks[saveId] &&
-              (endless
-                ? 'Best score ' + marks[saveId].score + '.'
-                : 'Best time ' + marks[saveId].time.toFixed(1) + ' s.')}
-          </p>
+          {daily ? (
+            <p>
+              {dailyTip} {dailyBest !== undefined ? 'Best score ' + dailyBest + '.' : ''}
+            </p>
+          ) : (
+            <p>
+              {flight.tip} {!endless && 'Time goal ' + flight.target + ' s. '}
+              {marks[saveId] &&
+                (endless
+                  ? 'Best score ' + marks[saveId].score + '.'
+                  : 'Best time ' + marks[saveId].time.toFixed(1) + ' s.')}
+            </p>
+          )}
         </div>
-        {title && (
+        {title && !daily && (
           <button type="button" aria-pressed={calm} onClick={() => setCalm(!calm)}>
             <Wind size={18} />
             Calm flight <b>{calm ? 'On' : 'Off'}</b>
@@ -582,16 +710,26 @@ export default function Wickwing() {
           <h3>Send out a pulse</h3>
           <p>
             Click, press Space or tap Pulse to gather lights and scatter nearby shadows. It takes
-            four seconds to recharge. A hit costs one heart and up to two fireflies.
+            four seconds to recharge.{' '}
+            {daily
+              ? 'Each delivery earns 50 points per firefly, or 100 at the 2× lantern.'
+              : 'A hit costs one heart and up to two fireflies.'}
           </p>
         </div>
         <div>
           <h3>Race the shadows</h3>
-          <p>
-            Earn stars for lighting every lantern, keeping all three hearts and beating the target
-            time. Calm flight slows the shadows and keeps separate records on this device. Press P
-            to pause.
-          </p>
+          {daily ? (
+            <p>
+              Every player gets the same course for 60 seconds. A new flight opens at midnight UTC.
+              Copy your challenge link at the finish to replay this date with friends.
+            </p>
+          ) : (
+            <p>
+              Earn stars for lighting every lantern, keeping all three hearts and beating the target
+              time. Calm flight slows the shadows and keeps separate records on this device. Press P
+              to pause.
+            </p>
+          )}
         </div>
       </section>
     </div>

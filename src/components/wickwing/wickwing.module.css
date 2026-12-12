@@ -211,7 +211,7 @@
 }
 .page .choices button[aria-pressed='true'],
 .page .choices button:hover,
-.actions button:hover,
+.actions button:not(.gold):hover,
 .page .bar button:hover,
 .stars {
   color: var(--accent);
@@ -585,5 +585,188 @@
   .summary .stars svg {
     width: 16px;
     height: 16px;
+  }
+}
+
+/* Night Flight shares the same physical course on every screen. */
+.launch,
+.nightButton,
+.timer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.74rem;
+}
+.launch {
+  width: fit-content;
+  margin-top: clamp(1.1rem, 4.8cqh, 2.3rem);
+}
+.page .launch .gold {
+  margin-top: 0;
+}
+.page .launch .nightButton {
+  border-radius: 99px;
+  min-height: 48px;
+  padding: 0.78rem 1.26rem;
+  border: 1px solid #8fedd578;
+  background: #032333d6;
+  color: #aefff2;
+  font-weight: 550;
+}
+.page .launch .nightButton:hover {
+  background: #14484d;
+  color: white;
+}
+.timer {
+  color: #9bfff2;
+  font-weight: 600;
+  gap: 0.45rem;
+}
+.timer[data-low] {
+  color: #ffcf91;
+}
+.stage[data-daily]:not([data-mode='title']) .scene {
+  overflow: hidden;
+}
+.stage[data-daily]:not([data-mode='title']) .canvas {
+  width: min(100cqw, 150cqh);
+  height: min(100cqh, 66.66667cqw);
+  margin: auto;
+  outline: 1px solid #8cf3e666;
+  box-shadow: 0 0 0 100vmax #01151dd4;
+}
+.stage[data-daily][data-mode='complete'] .bar {
+  height: 0;
+  position: absolute;
+  top: 28px;
+  right: 8px;
+  border: 0;
+  padding: 0;
+}
+.stage[data-daily][data-mode='complete'] .bar > :not(button:last-child) {
+  display: none;
+}
+.receipt {
+  display: grid;
+  align-items: center;
+  width: min(100%, 1120px);
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 36%);
+  padding: 2cqw;
+  gap: 4cqw;
+  text-align: left;
+}
+.receipt canvas {
+  width: 100%;
+  height: auto;
+  max-height: 87cqh;
+  object-fit: contain;
+  filter: drop-shadow(0 1em 2em #00111e);
+}
+.receipt > div > span {
+  color: #9af9ec;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font:
+    500 clamp(0.75rem, 1.14cqw, 1rem) var(--font-geist-mono),
+    monospace;
+}
+.page .receipt h2 {
+  font: 400 clamp(2.25rem, 5.4cqw, 5rem)/1 var(--display);
+  margin: 0.28em 0;
+  outline: none;
+}
+.receipt p {
+  color: #ffdfad;
+}
+.receipt .actions {
+  justify-content: start;
+  gap: 0.4rem 1.35rem;
+  margin-top: 1.55rem;
+}
+.receipt .actions:last-child {
+  margin-top: 0.34rem;
+}
+.receipt input {
+  display: block;
+  width: 100%;
+  padding: 0.4rem;
+  background: #073340;
+  color: var(--ink);
+  border-radius: 0.4rem;
+}
+@container (aspect-ratio < 1.234) {
+  .page .intro .launch {
+    margin-top: 2.5cqh;
+    gap: 2cqw;
+  }
+  .page .intro .launch button {
+    font-size: clamp(0.76rem, 3.5cqw, 1rem);
+    min-height: 44px;
+    padding: 0.69rem 3.4cqw;
+    gap: 0.43rem;
+  }
+  .page .intro .launch .nightButton {
+    padding-inline: 3cqw;
+  }
+  .receipt {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 1.5cqh;
+    padding: 1cqh 1cqw;
+  }
+  .receipt canvas {
+    max-height: 41cqh;
+  }
+  .receipt .actions {
+    justify-content: center;
+    gap: 0.1rem 1rem;
+    margin-top: 0.8rem;
+  }
+  .page .receipt .gold {
+    padding: 0.62rem 1rem;
+  }
+  .page .receipt h2 {
+    font-size: clamp(1.75rem, 7cqw, 3rem);
+  }
+  .receipt p {
+    font-size: 0.9rem;
+  }
+}
+@container (height < 440px) {
+  .page .intro .launch {
+    margin-top: 1rem;
+  }
+  .page .launch .nightButton {
+    padding: 0.55rem 1.2rem;
+    min-height: 44px;
+  }
+  .receipt .actions {
+    margin-top: 0.42rem;
+    gap: 0.1rem 1rem;
+  }
+  .page .receipt .gold {
+    padding: 0.55rem 1rem;
+  }
+  .page .receipt h2 {
+    font-size: 2.15rem;
+  }
+}
+@container (width < 355px) {
+  .page .intro .launch button {
+    font-size: 0.75rem;
+    padding-inline: 2.5cqw;
+  }
+  .launch svg {
+    display: none;
+  }
+  .page .intro p {
+    font-size: 0.79rem;
+  }
+}
+@media (max-width: 760px) {
+  .stage[data-daily][data-mode='playing']:not([data-expand]),
+  .stage[data-daily][data-mode='paused']:not([data-expand]) {
+    min-height: min(105vw, 470px);
+    height: min(105vw, 470px);
   }
 }

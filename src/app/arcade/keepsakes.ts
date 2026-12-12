@@ -34,6 +34,7 @@ export function readShelf(): Keepsakes {
   }
   const story = read('rooftail:afterlight:v1')
   const jar = read('wickwing:records:v1')
+  const daily = read('wickwing:daily:v1')
   const journey = read('portal-keeper:journey:v1')
   const old = read('portal-keeper:observatory:v1')
   const rooms = (Object.keys(chambers) as Chamber[]).filter((id) => {
@@ -42,9 +43,9 @@ export function readShelf(): Keepsakes {
     const best = journey.rooms?.[id]?.best
     return Number.isInteger(best) && best > 0
   })
-  const lights = Object.keys(jar).some(
-    (key) => Number.isInteger(jar[key]?.stars) && jar[key].stars > 0
-  )
+  const lights =
+    Object.keys(jar).some((key) => Number.isInteger(jar[key]?.stars) && jar[key].stars > 0) ||
+    Object.keys(daily).some((key) => Number.isInteger(daily[key]?.lit) && daily[key].lit > 0)
   const last =
     rooms.find((id) => id === journey.last) ||
     rooms.find((id) => id === journey.active) ||

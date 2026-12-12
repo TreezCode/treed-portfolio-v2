@@ -25,7 +25,7 @@ const games = [
     genre: 'Arcade flight',
     object: 'The fireflies',
     hint: 'Gather fireflies and outrun the shadows.',
-    clue: 'Finish a flight in Wickwing to release a swarm of golden lights.',
+    clue: 'Finish a Wickwing course or light a lantern in the Daily Night Flight.',
   },
   {
     id: 'portal-keeper',

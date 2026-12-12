@@ -1,8 +1,10 @@
+import type { NightCourse } from './night'
+
 export type Point = { x: number; y: number }
 type Moving = Point & { vx: number; vy: number }
 export type Shade = Moving & { age: number; dive: boolean; delay: number; spin: number }
 export type Lantern = Point & { light: number }
-type Mote = Point & { home: Point; phase: number }
+type Mote = Point & { home: Point; phase: number; expires?: number }
 type Burst = Point & { time: number; color: string; radius: number; label: string }
 
 export const height = 640
@@ -85,13 +87,25 @@ export class Flight {
   private nextShadow: number
   private nextMote = 0
   private wave = 0
+  readonly night?: NightCourse
+  readonly route: Point[] = []
+  private nextGroup = 0
 
-  constructor(id: number, width: number, calm = false) {
-    this.id = id
-    this.calm = calm
-    this.width = width
+  constructor(id: number, width: number, calm = false, night?: NightCourse) {
+    this.night = night
+    this.id = night ? 3 : id
+    this.calm = night ? false : calm
+    this.width = night?.width ?? width
     this.seed = 391 * (id + 1)
-    this.hero = { x: width * 0.47, y: height * 0.52, vx: 0, vy: 0 }
+    this.hero = { x: this.width * 0.47, y: height * 0.52, vx: 0, vy: 0 }
+    if (night) {
+      this.seed = night.seed
+      this.lanterns = night.lamps.map((l) => ({ ...l, light: 0 }))
+      this.route.push({ x: this.hero.x, y: this.hero.y })
+      this.nextShadow = 3.8
+      this.scheduledMotes()
+      return
+    }
     this.lanterns = flights[id].lanterns.map(([x, y]) => ({
       x: width * x,
       y: height * y,
@@ -117,6 +131,7 @@ export class Flight {
     return this.lit + (this.round - 1) * this.lanterns.length
   }
   get stars() {
+    if (this.night) return 0
     return this.phase === 'complete'
       ? 1 + Number(this.hp === 3) + Number(this.clock <= flights[this.id].target)
       : 0
@@ -132,6 +147,7 @@ export class Flight {
     return this.seed / 4294967296
   }
   resize(width: number) {
+    if (this.night) return
     const ratio = width / this.width
     for (const item of [
       this.hero,
@@ -148,6 +164,28 @@ export class Flight {
   }
   private mote(x: number, y: number) {
     this.motes.push({ x, y, home: { x, y }, phase: this.random() * Math.PI * 2 })
+  }
+  // A full lantern hands its multiplier to the next unlit one.
+  get bonusLamp() {
+    if (!this.night) return null
+    const lamps = this.lanterns
+    const start = this.night.bonus + Math.floor(this.clock / 10)
+    for (let i = 0; i < lamps.length; i++) {
+      const lamp = lamps[(start + i) % lamps.length]
+      if (lamp.light < capacity) return lamp
+    }
+    return null
+  }
+  private scheduledMotes() {
+    if (!this.night) return
+    const groups = this.night.groups
+    while (this.nextGroup < groups.length && groups[this.nextGroup].time <= this.clock) {
+      const group = groups[this.nextGroup++]
+      for (const p of group.positions) {
+        this.mote(p.x, p.y)
+        this.motes[this.motes.length - 1].expires = group.time + 7
+      }
+    }
   }
   private scatter() {
     let x = 0,
@@ -196,7 +234,7 @@ export class Flight {
     this.burst(mote, 35, '#ffda63')
     mote.phase = -1
     this.carrying++
-    this.points += 10
+    if (!this.night) this.points += 10
   }
   private spawn(dive: boolean) {
     const x = this.hero.x < this.width / 2 ? this.width + 25 : -25
@@ -216,14 +254,16 @@ export class Flight {
   }
   private hazards(dt: number) {
     const slow = this.calm ? 0.58 : 1
-    const pressure = Math.min(9, this.round - 1)
+    const pressure = this.night ? Math.floor(this.clock / 15) : Math.min(9, this.round - 1)
     if (this.clock >= this.nextShadow) {
       this.wave++
       const dive = this.id > 0 && (this.wave % 3 === 2 || (this.id >= 2 && this.wave % 3 === 0))
-      if (this.shadows.filter((s) => !s.dive).length < this.id + 2 || dive) this.spawn(dive)
+      if (this.night || this.shadows.filter((s) => !s.dive).length < this.id + 2 || dive)
+        this.spawn(dive)
       if (this.id >= 2 && this.wave % 3 === 0) this.spawn(true)
-      this.nextShadow =
-        this.clock + ([4.9, 3.25, 2.45, 2.35][this.id] - 0.1 * this.lit - pressure * 0.123) / slow
+      this.nextShadow = this.night
+        ? this.clock + 3.65 - pressure * 0.43
+        : this.clock + ([4.9, 3.25, 2.45, 2.35][this.id] - 0.1 * this.lit - pressure * 0.123) / slow
     }
     this.shadows = this.shadows.filter((s) => {
       s.age += dt * slow
@@ -240,10 +280,11 @@ export class Flight {
       s.x += s.vx * dt * slow
       s.y += s.vy * dt * slow
       if (d < 32 * this.scale && this.protectedUntil <= this.clock) {
-        this.hp--
+        if (!this.night) this.hp--
+        const dropped = Math.min(this.carrying, 2)
         this.carrying = Math.max(0, this.carrying - 2)
         this.protectedUntil = this.clock + 2
-        this.burst(this.hero, 90, '#ff8aab', '−1')
+        this.burst(this.hero, 90, '#ff8aab', this.night ? (dropped ? '−' + dropped : '') : '−1')
         if (this.hp === 0) this.phase = 'lost'
         return false
       }
@@ -254,6 +295,7 @@ export class Flight {
   }
   step(dt: number, target: Point | null, axis: Point) {
     if (this.phase !== 'flying') return
+    if (this.night) dt = Math.min(dt, this.night.duration - this.clock)
     this.clock += dt
     const p = this.hero
     const speed = 365 * this.scale
@@ -276,11 +318,20 @@ export class Flight {
       this.trail.length = Math.min(this.trail.length, 45)
     }
     this.bursts = this.bursts.filter((b) => this.clock - b.time < 0.8)
-    if (this.motes.length <= 9 && this.nextMote < this.clock) {
+    if (this.night) {
+      this.scheduledMotes()
+      if (this.clock >= this.route.length / 8) this.route.push({ x: p.x, y: p.y })
+      if (this.clock >= this.night.duration - 1e-8) {
+        this.clock = this.night.duration
+        this.phase = 'complete'
+        this.route.push({ x: p.x, y: p.y })
+      }
+    } else if (this.motes.length <= 9 && this.nextMote < this.clock) {
       this.scatter()
       this.nextMote = this.clock + 1.1
     }
     this.motes = this.motes.filter((m) => {
+      if (m.expires !== undefined && this.clock >= m.expires) return false
       m.x = m.home.x + Math.sin(this.clock * 1.3 + m.phase) * 11
       m.y = m.home.y + Math.cos(this.clock * 1.6 + m.phase) * 14
       if (distance(m, p) < 38 * this.scale) this.collect(m)
@@ -289,12 +340,13 @@ export class Flight {
     for (const lamp of this.lanterns) {
       if (!this.carrying || lamp.light === capacity || distance(lamp, p) > 56 * this.scale) continue
       const n = Math.min(this.carrying, capacity - lamp.light)
+      const delivery = n * (this.night ? (this.bonusLamp === lamp ? 100 : 50) : 40)
       this.carrying -= n
       lamp.light += n
-      this.points += n * 40
+      this.points += delivery
       if (lamp.light === capacity) {
         this.points += 200
-        this.burst(lamp, 174 * this.scale, '#ffdf85', '+200')
+        this.burst(lamp, 174 * this.scale, '#ffdf85', this.night ? '+' + (delivery + 200) : '+200')
         this.repel(lamp, 174 * this.scale)
         if (this.lit === this.lanterns.length) {
           if (this.endless) {
@@ -304,6 +356,7 @@ export class Flight {
             this.burst({ x: this.width / 2, y: height / 2 }, 120, '#fff9a1', 'Wave ' + this.round)
             for (const item of this.lanterns) {
               item.light = 0
+              if (this.night) continue
               item.x = this.width - item.x
               item.y = height - item.y
             }
@@ -314,7 +367,7 @@ export class Flight {
             this.hp * 100 + Math.max(0, Math.ceil((flights[this.id].target - this.clock) * 10))
           return
         }
-      } else this.burst(lamp, 60, '#ffecb3', '+' + n * 40)
+      } else this.burst(lamp, 60, '#ffecb3', '+' + delivery)
     }
     this.hazards(dt)
   }

@@ -221,6 +221,27 @@ function lantern(c: Ink, l: Lantern, t: number, k: number) {
   c.restore()
 }
 
+function doubleLight(c: Ink, lamp: Lantern, t: number) {
+  c.save()
+  c.translate(lamp.x, lamp.y)
+  glow(c, 0, 0, 103, '#1debd2', 0.33)
+  ring(c, 0, 0, 65, '#71fff0bb', 2)
+  c.translate(0, -66)
+  c.fillStyle = '#97fff3'
+  c.beginPath()
+  c.roundRect(-30, -17, 60, 34, 17)
+  c.fill()
+  c.strokeStyle = '#123f4c'
+  c.lineWidth = 2
+  c.stroke()
+  c.fillStyle = '#072431'
+  c.textAlign = 'center'
+  c.font = 'bold 25px system-ui'
+  c.fillText('2×', 0, 9)
+  for (const side of [-1, 1]) star(c, side * 42, 0, 9 + 3 * sin(t * 4), '#a2fff0')
+  c.restore()
+}
+
 function shade(c: Ink, s: Shade, t: number, scale: number) {
   if (s.age < s.delay) {
     c.save()
@@ -338,6 +359,8 @@ export function playScene(c: Ink, run: Flight, reduced: boolean, destination: Po
   const ambient = reduced ? 0 : t
   if (!reduced) pollen(c, run.width, t)
   for (const l of run.lanterns) lantern(c, l, ambient, k)
+  const bonus = run.bonusLamp
+  if (bonus) doubleLight(c, bonus, ambient)
   for (const m of run.motes) {
     c.save()
     c.translate(m.x, m.y)
