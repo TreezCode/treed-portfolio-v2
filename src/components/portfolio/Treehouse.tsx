@@ -6,7 +6,7 @@ import { ArrowUpRight, Pause, Play, Sparkles } from 'lucide-react'
 import { mountFireflies } from './fireflies'
 import styles from './home.module.css'
 
-export default function Treehouse() {
+export default function Treehouse({ arcade = false }: { arcade?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const field = useRef<ReturnType<typeof mountFireflies>>(null)
   const [gathered, setGathered] = useState(false)
@@ -57,6 +57,18 @@ export default function Treehouse() {
         />
       </picture>
       <canvas ref={canvas} aria-hidden="true" />
+      {arcade && !gathered && (
+        <Link
+          className={styles.door}
+          aria-label="Step inside Treehouse Arcade"
+          href="/arcade"
+          prefetch={false}
+        >
+          <span>
+            Step inside <ArrowUpRight size={15} />
+          </span>
+        </Link>
+      )}
       <div className={styles.lights}>
         <button type="button" onClick={() => setGathered(!gathered)}>
           <Sparkles size={16} aria-hidden="true" />

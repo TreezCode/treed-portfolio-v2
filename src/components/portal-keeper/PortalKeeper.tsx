@@ -228,7 +228,7 @@ export default function PortalKeeper() {
 
   function change(next: PuzzleState) {
     if (next.entered && !state.entered)
-      setJourney((current) => ({ ...current, observatoryComplete: true }))
+      setJourney((current) => ({ ...current, observatoryComplete: true, last: 'observatory' }))
     if (session.hydrated && JSON.stringify(next) !== JSON.stringify(state)) {
       if (!startReported.current) startReported.current = trackAnalytics('game_start')
       if (
@@ -324,6 +324,7 @@ export default function PortalKeeper() {
             onChange={(progress, chime) => {
               setJourney((current) => ({
                 ...current,
+                last: progress.state.entered ? room.id : current.last,
                 rooms: { ...current.rooms, [room.id]: progress },
               }))
               if (sound) audioRef.current?.play(chime)

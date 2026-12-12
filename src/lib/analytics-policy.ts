@@ -15,7 +15,7 @@ export type AnalyticsEvent =
 export type AnalyticsParameters = Record<string, string | number>
 export type AnalyticsCommand = unknown[]
 const ORIGIN = 'https://buildwithtreez.com'
-const corePaths = ['/', '/work', '/articles', '/about', '/contact', '/privacy', '/playground', '/playground/geometry-bench', '/play/portal-keeper', '/play/wickwing', '/work/portal-keeper']
+const corePaths = ['/', '/work', '/articles', '/about', '/contact', '/privacy', '/playground', '/arcade', '/playground/geometry-bench', '/play/portal-keeper', '/play/wickwing', '/work/portal-keeper']
 
 export function canCollectAnalytics(id: string, context: string, hostname: string) {
   return /^G-[A-Z0-9]+$/.test(id) && context === 'production' && hostname === 'buildwithtreez.com'

@@ -121,6 +121,34 @@
   inset: 0;
   mask-image: radial-gradient(circle, black 59%, transparent 71%);
 }
+.door {
+  display: grid;
+  place-items: center;
+  width: 29%;
+  height: 22%;
+  position: absolute;
+  left: 37%;
+  top: 33%;
+  border-radius: 45%;
+}
+.door span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.72rem 1rem;
+  background: #041219f5;
+  box-shadow: 0 0 0 1px #fbd49566;
+  color: var(--accent);
+  font-size: 14px;
+  border-radius: 30px;
+  white-space: nowrap;
+  opacity: 0;
+}
+.door:is(:hover,:focus-visible) span { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .door span { transition: opacity 180ms; }
+}
 .pattern {
   position: absolute;
   display: flex;

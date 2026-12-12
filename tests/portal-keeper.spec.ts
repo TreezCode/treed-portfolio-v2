@@ -5,7 +5,10 @@ const saveKey = 'portal-keeper:observatory:v1'
 // Consent UI has its own suite. Keep this journey focused on the puzzle's
 // native keyboard scrolling instead of placing the first-visit notice over it.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+  await page.addInitScript(() => {
+    // A deploy preview can include sandboxed toolbar frames with no storage.
+    if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+  })
 })
 async function routeLight(page: Page) {
   for (let i = 0; i < 4; i++)

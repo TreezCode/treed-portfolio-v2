@@ -321,8 +321,8 @@ export default function Wickwing() {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <Link href="/playground" prefetch={false}>
-          <ArrowLeft size={16} /> Back to the Playground
+        <Link href="/arcade" prefetch={false}>
+          <ArrowLeft size={16} /> Back to the Arcade
         </Link>
         <h1 className="sr-only">Wickwing</h1>
         <button type="button" onClick={() => setExpanded(true)}>

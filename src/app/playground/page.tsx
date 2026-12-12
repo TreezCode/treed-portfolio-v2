@@ -18,7 +18,7 @@ const stillAtlasUrl = '/playground/still-atlas'
 export const metadata = createPageMetadata({
   title: 'Playground | Geometry, games and curious worlds',
   description:
-    'Fly a moth in Wickwing, solve six rooms in The Portal Keeper, make a geometric print or spin a gallery of artwork. Play in your browser on Build With Treez.',
+    'Explore Treehouse Arcade, make a geometric print or spin a gallery of artwork. Play Rooftail, Wickwing and The Portal Keeper in your browser.',
   path: '/playground',
   image: { url: '/share/playground', alt: 'The Playground, with the Portal Keeper observatory' },
 })
@@ -67,8 +67,11 @@ export default function PlaygroundPage() {
           </g>
         </svg>
         <p>
-          I wondered what would happen if I gave a photo gallery gravity. Then I gave the fireflies
-          from my homepage a game of their own.
+          I gave a photo gallery gravity and the fireflies a game of their own. Then a little fox
+          moved into the treehouse.
+          <Link className="folio-text-link playground-arcade" href="/arcade" prefetch={false}>
+            Enter Treehouse Arcade <ArrowUpRight size={18} />
+          </Link>
         </p>
       </header>
       <PreviewStrip>

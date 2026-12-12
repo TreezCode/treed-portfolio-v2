@@ -189,12 +189,12 @@ export default function HomeArchive() {
               <a className="folio-button" href="#work">
                 Explore my work <ArrowDown size={18} />
               </a>
-              <Link href="/playground" prefetch={false}>
-                <Gamepad2 size={21} /> Playground
+              <Link href="/arcade" prefetch={false}>
+                <Gamepad2 size={21} /> Treehouse Arcade
               </Link>
             </div>
           </div>
-          <Treehouse />
+          <Treehouse arcade />
         </div>
       </section>
       <div className="folio-container">

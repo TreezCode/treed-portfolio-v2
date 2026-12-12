@@ -318,6 +318,7 @@ export type TableState = { turns: number[]; moves: number; entered: boolean }
 export type RoomProgress = { state: TableState; best: number | null }
 export type Journey = {
   active: string
+  last?: string
   observatoryComplete: boolean
   rooms: Record<string, RoomProgress>
 }
@@ -372,6 +373,11 @@ export function parseJourney(raw: string | null): Journey | null {
         return null
       clean.rooms[room.id] = { state: { turns, moves, entered }, best }
     }
+    if (
+      (saved.last === 'observatory' && clean.observatoryComplete) ||
+      (typeof saved.last === 'string' && clean.rooms[saved.last]?.best != null)
+    )
+      clean.last = saved.last
     return clean
   } catch {
     return null

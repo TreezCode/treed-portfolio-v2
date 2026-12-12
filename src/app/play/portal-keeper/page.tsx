@@ -21,9 +21,9 @@ export default function PortalKeeperPage() {
     <PortfolioShell active="playground">
       <header className="keeper-intro folio-container">
         <div>
-          <Link href="/playground" className="keeper-back">
+          <Link href="/arcade" className="keeper-back" prefetch={false}>
             <ArrowLeft size={15} />
-            Back to the Playground
+            Back to the Arcade
           </Link>
           <h1>
             The Portal <span>Keeper.</span>

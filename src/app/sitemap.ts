@@ -7,13 +7,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: 'https://buildwithtreez.com',
-      lastModified: new Date('2026-12-11'),
+      lastModified: new Date('2026-12-12'),
       changeFrequency: 'monthly',
       priority: 1,
     },
     ...[
       'work',
       'playground',
+      'arcade',
+      'play/rooftail',
       'playground/geometry-bench',
       'play/portal-keeper',
       'play/wickwing',
@@ -24,15 +26,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `https://buildwithtreez.com/${path}`,
       lastModified: new Date(
         [
-          'work',
           'playground',
-          'playground/geometry-bench',
+          'arcade',
+          'play/rooftail',
           'play/portal-keeper',
           'play/wickwing',
           'privacy',
         ].includes(path)
-          ? '2026-12-11'
-          : '2026-11-03'
+          ? '2026-12-12'
+          : ['work', 'playground/geometry-bench'].includes(path)
+            ? '2026-12-11'
+            : '2026-11-03'
       ),
       changeFrequency: 'monthly' as const,
       priority: path === 'work' ? 0.9 : 0.6,
