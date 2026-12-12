@@ -31,7 +31,13 @@ export function AnalyticsPreferencesButton() {
   return <button className="analytics-preferences-button" type="button" onClick={() => window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT))}>Analytics preferences</button>
 }
 
-export function PortfolioAnalytics({ projectIds }: { projectIds: string[] }) {
+export function PortfolioAnalytics({
+  projectIds,
+  articlePaths,
+}: {
+  projectIds: string[]
+  articlePaths: string[]
+}) {
   const pathname = usePathname()
   const consent = useSyncExternalStore(subscribeConsent, consentSnapshot, serverConsent)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
@@ -40,10 +46,10 @@ export function PortfolioAnalytics({ projectIds }: { projectIds: string[] }) {
   const configured = /^G-[A-Z0-9]+$/.test(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? '')
 
   useEffect(() => {
-    const analytics = initializeAnalytics(projectIds)
+    const analytics = initializeAnalytics(projectIds, articlePaths)
     analytics.consent(consent)
     analytics.visit(pathname, document.title)
-  }, [pathname, projectIds, consent])
+  }, [pathname, projectIds, articlePaths, consent])
 
   useEffect(() => {
     const open = () => {
@@ -54,7 +60,7 @@ export function PortfolioAnalytics({ projectIds }: { projectIds: string[] }) {
     const storage = (event: StorageEvent) => {
       if (event.key === ANALYTICS_CONSENT_KEY || event.key === null) {
         currentTabChoice = null
-        initializeAnalytics(projectIds).consent(savedAnalyticsConsent())
+        initializeAnalytics(projectIds, articlePaths).consent(savedAnalyticsConsent())
         window.dispatchEvent(new Event(CHOICE_EVENT))
       }
     }
@@ -64,7 +70,7 @@ export function PortfolioAnalytics({ projectIds }: { projectIds: string[] }) {
       window.removeEventListener(ANALYTICS_PREFERENCES_EVENT, open)
       window.removeEventListener('storage', storage)
     }
-  }, [projectIds])
+  }, [projectIds, articlePaths])
 
   useEffect(() => {
     const click = (event: MouseEvent) => {
@@ -95,8 +101,8 @@ export function PortfolioAnalytics({ projectIds }: { projectIds: string[] }) {
   return (
     <section className="analytics-notice" aria-labelledby="analytics-notice-title" ref={panel} tabIndex={-1}>
       <div>
-        <h2 id="analytics-notice-title">A little insight, with your permission.</h2>
-        <p>Optional analytics help me understand which projects and experiments people explore. Your choice won’t affect the experience. <Link href="/privacy">Privacy details</Link></p>
+        <h2 className="sr-only" id="analytics-notice-title">Optional analytics</h2>
+        <p>May I use analytics to see which projects people explore? <Link href="/privacy">Privacy details</Link></p>
       </div>
       <div className="analytics-notice-actions">
         <button type="button" onClick={() => choose('declined')}>No analytics</button>

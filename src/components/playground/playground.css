@@ -1,31 +1,31 @@
 .bench-intro {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 50px;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 4%;
   align-items: end;
-  padding-block: 55px 38px;
+  padding-block: clamp(18px, 2.5vw, 42px) 32px;
 }
-.bench-intro h1 {
-  font-size: clamp(3.5rem, 5.3vw, 5.3rem);
-  line-height: 1.03;
+.folio .bench-intro h1 {
+  font: 400 clamp(2rem, 4.65vw, 4.65rem) / 1.1 var(--display);
+  letter-spacing: -0.035em;
 }
-.bench-intro > div:first-child > .folio-text-link {
-  margin-bottom: 24px;
-  font-size: 13px;
-}
-.bench-intro h1 span {
+.bench-intro h1 em {
   color: var(--accent);
 }
-.bench-intro p {
-  font-size: 20px;
-  line-height: 1.6;
+.bench-intro .folio-text-link {
+  font-size: 0.9rem;
+  min-height: 38px;
+}
+.bench-intro > div:first-child > .folio-text-link {
+  margin-bottom: 16px;
+}
+.folio .bench-intro p {
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  line-height: 1.55;
   color: var(--muted);
   max-width: 450px;
-  margin-bottom: 18px;
-}
-.geometry-bench {
-  --bench-color: #d5ed9b;
-  --bench-secondary: #80b7a8;
+  margin-bottom: 8px;
+  text-wrap: pretty;
 }
 .geometry-bench button,
 .geometry-bench input,
@@ -35,148 +35,147 @@
 .geometry-bench button {
   cursor: pointer;
   min-height: 44px;
+  color: var(--ink);
 }
 .geometry-bench button:disabled {
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.58;
+}
+.geometry-bench svg {
+  flex-shrink: 0;
 }
 .bench-presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 28px;
+  border-block: 1px solid var(--line);
+  margin-bottom: 26px;
 }
 .bench-presets button {
+  --preset: var(--accent);
   display: flex;
-  gap: 18px;
+  gap: clamp(12px, 1.4vw, 24px);
   align-items: center;
   text-align: left;
-  background: transparent;
-  color: var(--ink);
-  border: 0;
-  padding: 22px 18px;
+  position: relative;
+  padding: 16px clamp(14px, 1.45vw, 28px);
   min-width: 0;
+  line-height: 1.35;
+}
+.bench-presets button:nth-child(2) {
+  --preset: #c8b2ef;
+}
+.bench-presets button:nth-child(3) {
+  --preset: #f0aa85;
 }
 .bench-presets button + button {
   border-left: 1px solid var(--line);
 }
 .bench-presets button[aria-pressed='true'] {
-  background: var(--surface);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--preset) 9%, transparent),
+    transparent
+  );
+  box-shadow: inset 0 -2px var(--preset);
 }
-.bench-presets button:hover strong {
-  color: var(--bench-color);
+.bench-presets button:is(:hover, [aria-pressed='true']) strong {
+  color: var(--preset);
 }
 .bench-presets strong {
   display: block;
-  font-size: 19px;
-  font-weight: 500;
-  margin-bottom: 6px;
-}
-.bench-presets button > span:last-child {
-  min-width: 0;
   overflow-wrap: anywhere;
+  font-size: clamp(1.06rem, 1.25vw, 1.24rem);
+  font-weight: 500;
 }
 .bench-presets small {
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 0.825rem;
+  margin-top: 5px;
   display: block;
 }
-.bench-preset-symbol {
-  position: relative;
-  width: 45px;
-  height: 45px;
-  flex: 0 0 45px;
-  color: var(--accent);
-}
-.bench-preset-symbol span {
-  position: absolute;
-  inset: 8px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-.symbol-bloom span:nth-child(2) {
-  transform: translateX(-7px);
-}
-.symbol-bloom span:nth-child(3) {
-  transform: translateX(7px);
-}
-.symbol-orbit {
-  color: #c8b2ef;
-}
-.symbol-orbit span {
-  inset: 4px 13px;
-  transform: rotate(45deg);
-}
-.symbol-orbit span:nth-child(2) {
-  transform: rotate(-45deg);
-}
-.symbol-orbit span:nth-child(3) {
-  transform: rotate(90deg);
-}
-.symbol-portal {
-  color: #f0bd85;
-}
-.symbol-portal span {
-  border-radius: 0;
-  transform: rotate(30deg);
-}
-.symbol-portal span:nth-child(2) {
-  inset: 12px;
-  transform: rotate(45deg);
-}
-.symbol-portal span:nth-child(3) {
-  inset: 16px;
-  transform: rotate(60deg);
+.bench-emblem {
+  width: 48px;
+  height: 48px;
+  color: var(--preset);
 }
 .bench-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 30px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) clamp(316px, 27vw, 398px);
+  gap: clamp(25px, 3vw, 52px);
 }
 .bench-stage-column {
   min-width: 0;
 }
 .bench-stage {
-  height: 625px;
+  display: grid;
   position: relative;
-  border: 1px solid var(--line);
-  background: #191c1b;
-  overflow: hidden;
+  height: 100%;
+  min-height: clamp(540px, 64svh, 700px);
+  grid-template-rows: auto minmax(222px, 1fr) auto;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--bench-color) 26%, var(--paper));
+  background: var(--bench-bg);
+  padding: 16px 21px;
+  border-radius: 14px;
 }
-.bench-stage::before {
-  content: '';
-  position: absolute;
-  inset: 22px;
-  border: 1px solid #d5ed9b12;
-  pointer-events: none;
-}
-.bench-stage-caption {
-  position: absolute;
-  top: 24px;
-  left: 26px;
-  right: 26px;
+.bench-stage-caption,
+.bench-stage-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  z-index: 2;
-  pointer-events: none;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 8px 12px;
 }
-.bench-stage-caption span:last-child {
+.bench-stage-caption > div:first-child {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.bench-stage-caption strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 550;
+}
+.bench-view-switch {
+  display: flex;
+  border-radius: 25px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.bench-view-switch button,
+.bench-stage-actions button,
+.bench-stage-actions > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  border-radius: 26px;
+  color: var(--muted);
+  padding: 9px 14px;
+}
+.bench-view-switch button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--bench-color) 14%, var(--paper));
+  color: var(--bench-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bench-color) 38%, transparent);
+}
+.bench-view-switch button:hover {
+  color: var(--ink);
+}
 .bench-view {
-  position: absolute;
-  inset: 65px 15px 72px;
+  position: relative;
+  min-width: 0;
   touch-action: pan-y;
   cursor: grab;
 }
 .bench-view:active {
   cursor: grabbing;
+}
+.bench-stage[data-flat='true'] .bench-view {
+  cursor: auto;
 }
 .bench-view > div:not(.bench-poster) {
   position: absolute !important;
@@ -190,9 +189,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  display: grid;
-  place-items: center;
 }
+.bench-stage[data-flat='true'] .bench-view > div:not(.bench-poster),
 .bench-poster[data-hidden='true'] {
   visibility: hidden;
 }
@@ -201,103 +199,100 @@
   height: 100%;
   object-fit: contain;
 }
-.bench-stage-actions {
-  position: absolute;
-  bottom: 20px;
-  left: 26px;
-  right: 26px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
 .bench-stage-actions > div {
   display: flex;
-  gap: 7px;
+  gap: 6px;
 }
 .bench-stage-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
   background: var(--paper);
   border: 1px solid var(--line);
   color: var(--ink);
-  padding: 10px 13px;
+}
+.bench-stage-actions > div button {
+  padding: 0;
+  width: 44px;
 }
 .bench-stage-actions button:hover:not(:disabled) {
   border-color: var(--bench-color);
   color: var(--bench-color);
 }
+.bench-motion-short {
+  display: none;
+}
 .bench-stage-note {
-  font-size: 12px;
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  text-align: center;
+  font-size: 0.875rem;
   color: var(--muted);
-  margin-top: 12px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .bench-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: space-between;
   min-width: 0;
-}
-.bench-controls-title {
-  margin-bottom: 22px;
-}
-.bench-controls h2 {
-  font-size: 24px;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-.bench-controls-title p {
-  font-size: 14px;
-  color: var(--muted);
-  margin-top: 8px;
 }
 .bench-form-select {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
-  margin-bottom: 15px;
+  font-size: 0.95rem;
   gap: 15px;
+  position: relative;
+}
+.bench-form-select svg {
+  position: absolute;
+  right: 16px;
+  color: var(--bench-color);
+  pointer-events: none;
 }
 .bench-form-select select {
-  min-height: 44px;
-  width: 62%;
-  padding: 8px 12px;
+  appearance: none;
+  min-height: 46px;
+  width: 64%;
+  padding: 8px 36px 8px 16px;
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 8px;
   background: var(--surface);
-}
-.bench-range {
-  padding-block: 7px 4px;
+  font-size: 1rem;
+  cursor: pointer;
 }
 .bench-range label {
   display: flex;
   justify-content: space-between;
-  gap: 15px;
-  align-items: center;
-  font-size: 14px;
-  line-height: 1.4;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 0.94rem;
+  line-height: 1.5;
 }
 .bench-range label span {
   color: var(--bench-color);
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: 0.9rem;
 }
 .bench-range input {
+  display: block;
   width: 100%;
-  height: 29px;
+  height: 32px;
   cursor: pointer;
   accent-color: var(--bench-color);
   appearance: none;
   background: transparent;
   border: 0;
   margin: 0;
+  --track: linear-gradient(
+    to right,
+    var(--bench-color) 0 var(--progress),
+    #51646b var(--progress) 100%
+  );
 }
 .bench-range input::-webkit-slider-runnable-track {
   height: 2px;
-  background: var(--line);
+  background: var(--track);
 }
 .bench-range input::-webkit-slider-thumb {
   appearance: none;
@@ -311,7 +306,7 @@
 }
 .bench-range input::-moz-range-track {
   height: 2px;
-  background: var(--line);
+  background: var(--track);
 }
 .bench-range input::-moz-range-thumb {
   width: 12px;
@@ -319,76 +314,84 @@
   border-radius: 50%;
   border: 2px solid var(--paper);
   background: var(--bench-color);
+  box-shadow: 0 0 0 1px var(--bench-color);
 }
 .bench-palettes {
   border: 0;
   padding: 0;
-  margin: 19px 0 22px;
+  margin: 0 0 5px;
   min-width: 0;
 }
 .bench-palettes legend {
-  font-size: 14px;
-  margin-bottom: 10px;
+  font-size: 0.94rem;
+  margin-bottom: 8px;
 }
 .bench-palettes > div {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4.4rem, 100%), 1fr));
+  gap: 7px;
 }
 .bench-palettes button {
   display: flex;
-  gap: 7px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
   align-items: center;
-  background: transparent;
   border: 1px solid var(--line);
-  padding: 7px 9px;
-  font-size: 12px;
+  border-radius: 8px;
+  padding: 10px 3px 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.bench-palettes button:hover {
   color: var(--ink);
+  border-color: var(--muted);
 }
 .bench-palettes button[aria-pressed='true'] {
   border-color: var(--bench-color);
+  background: color-mix(in srgb, var(--bench-color) 8%, transparent);
+  color: var(--bench-color);
 }
 .bench-palettes i {
-  width: 10px;
-  height: 10px;
+  width: 20px;
+  height: 20px;
   display: inline-block;
   border-radius: 50%;
 }
 .bench-change-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding-top: 19px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
 }
 .bench-change-actions button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 0;
-  background: transparent;
-  color: var(--ink);
-  border: 0;
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.bench-change-actions button:first-child {
+  color: var(--bench-color);
 }
 .bench-change-actions button:hover {
-  color: var(--bench-color);
+  color: var(--ink);
 }
 .bench-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 30px;
-  padding-block: 28px;
+  gap: 24px;
+  padding-block: 26px;
   border-bottom: 1px solid var(--line);
-  margin-top: 15px;
 }
 .bench-toolbar strong {
-  font-size: 19px;
-  font-weight: 500;
+  font: 400 clamp(1.45rem, 2vw, 2rem) / 1.2 var(--display);
 }
-.bench-toolbar p {
-  font-size: 14px;
+.folio .bench-toolbar p {
+  font-size: 0.94rem;
   color: var(--muted);
   margin-top: 8px;
   line-height: 1.5;
@@ -403,27 +406,30 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 11px 14px;
+  padding: 12px 18px;
   border: 1px solid var(--line);
-  color: var(--ink);
-  background: transparent;
-  font-size: 13px;
+  border-radius: 24px;
+  font-size: 0.9125rem;
+  font-weight: 500;
+}
+.bench-save-actions button:first-child {
+  color: var(--paper);
+  background: var(--accent);
 }
 .bench-save-actions button:hover:not(:disabled) {
-  border-color: var(--bench-color);
-  color: var(--bench-color);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--paper);
 }
 .bench-status {
   min-height: 24px;
-  font-size: 14px;
+  font-size: 0.94rem;
   color: var(--bench-color);
   line-height: 1.6;
-  margin-top: 14px;
 }
 .bench-share-fallback {
   display: block;
-  font-size: 14px;
-  margin-top: 12px;
+  font-size: 0.94rem;
 }
 .bench-share-fallback input {
   display: block;
@@ -479,14 +485,23 @@
   color: var(--muted);
   margin-top: 18px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .bench-emblem {
+    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bench-presets button:hover .bench-emblem {
+    transform: rotate(25deg);
+  }
+  .bench-palettes button,
+  .bench-save-actions button,
+  .bench-stage-actions button {
+    transition:
+      background-color 200ms,
+      border-color 200ms,
+      color 200ms;
+  }
+}
 @media (max-width: 1100px) {
-  .bench-workspace {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 22px;
-  }
-  .bench-stage {
-    height: 600px;
-  }
   .bench-toolbar {
     align-items: flex-start;
     flex-direction: column;
@@ -494,194 +509,145 @@
   .bench-save-actions {
     justify-content: flex-start;
   }
-  .bench-presets small {
+  .bench-presets small,
+  .bench-stage-actions > span {
     display: none;
   }
   .bench-intro {
-    gap: 30px;
+    gap: 22px;
   }
   .bench-making {
     gap: 45px;
+  }
+  .bench-stage {
+    padding: 14px;
+  }
+}
+@media (max-width: 960px) {
+  .bench-workspace {
+    grid-template-columns: minmax(0, 1fr) 276px;
+    gap: 20px;
+  }
+  .bench-palettes > div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bench-palettes button {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .bench-palettes i {
+    width: 16px;
+    height: 16px;
+  }
+  .bench-view-switch svg,
+  .bench-motion-long {
+    display: none;
+  }
+  .bench-motion-short {
+    display: inline;
   }
 }
 @media (max-width: 760px) {
   .bench-intro {
     grid-template-columns: minmax(0, 1fr);
-    gap: 23px;
-    padding-block: 36px 28px;
+    gap: 12px;
+    padding-block: 20px;
   }
-  .bench-intro h1 {
-    font-size: 3.4rem;
+  .folio .bench-intro h1 {
+    font-size: clamp(1.75rem, 8.2vw, 3.15rem);
   }
-  .bench-intro p {
-    font-size: 17px;
-    max-width: 440px;
-    margin-bottom: 12px;
+  .bench-intro > div:first-child > .folio-text-link {
+    margin-bottom: 14px;
+  }
+  .folio .bench-intro p {
+    line-height: 1.5;
+    margin-bottom: 3px;
   }
   .bench-presets {
-    gap: 0;
-    margin-bottom: 18px;
+    margin-bottom: 10px;
   }
   .bench-presets button {
-    padding: 14px 7px;
     flex-direction: column;
     gap: 6px;
-    align-items: flex-start;
+    text-align: center;
+    padding: 10px 5px;
   }
   .bench-presets strong {
-    font-size: 14px;
-    line-height: 1.4;
-    margin: 0;
+    font-size: 0.825rem;
+    text-wrap: balance;
   }
-  .bench-preset-symbol {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
-    transform: scale(0.8);
-    transform-origin: left center;
+  .bench-emblem {
+    width: 32px;
+    height: 32px;
   }
   .bench-workspace {
     grid-template-columns: minmax(0, 1fr);
-    gap: 23px;
+    gap: 24px;
   }
   .bench-stage {
-    height: 410px;
+    min-height: clamp(360px, 108vw, 500px);
+    padding: 12px;
+    gap: 6px;
   }
-  .bench-view {
-    inset: 46px 8px 76px;
+  .bench-stage-caption > div:first-child {
+    font-size: 0.75rem;
   }
-  .bench-stage-caption {
-    top: 17px;
-    left: 15px;
-    right: 15px;
-    font-size: 11px;
+  .bench-stage-caption strong {
+    font-size: 0.83rem;
   }
-  .bench-stage-actions {
-    left: 14px;
-    right: 14px;
-    bottom: 15px;
-    gap: 8px;
+  .bench-view-switch button {
+    font-size: 0.78rem;
+    padding-inline: 10px;
   }
   .bench-stage-actions button {
-    font-size: 12px;
-    padding: 9px 10px;
+    font-size: 0.825rem;
   }
-  .bench-stage-actions > div {
-    gap: 5px;
-  }
-  .bench-stage::before {
-    inset: 12px;
-  }
-  .bench-stage-note {
-    font-size: 12px;
-  }
-  .bench-controls-title {
-    margin-bottom: 18px;
-  }
-  .bench-controls h2 {
-    font-size: 26px;
-  }
-  .bench-range {
-    padding-block: 11px 7px;
+  .bench-controls {
+    gap: 12px;
   }
   .bench-range input {
-    height: 32px;
-  }
-  .bench-palettes {
-    margin-top: 22px;
-  }
-  .bench-palettes button {
-    font-size: 14px;
-    padding: 9px 14px;
+    height: 37px;
   }
   .bench-toolbar {
-    padding-block: 24px;
+    padding-block: 22px;
     gap: 18px;
   }
   .bench-save-actions button {
-    font-size: 12px;
-    padding: 11px 10px;
+    font-size: 0.84rem;
+    padding: 11px 13px;
   }
   .bench-making {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 60px;
+    padding-block: 54px;
     gap: 35px;
   }
-  .bench-making h2 {
-    font-size: 2.8rem;
+  .folio .bench-making h2 {
+    font-size: 2.5rem;
   }
   .bench-making > div > p {
     font-size: 17px;
   }
   .bench-making-notes summary {
-    font-size: 20px;
+    font-size: 19px;
   }
 }
-@media (max-width: 360px) {
-  .bench-stage {
-    height: 360px;
+@media (max-width: 370px) {
+  .bench-view-switch button {
+    padding-inline: 8px;
   }
-  .bench-stage-actions button {
-    padding-inline: 7px;
-    gap: 5px;
-  }
-  .bench-stage-caption {
-    font-size: 10px;
-  }
-  .bench-stage-actions > div {
-    gap: 3px;
-  }
-  .bench-palettes button {
-    padding-inline: 10px;
-  }
-}
-/* Caption and actions participate in layout, so enlarged controls never cover
-   the sculpture. The middle row uses the remaining space. */
-.bench-stage {
-  height: auto;
-  min-height: 625px;
-  display: grid;
-  grid-template-rows: auto minmax(180px, 1fr) auto;
-  gap: 12px;
-  padding: 24px;
-}
-.bench-stage-caption,
-.bench-stage-actions {
-  position: static;
-}
-.bench-motion-short {
-  display: none;
-}
-.bench-view {
-  position: relative;
-  inset: auto;
-  min-width: 0;
-}
-@media (max-width: 1100px) {
-  .bench-stage {
-    min-height: 600px;
-  }
-}
-@media (max-width: 760px) {
-  .bench-motion-short {
-    display: inline;
-  }
-  .bench-motion-long {
+  .bench-stage-caption strong {
     display: none;
   }
+  .bench-stage-actions > div {
+    gap: 4px;
+  }
+  .bench-stage-actions > button {
+    padding-inline: 9px;
+  }
   .bench-stage {
-    min-height: 410px;
-    padding: 14px;
+    padding: 10px;
   }
 }
-@media (max-width: 360px) {
-  .bench-stage {
-    min-height: 360px;
-  }
-}
-
-/* Keep the result in sight while a phone visitor adjusts the controls. Short
-   landscape screens and enlarged text can always use the ordinary page flow. */
 @media (max-width: 760px) and (min-height: 740px) {
   .bench-workspace {
     display: block;
@@ -692,23 +658,28 @@
     transition: top var(--folio-header-transition);
     z-index: 3;
     background: var(--paper);
-    padding-block: 8px 12px;
+    padding-block: 8px;
   }
   .bench-stage {
-    min-height: clamp(290px, 40svh, 350px);
-  }
-  .bench-view {
-    inset: auto;
-  }
-  .bench-stage-note {
-    display: none;
+    min-height: clamp(330px, 44svh, 390px);
+    height: auto;
   }
   .bench-controls {
-    padding-top: 25px;
+    padding-top: 18px;
   }
-  .bench-controls input,
-  .bench-controls select,
-  .bench-controls button {
-    scroll-margin-top: calc(var(--folio-header-visible-height) + 380px);
+  .bench-controls :is(input, select, button) {
+    scroll-margin-top: calc(var(--folio-header-visible-height) + 420px);
+  }
+}
+@media (forced-colors: active) {
+  .bench-range input,
+  .bench-form-select select {
+    appearance: auto;
+  }
+  .bench-form-select svg {
+    display: none;
+  }
+  .geometry-bench button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
   }
 }

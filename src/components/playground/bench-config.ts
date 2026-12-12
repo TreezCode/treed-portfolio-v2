@@ -1,5 +1,5 @@
 export type BenchShape = 'bloom' | 'orbit' | 'portal'
-export type BenchPalette = 'lichen' | 'cosmic' | 'ember'
+export type BenchPalette = keyof typeof PALETTES
 
 export type BenchConfig = {
   shape: BenchShape
@@ -13,6 +13,14 @@ export type BenchConfig = {
 }
 
 export const PALETTES = {
+  starlight: {
+    label: 'Starlight',
+    bg: '#071a24',
+    ink: '#faf4e5',
+    line: '#ffcf80',
+    secondary: '#77d7d0',
+    node: '#fff5cb',
+  },
   lichen: {
     label: 'Lichen',
     bg: '#191c1b',
@@ -47,7 +55,7 @@ export const DEFAULT_CONFIG: BenchConfig = {
   twist: 18,
   speed: 28,
   seed: 314159,
-  palette: 'lichen',
+  palette: 'starlight',
 }
 
 export const PRESETS: {
@@ -95,7 +103,7 @@ export const PRESETS: {
 ]
 
 const SHAPES: BenchShape[] = ['bloom', 'orbit', 'portal']
-const PALETTE_KEYS: BenchPalette[] = ['lichen', 'cosmic', 'ember']
+const PALETTE_KEYS = Object.keys(PALETTES) as BenchPalette[]
 
 function boundedInteger(value: unknown, minimum: number, maximum: number, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value)

@@ -1,0 +1,581 @@
+.opening {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 74% 69%, #072331 0%, transparent 55%);
+}
+.opening::before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  z-index: -1;
+  background: url('/portfolio/nightsky.svg') center / 1480px auto repeat;
+  pointer-events: none;
+}
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(1440px, 100% - 112px);
+  margin: auto;
+  min-height: clamp(620px, min(55vw, 83svh), 880px);
+}
+.copy {
+  position: relative;
+  z-index: 1;
+  padding: 4rem 0 5rem;
+  width: 50%;
+  pointer-events: none;
+}
+.copy > * {
+  pointer-events: auto;
+}
+.copy h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(3.35rem, 6.7vw, 6.95rem);
+  line-height: 1.03;
+  letter-spacing: -0.018em;
+  text-wrap: initial;
+}
+.copy h1 em {
+  color: var(--accent);
+  font-weight: 400;
+}
+.copy p {
+  max-width: min(45ch, 91%);
+  font-size: clamp(1.06rem, 1.36vw, 1.28rem);
+  margin-block: 2rem;
+  color: var(--muted);
+  line-height: 1.58;
+  text-wrap: pretty;
+}
+.copy strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.links,
+.links a,
+.lights,
+.lights button,
+.heading a,
+.section .action,
+.action,
+.studio span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.links {
+  gap: clamp(1.35rem, 2.35vw, 2.5rem);
+  flex-wrap: wrap;
+}
+.links a {
+  font-size: 1rem;
+  font-weight: 550;
+  min-height: 48px;
+  padding-block: 0.85rem;
+}
+.links a:first-child {
+  gap: 1.3rem;
+  padding: 1rem 1.5rem;
+}
+.links a + a svg {
+  color: var(--accent);
+}
+.links a + a:hover,
+.heading a:hover,
+.writing a:hover h3,
+.project:hover h3,
+.experiments a:hover h3 {
+  color: var(--accent);
+}
+.world {
+  container-type: inline-size;
+  position: absolute;
+  right: -2.9%;
+  width: min(59%, 83svh);
+  min-width: min(57%, 610px);
+  aspect-ratio: 1;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.world picture,
+.world img,
+.world canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.world picture {
+  mask-image:
+    linear-gradient(to right, transparent, black 14%, black 91%, transparent),
+    linear-gradient(to bottom, transparent, black 6%, black 90%, transparent);
+  mask-composite: intersect;
+}
+.world img {
+  object-fit: contain;
+}
+.world canvas {
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(circle, black 59%, transparent 71%);
+}
+.pattern {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  left: 6%;
+  bottom: 5%;
+  min-height: 44px;
+  font-size: 0.9rem;
+  color: var(--accent);
+  padding: 0 0.85rem;
+  background: #041219ea;
+  border-radius: 22px;
+}
+.pattern:hover {
+  text-decoration: underline;
+}
+.lights {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  font-size: 0.85rem;
+  visibility: hidden;
+  color: var(--muted);
+  gap: 0.5rem;
+}
+.world[data-ready] .lights {
+  visibility: visible;
+}
+.lights button {
+  border-radius: 99px;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  background: #031219ad;
+  border: 1px solid #b2d1dd38;
+}
+.lights button:first-child {
+  padding-inline: 1rem;
+  min-width: 10.5rem;
+}
+.lights button:first-child svg {
+  color: var(--accent);
+}
+.lights button:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.section,
+.playground,
+.about {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(3.2rem, 6vw, 6rem);
+}
+.section:first-child {
+  padding-top: clamp(2.25rem, 3.8vw, 4rem);
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+.heading a,
+.section .action,
+.action {
+  font-size: 1rem;
+  font-weight: 500;
+  min-height: 44px;
+}
+.heading a svg,
+.action,
+.section .action {
+  color: var(--accent);
+}
+.action:hover {
+  text-decoration: underline;
+}
+.projects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2.4vw, 38px);
+}
+.projects article {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 0.9rem;
+}
+.project {
+  display: block;
+}
+.frame {
+  position: relative;
+  aspect-ratio: 1.5;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.frame img {
+  object-fit: contain;
+  transition: scale 0.45s ease-out;
+}
+.project[data-project='presentsphere'] .frame {
+  background: #335652;
+}
+.project[data-project='portal-keeper'] .frame {
+  background: #142421;
+}
+.project[data-project='ascension-roofing'] .frame {
+  background: #141d24;
+}
+.project h3 {
+  font-family: var(--display);
+  font-weight: 460;
+  letter-spacing: -0.02em;
+  font-size: clamp(1.6rem, 2.3vw, 2.25rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.6rem;
+}
+.project h3 svg,
+.experiments svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.projects p,
+.playground p,
+.about p {
+  color: var(--muted);
+  line-height: 1.65;
+  max-width: 52ch;
+  font-size: clamp(1rem, 1.21vw, 1.18rem);
+}
+.playground {
+  display: grid;
+  grid-template-columns: 0.84fr 1.16fr;
+  align-items: center;
+  gap: 9%;
+}
+.playground > div:first-child p,
+.about p {
+  margin-block: 1.5rem 1rem;
+  text-wrap: pretty;
+}
+.experiments a {
+  display: grid;
+  grid-template-columns: 22% minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: center;
+  padding-block: 1.35rem;
+}
+.experiments a + a {
+  border-top: 1px solid var(--line);
+}
+.experiments img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.experiments h3,
+.writing h3 {
+  font-family: var(--display);
+  font-weight: 460;
+  letter-spacing: -0.02em;
+  font-size: clamp(1.4rem, 1.85vw, 1.9rem);
+  line-height: 1.2;
+  margin-bottom: 0.35rem;
+}
+.experiments p {
+  font-size: 1rem;
+}
+.worlds {
+  padding-block: clamp(3.2rem, 6vw, 6rem);
+  border-top: 1px solid var(--line);
+}
+.worldsText {
+  display: flex;
+  align-items: center;
+  gap: 1rem 3rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: clamp(1.8rem, 3vw, 3rem);
+}
+.worldsText p {
+  max-width: 51ch;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.21vw, 1.18rem);
+  text-wrap: pretty;
+}
+.reel {
+  display: grid;
+  grid-template-columns: 0.8fr 1.78fr 1.78fr;
+  gap: 1.25rem;
+}
+.reel a div {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+.reel a:first-child div {
+  aspect-ratio: 0.8;
+}
+.reel img {
+  object-fit: contain;
+  border-radius: 10px;
+}
+.reel h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  margin-top: 0.85rem;
+  letter-spacing: -0.015em;
+}
+.reel h3 svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.reel a:hover h3 {
+  color: var(--accent);
+}
+.writing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+}
+.writing a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 0.83fr 1.17fr;
+  gap: 1.7rem;
+}
+.writing time,
+.studio span {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.writing h3 {
+  margin-top: 0.65rem;
+  font-size: clamp(1.25rem, 1.55vw, 1.6rem);
+}
+.writing img {
+  border-radius: 10px;
+}
+.about {
+  display: grid;
+  grid-template-columns: 15% 1.25fr 1fr;
+  align-items: center;
+  gap: 7%;
+}
+.about > svg {
+  color: var(--accent);
+}
+.studio span svg {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project:hover img {
+    scale: 0.97;
+  }
+  .project h3,
+  .writing h3,
+  .experiments h3,
+  .lights button {
+    transition:
+      color 200ms,
+      border-color 200ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lights button:last-child {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .stage {
+    width: calc(100% - 64px);
+  }
+  .copy {
+    padding-block: 3.25rem;
+  }
+  .links {
+    gap: 1rem;
+  }
+  .links a {
+    font-size: 0.93rem;
+  }
+  .lights {
+    bottom: 0;
+  }
+  .pattern {
+    bottom: 0;
+    left: 0;
+  }
+  .writing {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+  .writing a {
+    grid-template-columns: 32% minmax(0, 1fr);
+  }
+  .playground {
+    gap: 5%;
+  }
+  .experiments a {
+    gap: 1rem;
+  }
+  .about {
+    grid-template-columns: 1.23fr 1fr;
+  }
+  .about > svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .stage {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    padding: 2.6rem 20px 1rem;
+  }
+  .copy {
+    width: 100%;
+    padding: 0;
+  }
+  .copy h1 {
+    font-size: min(17vw, clamp(2.7rem, 13.2vw, 4.6rem));
+  }
+  .copy p {
+    max-width: 42ch;
+    font-size: 1.03rem;
+    margin-block: 1.25rem;
+  }
+  .links a:first-child {
+    padding: 0.85rem 1.08rem;
+    gap: 0.8rem;
+  }
+  .links {
+    gap: 0.45rem 1.4rem;
+  }
+  .world {
+    position: relative;
+    inset: auto;
+    width: min(108%, 490px);
+    margin: 1.2rem auto 2.35rem;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-inline: 0;
+  }
+  .lights {
+    inset: 0 3% auto;
+    align-items: start;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .lights button {
+    pointer-events: auto;
+  }
+  .lights button:first-child {
+    position: absolute;
+    top: calc(100cqi - 1rem);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .lights button:last-child {
+    margin-left: auto;
+  }
+  .pattern {
+    bottom: 12%;
+    left: 5%;
+  }
+  .reel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+    gap: 1rem;
+  }
+  .reel a:first-child {
+    grid-row: span 2;
+    align-self: center;
+  }
+  .reel h3 {
+    font-size: 0.95rem;
+    gap: 0.2rem;
+    margin-top: 0.5rem;
+  }
+  .reel h3 svg {
+    width: 15px;
+  }
+  .projects,
+  .about,
+  .playground {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .projects {
+    gap: 2.5rem;
+  }
+  .projects article {
+    row-gap: 0.5rem;
+  }
+  .project h3 {
+    margin-top: 1.3rem;
+  }
+  .heading h2,
+  .playground h2,
+  .about h2 {
+    font-size: 2.4rem;
+  }
+  .heading a {
+    font-size: 0.92rem;
+  }
+  .experiments a {
+    grid-template-columns: 24% minmax(0, 1fr) auto;
+    gap: 0.85rem;
+  }
+  .experiments p {
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .experiments svg {
+    width: 18px;
+  }
+}
+@media (max-width: 580px) {
+  .writing a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .writing h3 {
+    font-size: 1.45rem;
+  }
+}
+@media (max-width: 355px) {
+  .links a {
+    font-size: 0.847rem;
+  }
+  .links {
+    gap: 0.65rem;
+  }
+  .links a:first-child {
+    padding-inline: 0.8rem;
+  }
+}
+@container (max-width: 27rem) {
+  .pattern {
+    bottom: 14%;
+  }
+  .lights button:first-child {
+    min-width: min(10.5rem, 78cqi);
+  }
+}

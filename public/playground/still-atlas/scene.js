@@ -1,3 +1,5 @@
+import { paintSky, drawOrrery } from './sky.js';
+
 // Project a single, stable set of twelve DOM buttons into both layouts.
 const tau = Math.PI * 2;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
@@ -12,7 +14,8 @@ const angles = Array.from({length:12}, (_, i) => {
 });
 
 export function createScene(stage, tiles, reduced) {
-  const canvas = stage.querySelector('canvas');
+  const canvas = stage.querySelector('#meridians');
+  const sky = stage.querySelector('#starfield');
   const ctx = canvas.getContext('2d');
   const state = {view:'sphere', yaw:-.39, pitch:-.26, zoom:1, panX:0, panY:0, poses:[]};
   let width=0, height=0, base=0, radius=0, size=0, cols=4, pitchX=0, pitchY=0;
@@ -39,6 +42,9 @@ export function createScene(stage, tiles, reduced) {
     pitchX=Math.max(pitchX,(width+44)/(cols-.76));
     pitchY=Math.max(Math.min(pitchX*.71,height*.47),(height+44)/(tiles.length/cols-.795));
     const dpr=Math.min(devicePixelRatio||1,2);
+    if (sky.width!==Math.round(width*dpr) || sky.height!==Math.round(height*dpr)) {
+      paintSky(sky,width,height,dpr);
+    }
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     ctx?.setTransform(dpr,0,0,dpr,0,0);
   }
@@ -76,7 +82,8 @@ export function createScene(stage, tiles, reduced) {
     if(!ctx)return;
     ctx.clearRect(0,0,width,height);
     if(strength<.01)return;
-    ctx.strokeStyle='rgba(180,200,160,'+(.14*strength)+')';
+    drawOrrery(ctx,width,height,radius*state.zoom,state.yaw,state.pitch,strength);
+    ctx.strokeStyle='rgba(255,207,128,'+(.29*strength)+')';
     ctx.lineWidth=.7;
     function line(points){
       ctx.beginPath();

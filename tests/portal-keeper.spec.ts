@@ -136,6 +136,11 @@ test('unavailable WebGL uses a playable diagram; corrupt progress is recoverable
   await page.getByRole('button', { name: 'Turn Pattern lens left', exact: true }).click()
   await page.getByRole('button', { name: 'Enter the portal', exact: true }).click()
   await expect(page.locator('.keeper-garden-diagram')).toBeVisible()
+  await page.locator('.keeper-room-map button').nth(1).click()
+  await expect(page.locator('.keeper-chamber-field')).toBeVisible()
+  await page.locator('.chamber-tap').nth(3).click()
+  await expect(page.locator('.keeper-table-score')).toContainText('Turns 1')
+  await page.locator('.keeper-room-map button').first().click()
   await page.evaluate(
     (key) => localStorage.setItem(key, '{"version":1,"state":{"entered":true}}'),
     saveKey
@@ -143,4 +148,139 @@ test('unavailable WebGL uses a playable diagram; corrupt progress is recoverable
   await page.reload()
   await expect(page.locator('.keeper-state')).toContainText('could not be opened')
   await expect(page.locator('.portal-keeper')).toHaveAttribute('data-phase', 'sleeping')
+})
+
+test('an existing observatory save continues through all five clockwork tables', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const solved = { mirrorA: 6, mirrorB: 6, lensStep: 3, lensPlaced: true, entered: true }
+  await page.addInitScript(
+    ({ key, state }) => {
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify({ version: 1, state }))
+    },
+    { key: saveKey, state: solved }
+  )
+  await page.goto(route)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const dials = page.locator('.chamber-tap')
+  await button('Enter the Glasshouse').click()
+  await expect(button('Enter the portal')).toBeDisabled()
+  await button('Hint').click()
+  await button('More help').click()
+  await button('Show a turn').click()
+  await expect(page.locator('#chamber-hint')).toContainText('Tap mirror D once.')
+  await expect(dials.nth(3)).toBeVisible()
+  await dials.nth(3).press('Enter')
+  await button('Reset').click()
+  await button('Undo').click()
+  await page.reload()
+  await expect(page.locator('.keeper-table-score')).toContainText('Turns 1')
+  const moves = ['ABBCEE', 'CAABDDEFF', 'GFFDECCBBAA', 'GIHHFBCCDDEAA', 'EAABCCDFHHJIIGGKK']
+  for (const [i, sequence] of moves.entries()) {
+    if (i === 3) await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.locator('.chamber-model[data-ready] canvas')).toBeVisible()
+    await expect(button('Enter the portal')).toBeDisabled()
+    for (const id of sequence) {
+      const dial = dials.nth(id.charCodeAt(0) - 65)
+      if (i === 3) await dial.press('Space')
+      else await dial.click()
+    }
+    await expect(page.locator('.keeper-table')).toHaveAttribute('data-phase', 'awake')
+    await button('Enter the portal').click()
+    await expect(page.locator('.keeper-arrival')).toContainText('A perfect route')
+    await expect(page.locator('.chamber-model[data-open="true"] canvas')).toBeVisible()
+    if (i < moves.length - 1) await page.locator('.keeper-arrival button').click()
+  }
+  await expect(page.getByRole('heading', { name: 'Six doors open.' })).toBeVisible()
+  await expect(page.locator('.keeper-room-map [data-complete="true"]')).toHaveCount(6)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Six doors open.' })).toBeVisible()
+  await button('Replay').click()
+  await expect(page.locator('.keeper-table-score')).toContainText('Best 17')
+  await expect(button('Enter the portal')).toBeDisabled()
+  await button('Undo').click()
+  await expect(page.getByRole('heading', { name: 'Six doors open.' })).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 740 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.locator('.keeper-room-map button').first().click()
+  await expect(page.locator('.portal-keeper')).toHaveAttribute('data-phase', 'arrived')
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, saveKey)
+  ).toEqual(solved)
+})
+
+test('view changes preserve the dial state, undo history, hints and room preference', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(route)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const map = page.locator('.keeper-room-map button')
+  await map.nth(1).click()
+  const d = page.locator('.chamber-tap').nth(3)
+  await button('Hint').click()
+  await expect(d).toBeVisible()
+  await d.press('Space')
+  await expect(d).toHaveAccessibleName('Turn mirror D, rising diagonal.')
+  await button('Flat view').click()
+  await expect(page.locator('.keeper-chamber-field')).toBeVisible()
+  await expect(d).toHaveAccessibleName('Turn mirror D, rising diagonal.')
+  await expect(page.locator('#chamber-hint')).toBeVisible()
+  await d.click()
+  await button('3D room').click()
+  await expect(page.locator('.chamber-model[data-ready]')).toBeVisible()
+  await expect(d).toHaveAccessibleName('Turn mirror D, falling diagonal.')
+  await button('Undo').click()
+  await expect(d).toHaveAccessibleName('Turn mirror D, rising diagonal.')
+  await button('Flat view').click()
+  await map.nth(2).click()
+  await expect(page.locator('.keeper-chamber-field')).toBeVisible()
+  await map.first().click()
+  await expect(page.locator('.keeper-diagram')).toBeVisible()
+  await button('3D room').click()
+  await map.nth(1).click()
+  await expect(page.locator('.chamber-model[data-ready]')).toBeVisible()
+  await expect(d).toHaveAccessibleName('Turn mirror D, rising diagonal.')
+})
+
+test('touch controls follow the camera and a lost context preserves play', async ({
+  browser,
+  baseURL,
+}) => {
+  const phone = await browser.newPage({
+    baseURL,
+    hasTouch: true,
+    viewport: { width: 360, height: 800 },
+    reducedMotion: 'reduce',
+  })
+  try {
+    await phone.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+    await phone.goto(route)
+    await phone.locator('.keeper-room-map button').last().tap()
+    const model = phone.locator('.chamber-model[data-ready]')
+    const a = model.locator('.chamber-tap').first()
+    await expect(a).toBeVisible()
+    const initial = await a.evaluate((node) => node.getBoundingClientRect().x)
+    await phone.getByRole('button', { name: 'Turn view', exact: true }).tap()
+    await expect
+      .poll(() => a.evaluate((node) => node.getBoundingClientRect().x))
+      .toBeLessThan(initial - 4)
+    for (const dial of await model.locator('.chamber-tap').all()) {
+      await dial.tap()
+    }
+    const score = phone.locator('.keeper-table-score')
+    await expect(score).toContainText('Turns 11')
+    await model.locator('canvas').evaluate((node) => {
+      const gl = (node as HTMLCanvasElement).getContext('webgl2')!
+      gl.getExtension('WEBGL_lose_context')!.loseContext()
+    })
+    await expect(phone.locator('.keeper-chamber-field')).toBeVisible()
+    await expect(score).toContainText('Turns 11')
+    await phone.locator('.chamber-tap').first().tap()
+    await expect(score).toContainText('Turns 12')
+  } finally {
+    await phone.close()
+  }
 })

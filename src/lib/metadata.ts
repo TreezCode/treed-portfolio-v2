@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const SITE_URL = 'https://buildwithtreez.com'
-export const SITE_NAME = 'Joey Kubalak Portfolio'
+export const SITE_NAME = 'Build With Treez'
 
 type PageMetadata = {
   title: string
@@ -16,12 +16,18 @@ export function createPageMetadata({
   title,
   description,
   path,
-  image = { url: '/opengraph-image', alt: 'Joey Kubalak, software engineer and creative maker' },
+  image = {
+    url: '/opengraph-image',
+    alt: 'A glowing treehouse floats beside the name Joey Kubalak, software engineer and creative maker.',
+  },
   noIndex = false,
 }: PageMetadata): Metadata {
   const socialTitle = title.includes('Joey Kubalak') ? title : `${title} | Joey Kubalak`
   const socialImage = {
-    url: image.url,
+    url:
+      image.url.startsWith('/share/') || image.url === '/opengraph-image'
+        ? `${image.url}?v=treehouse-20261211`
+        : image.url,
     width: 1200,
     height: 630,
     type: 'image/png',

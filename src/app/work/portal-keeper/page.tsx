@@ -9,7 +9,7 @@ import '@/components/portal-keeper/keeper-case-study.css'
 export const metadata = createPageMetadata({
   title: 'The Portal Keeper | Building a playable world',
   description:
-    'Inside an original Three.js puzzle by Joey Kubalak: calculated light reflections, procedural worldbuilding and one puzzle model shared by 3D and flat views.',
+    'Inside Joey Kubalak’s six-room light puzzle. Trace reflections in a Three.js observatory, then see how linked mirrors and split beams turn one path into four.',
   path: '/work/portal-keeper',
   image: {
     url: '/share/portal-keeper-story',
@@ -31,8 +31,8 @@ export default function PortalKeeperCaseStudyPage() {
                 The Portal <span>Keeper.</span>
               </h1>
               <p className="keeper-case-summary">
-                A little world with a reason to explore it. Turn two mirrors, follow the light and
-                wake a sleeping observatory.
+                Turn two mirrors and wake a sleeping observatory. Five more puzzles lead from its
+                doorway to a garden in the sky.
               </p>
             </div>
             <dl className="keeper-case-facts">
@@ -66,7 +66,7 @@ export default function PortalKeeperCaseStudyPage() {
 
         <figure className="keeper-case-figure keeper-case-opening-figure folio-container">
           <Image
-            src="/portfolio/portal-keeper/observatory.png"
+            src="/portfolio/portal-keeper/observatory-starlight.webp"
             alt="The Sleeping Observatory, an original green and brass miniature with two mirror instruments, a patterned lens and a dark portal"
             width={960}
             height={641}
@@ -91,9 +91,8 @@ export default function PortalKeeperCaseStudyPage() {
               discover through your own actions.
             </p>
             <p>
-              The room begins with an obvious relationship: a light source and a sleeping doorway.
-              Brass instruments invite you to turn them. Every move changes a visible beam, so the
-              scene itself helps explain the puzzle.
+              The first room begins with a light source and a sleeping doorway. Brass instruments
+              invite you to turn them. The beam shows you exactly where your last reflection went.
             </p>
             <p>
               I kept the first world small enough to finish. One room, two mirrors and a patterned
@@ -127,9 +126,9 @@ export default function PortalKeeperCaseStudyPage() {
               back toward another mirror.
             </p>
             <p>
-              The lens adds a second, visible rule: its asymmetric notch must match the receiver.
-              Progress comes from understanding the objects, with graduated hints available when a
-              player wants a nudge.
+              The lens adds a second rule. Its asymmetric notch must match the receiver. Progress
+              comes from understanding the objects, with graduated hints available when a player
+              wants a nudge.
             </p>
           </div>
         </section>
@@ -151,7 +150,7 @@ export default function PortalKeeperCaseStudyPage() {
           </div>
           <figure className="keeper-case-figure">
             <Image
-              src="/portfolio/portal-keeper/garden.png"
+              src="/portfolio/portal-keeper/garden-starlight.webp"
               alt="The garden beyond the portal: geometric flowers growing on small floating islands beneath a quiet sky"
               width={960}
               height={641}
@@ -185,11 +184,24 @@ export default function PortalKeeperCaseStudyPage() {
               <p>
                 Mirror angles, lens placement and orientation describe the puzzle. Both the 3D room
                 and the playable flat diagram use that state and the same ray calculation. Undo
-                restores earlier snapshots; a reset is reversible too.
+                restores earlier snapshots. A reset is reversible too.
               </p>
               <p>
                 Versioned browser saves are validated before restoration. Progress returns without
                 an account, and an invalid save opens a fresh room.
+              </p>
+            </section>
+            <section aria-labelledby="keeper-case-clockwork">
+              <h3 id="keeper-case-clockwork">From a single reflection to 52,488 settings</h3>
+              <p>
+                The five later tables use a grid. A splitter sends two rays on their way. A linked
+                gear turns a second mirror with it. By the garden, the player has eight mirrors,
+                three splitters and four sockets to light together.
+              </p>
+              <p>
+                I checked every combination for each table. Each has one winning arrangement and
+                many ways to reach it. For the last hint, a search works backward from that
+                arrangement to find a shortest route from the player’s current position.
               </p>
             </section>
             <section aria-labelledby="keeper-case-rendering">
@@ -207,9 +219,9 @@ export default function PortalKeeperCaseStudyPage() {
             <section aria-labelledby="keeper-case-controls">
               <h3 id="keeper-case-controls">Keep the player in control</h3>
               <p>
-                Named HTML buttons provide a complete path through the puzzle. On phones, the
-                controls sit beneath the artwork and focus scrolling accounts for the sticky scene.
-                Text and shape carry clues alongside light and sound.
+                Each brass dial has an HTML button. As the player turns a table, I project each
+                dial’s position through the same camera that draws the room. Its button follows it
+                across the screen, and the tab order stays alphabetical.
               </p>
               <p>
                 Reduced motion preserves the puzzle. If WebGL is unavailable or its context is lost,
@@ -230,7 +242,7 @@ export default function PortalKeeperCaseStudyPage() {
           </div>
           <div className="keeper-case-close-actions">
             <Link className="folio-button" href="/play/portal-keeper" prefetch={false}>
-              Enter the observatory <ArrowUpRight size={18} />
+              Play the six rooms <ArrowUpRight size={18} />
             </Link>
             <Link className="folio-text-link" href="/playground" prefetch={false}>
               More from the Playground <ArrowUpRight size={17} />

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  chambers,
+  chamberHint,
+  newJourney,
+  nextInstrument,
+  parseJourney,
+  serializeJourney,
+  traceChamber,
+  turnInstrument,
+} from '../src/components/portal-keeper/chambers.ts'
+import {
   INITIAL_STATE,
   POSITIONS,
   WORLD_BOUNDS,
@@ -92,7 +102,8 @@ test('versioned progress preserves valid states and rejects corrupt or contradic
     JSON.stringify({ version: 1, state: { ...INITIAL_STATE, lensStep: 4 } }),
     JSON.stringify({ version: 1, state: { ...INITIAL_STATE, entered: true } }),
     JSON.stringify({ version: 1, state: { ...INITIAL_STATE, lensPlaced: 'true' } }),
-  ]) assert.equal(parseSavedState(invalid), null)
+  ])
+    assert.equal(parseSavedState(invalid), null)
   assert.equal(isValidState({ ...solved, mirrorA: NaN }), false)
   assert.throws(() => serializeState({ ...INITIAL_STATE, entered: true }))
 })
@@ -107,4 +118,102 @@ test('feedback follows the current light and hints provide a correct next move',
   assert.match(getHint(firstAligned, 3), /second mirror left 2 stops/)
   assert.match(getHint({ ...solved, lensStep: 0 }, 3), /lens left 1 stop/)
   assert.match(getHint(solved, 3), /Enter the portal/)
+})
+
+// Enumerate every dial configuration independently of the packed hint table.
+for (const room of chambers) {
+  test(
+    room.name + ' has one winning arrangement and a shortest hint path from every position',
+    () => {
+      const configurations = room.instruments.reduce(
+        (sets, piece) =>
+          sets.flatMap((prefix) =>
+            (piece.kind === 'mirror' ? [0, 1, 2] : [0, 1]).map((value) => [...prefix, value])
+          ),
+        [[]]
+      )
+      const winners = []
+      const depth = new Map([[room.solution.join(''), 0]])
+      function distance(turns) {
+        const key = turns.join('')
+        if (depth.has(key)) {
+          assert.notEqual(depth.get(key), -1, 'Hint loop at ' + key)
+          return depth.get(key)
+        }
+        depth.set(key, -1)
+        const index = nextInstrument(room, turns)
+        assert.ok(index >= 0 && index < turns.length, 'No next turn at ' + key)
+        const steps = 1 + distance(turnInstrument(room, turns, index))
+        depth.set(key, steps)
+        return steps
+      }
+
+      for (const turns of configurations) {
+        const { segments, lit, solved } = traceChamber(room, turns)
+        assert.ok(segments.length <= 1 + room.instruments.length * 4)
+        assert.equal(new Set(lit).size, lit.length)
+        assert.equal(solved, lit.length === room.targets.length)
+        if (solved) winners.push(turns)
+        const steps = distance(turns)
+        // No alternative move can deliver a shorter path.
+        for (let i = 0; i < turns.length; i++) {
+          const neighbor = turnInstrument(room, turns, i)
+          assert.ok(steps <= 1 + distance(neighbor))
+        }
+      }
+      assert.deepEqual(winners, [room.solution])
+      assert.equal(distance(room.start), room.par)
+      assert.equal(depth.size, configurations.length)
+      assert.equal(chamberHint(room, room.start, 1), room.nudge)
+      assert.equal(chamberHint(room, room.start, 2), room.clue)
+      assert.match(chamberHint(room, room.start, 3), /^Tap (mirror|splitter) [A-Z] once/)
+    }
+  )
+}
+
+test('a linked tap changes only the dial and its immediate neighbors', () => {
+  const room = chambers.find((entry) => entry.id === 'orrery')
+  const turns = [...room.start]
+  const result = turnInstrument(room, turns, 0)
+  assert.deepEqual(turns, room.start)
+  assert.deepEqual(
+    result.flatMap((value, i) => (value === turns[i] ? [] : [i])),
+    [0, 7]
+  )
+})
+
+test('room map restores a completed journey and rejects broken or forged progress', () => {
+  const journey = newJourney()
+  const room = chambers.at(-1)
+  journey.active = room.id
+  journey.observatoryComplete = true
+  journey.rooms[room.id] = {
+    state: { turns: room.solution, entered: true, moves: room.par + 1 },
+    best: room.par,
+  }
+  assert.deepEqual(parseJourney(serializeJourney(journey)), journey)
+  for (const invalid of [
+    null,
+    '{',
+    '[]',
+    'x'.repeat(8200),
+    serializeJourney({ ...journey, active: 'unknown' }),
+    serializeJourney({ ...journey, rooms: {} }),
+    serializeJourney({ ...journey, version: 2 }),
+  ])
+    assert.equal(parseJourney(invalid), null)
+  for (const corrupted of [
+    { best: -1 },
+    { best: room.par - 1 },
+    { best: null },
+    { best: room.par + 2 },
+    { state: { turns: [], moves: 0, entered: false } },
+    { state: { turns: room.start, moves: room.par, entered: true } },
+    { state: { turns: room.start, moves: -1, entered: false } },
+    { state: { turns: room.start.map(() => 2), moves: 10, entered: false } },
+  ]) {
+    const changed = structuredClone(journey)
+    Object.assign(changed.rooms[room.id], corrupted)
+    assert.equal(parseJourney(serializeJourney(changed)), null)
+  }
 })

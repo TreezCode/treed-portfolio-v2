@@ -27,13 +27,13 @@ function clearAnalyticsCookies() {
   }
 }
 
-export function initializeAnalytics(projectIds: string[]) {
+export function initializeAnalytics(projectIds: string[], articlePaths: string[]) {
   if (session) return session
   const id = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ''
   const enabled = canCollectAnalytics(id, process.env.NEXT_PUBLIC_ANALYTICS_CONTEXT ?? '', location.hostname)
   const browser = window as unknown as AnalyticsWindow
   session = createAnalyticsSession({
-    id, enabled, projectIds,
+    id, enabled, projectIds, articlePaths,
     campaign: campaignParameters(location.search),
     referrer: document.referrer,
     start(configuration) {

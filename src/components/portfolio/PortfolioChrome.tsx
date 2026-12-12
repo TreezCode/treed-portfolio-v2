@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight } from 'lucide-react'
 import { AnalyticsPreferencesButton } from '@/components/analytics/PortfolioAnalytics'
 import { TieredHeader } from './TieredHeader'
 
@@ -49,17 +49,15 @@ export function PortfolioHeader({
             buildwithtreez<span className="folio-brand-dot">.</span>
           </span>
         </Link>
-        <nav aria-label="About and resume">
-          <Link href="/about" aria-current={active === 'about' ? 'page' : undefined}>
-            About
-          </Link>
-          <a className="folio-resume" href="/joey-kubalak-resume.pdf" download>
-            Resume <ArrowDown size={14} aria-hidden="true" />
-          </a>
-        </nav>
+        <a className="folio-resume" href="/joey-kubalak-resume.pdf" download>
+          Resume <ArrowDownToLine size={15} aria-hidden="true" />
+        </a>
       </div>
       <nav className="folio-header__primary" aria-label="Main navigation">
-        <Link href="/work" aria-current={active === 'work' && !detail ? 'page' : undefined}>
+        <Link
+          href="/work"
+          aria-current={active === 'work' ? (detail ? 'location' : 'page') : undefined}
+        >
           Work
         </Link>
         <Link
@@ -75,12 +73,16 @@ export function PortfolioHeader({
         >
           Articles
         </Link>
+        <Link href="/about" aria-current={active === 'about' ? 'page' : undefined}>
+          About
+        </Link>
         <Link
           className="folio-header__contact"
           href="/contact"
+          prefetch={false}
           aria-current={active === 'contact' ? 'page' : undefined}
         >
-          Contact <ArrowRight size={16} aria-hidden="true" />
+          Contact <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       </nav>
     </TieredHeader>
@@ -92,7 +94,7 @@ export function DirectionSwitch({ direction }: { direction: 'archive' | 'fieldno
     <nav className="direction-switch" aria-label="Portfolio directions">
       <span>Two ways to explore</span>
       <Link href="/" aria-current={direction === 'archive' ? 'page' : undefined}>
-        Living Archive
+        Treehouse
       </Link>
       <Link
         href="/directions/fieldnotes"
@@ -118,7 +120,9 @@ export function PortfolioFooter() {
         </Link>
         <Link href="/articles">Articles</Link>
         <Link href="/about">About</Link>
-        <Link href="/contact">Contact</Link>
+        <Link href="/contact" prefetch={false}>
+          Contact
+        </Link>
         <Link href="/privacy">Privacy</Link>
         <AnalyticsPreferencesButton />
         <a href="https://github.com/TreezCode" target="_blank" rel="noreferrer">

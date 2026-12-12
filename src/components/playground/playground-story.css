@@ -8,7 +8,7 @@
 }
 .playground-story-image {
   display: block;
-  background: #14241e;
+  background: var(--surface);
 }
 .playground-story-image img {
   display: block;

@@ -1,5 +1,44 @@
 # Build With Treez: portfolio direction contract
 
+## December 11, 2026 | The treehouse
+
+Joey delegated this redesign and chose silence. The following direction replaces the projected wall for the main portfolio. The older study and notes below retain their historical scope.
+
+The hiring question is whether Joey can make a useful thing and give it a life of its own. Two ways to open the archive were considered.
+
+- **The treehouse**, selected under delegation. A lit workshop floats inside one enormous tree. A reader can gather its lights into the sixfold flower from the site mark. Desktop pairs large, left-aligned type and a full tree. Mobile brings the illustration close to the introduction and gives the work its own full-width frames. The risk is letting fantasy obscure the engineer, so name, role and project navigation stay in plain sight.
+- **The projection booth.** Keep the existing dark wall, put one product in focus beside compact Archivo type, and shuttle between full project frames by hand. A horizontal strip becomes a single stacked print above a product decision on phones. Less new art, more gallery state. This puts the burden of discovering Joey's personality on the visitor and repeats Still Atlas.
+
+Use midnight #041219, ivory #faf4e5, honey #ffcf80, mist #b5c6c9, and deep water #0d222b. Fraunces gives the opening and chapter titles a bookish voice. Archivo carries names, controls and explanations. Keep the sixfold identity, native scrolling and complete project image edges. Give work the next screen without an interstitial manifesto.
+
+| View | Desktop / phone | Behavior and equivalent |
+| --- | --- | --- |
+| Home | [identity and action] [lit tree] / [copy, tree] | Static art first. Fireflies trace a bloom on request and disperse on reversal. Pause, hide or leave to suspend. Reduced motion shows the chosen pose immediately. Links survive missing scripts or art. |
+| Selected work | [three real projects] / [image, decision, action] | Ordinary links to project stories, with shortcuts into working examples. No scroll capture or hover cropping. |
+| Playground and articles | [three experiments] [writing] / stacked choices | Try an instrument, read its geometry or play the game. Preserve the standalone gallery navigation. |
+| Contact | [Joey] [resume and contact] / stacked | Hiring and collaboration stay distinct from studio services. |
+
+Reference decisions from the local motion library, used for composition only. [openai-cyber-atmospheric-particle-hero](https://openai.com/index/introducing-gpt-6-cyber/) suggested a quiet readable plane against a reactive field. [codorus-fieldpost-book-reader-golden](https://cd13f8a7.fieldpost-press.pages.dev/) suggested keeping each item recognizable between index and story. Catalog notes only. No footage, source graphics or timing taken from either. The earlier Atrium wall informed the alternate.
+
+The [illustration record](content/treehouse-2026-12-11/ARTWORK.md) includes the original generation prompt and delivery formats. The live layer moves 384 points between a loose swarm and six circles with an outer orbit. Gathering takes 1.35 seconds. Visitors can reverse it at any time. The resulting link opens a tutorial with a printable example that can travel directly into Geometry Bench.
+
+Review changes included keeping visible space between type and leaves, matching the weight of the two Fraunces styles across browsers, making the illustration legible with motion disabled and keeping the full project artwork in frame. A compact list view gives visitors a faster way to compare roles.
+
+### The Playground at night
+
+Joey approved extending the treehouse art direction to the three Playground experiences and their previews on December 11. Keep the gallery's wide, independent layout and its twelve photographs and illustrations. Give all three experiences the same gold sixfold mark, midnight paper, ivory text, Fraunces headings and Archivo controls. Keep green where it belongs to an artwork. Preserve old recipes, original Lichen article and selectable, visitor-initiated game audio. The new interaction design is silent.
+
+| Scene | Motion and intent | Equivalent |
+| --- | --- | --- |
+| Playground | The compass changes with the card. The Bench layers unwind, the miniature lights up and the Atlas tiles find their grid. Keyboard focus and hover show the transition. On touch, each preview plays once when it comes into view. | All three previews are native links. No running WebGL scene on the index. With reduced motion, each composition stays in its resting pose. |
+| Geometry Bench | Starlight draws a brass dial behind a sculpture with luminous filaments. Flat print gives a direct view of the export. | Controls, shared recipes, legacy palette choices and SVG printing stay available with a static renderer. |
+| The Portal Keeper | An enamel-green miniature, with real reflections in the puzzle, brass edges and gold flowers. A small moth visits the night garden. | The 2D diagram uses the same underlying puzzle state. Players can pause motion. |
+| Still Atlas | A fixed band of stardust sits behind a moving constellation. The photographs and orbit lines follow the same projection, drift and pause controls. | Grid, direct project links, keyboard return, reduced motion and an HTML fallback retain access to every still. |
+
+**Reproducing the artwork.** With the local development server on port 3113, run `node scripts/prepare-playground-art.mjs` first. The script captures the game and Bench, refreshes the two corresponding gallery images and renders the small Playground previews from the live components. Then run `node experiences/still-atlas/prepare-assets.mjs` for the opening sheet and the social card. Both scripts use local Chrome. Inspect the game door, initial print and gallery frames before accepting another set. The updated game assets and the previous captures are documented in [capture notes](public/portfolio/portal-keeper/provenance.md). The original gallery files remain in the parent commit. Font licenses accompany the files.
+
+## Earlier direction and approvals
+
 Date: November 3, 2026. Surface mode: Experience.
 
 Joey Kubalak, owner and creative approver, selected Living Archive on November 3 after reviewing both built directions. Required corrections: curate the strongest projects, consolidate Little Portal Studio under its logo, balance the hero across professional and creative work, and use Codorus Web's actual hero. This supersedes the initial exhaustive 40-entry presentation. PRODUCT.md preserves the employer-first audience and separate Codorus Web services journey.

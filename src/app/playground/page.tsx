@@ -1,6 +1,12 @@
 import { createPageMetadata } from '@/lib/metadata'
-import Image from 'next/image'
+import {
+  AtlasPreview,
+  BenchPreview,
+  KeeperPreview,
+} from '@/components/playground/PlaygroundPreviews'
+import PreviewStrip from '@/components/playground/PreviewStrip'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowUpRight } from 'lucide-react'
 import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
 import LegacyBenchRecipe from '@/components/playground/LegacyBenchRecipe'
@@ -8,13 +14,11 @@ import KeeperStoryPreview from '@/components/playground/KeeperStoryPreview'
 import '@/components/playground/playground-hub.css'
 
 const stillAtlasUrl = '/playground/still-atlas'
-const previewSizes =
-  '(max-width: 760px) calc(100vw - 40px), (max-width: 1000px) 46vw, (max-width: 1552px) 30vw, 454px'
 
 export const metadata = createPageMetadata({
   title: 'Playground | Geometry, games and curious worlds',
   description:
-    'Make a print in Geometry Bench, wake a sleeping world in The Portal Keeper, or turn a sphere of twelve projects in Still Atlas. Explore Joey Kubalak’s Playground.',
+    'Fly a moth in Wickwing, solve six rooms in The Portal Keeper, make a geometric print or spin a gallery of artwork. Play in your browser on Build With Treez.',
   path: '/playground',
   image: { url: '/share/playground', alt: 'The Playground, with the Portal Keeper observatory' },
 })
@@ -29,12 +33,73 @@ export default function PlaygroundPage() {
           <br />
           <span>curiosity.</span>
         </h1>
+        <svg className="playground-chart" viewBox="0 0 320 150" fill="none" aria-hidden="true">
+          <path d="M1 134Q150 -14 319 46M2 91Q134 161 313 5" stroke="currentColor" opacity=".48" />
+          <g stroke="currentColor" opacity=".62">
+            <circle cx="157" cy="66" r="40" strokeDasharray="2 5" />
+            <circle cx="157" cy="66" r="32" />
+            <path d="M157 9v114m-55 -57h110" />
+          </g>
+          <g fill="currentColor">
+            <path
+              className="chart-star"
+              d="M157 42Q159 64 174 66Q159 68 157 90Q155 68 140 66Q155 64 157 42Z"
+            />
+            <circle cx="51" cy="91" r="3" />
+            <circle cx="237" cy="59" r="2.8" />
+            <circle cx="276" cy="36" r="2" />
+          </g>
+          <g stroke="currentColor" strokeWidth="1.25" transform="translate(157 66)">
+            <g className="chart-bloom">
+              {[0, 60, 120, 180, 240, 300].map((angle) => (
+                <circle key={angle} r="10" cy="-10" transform={`rotate(${angle})`} />
+              ))}
+            </g>
+            <g className="chart-door">
+              <path d="M-16 17H16M-13 17V-5a13 13 0 0126 0V17M-9 17V-5a9 9 0 0118 0V17" />
+              <path d="M0 -9Q1 -1 6 0Q1 1 0 9Q-1 1 -6 0Q-1 -1 0 -9Z" fill="currentColor" />
+            </g>
+            <g className="chart-world">
+              <circle r="15" />
+              <ellipse rx="7" ry="15" transform="rotate(14)" />
+              <ellipse rx="24" ry="6" transform="rotate(-23)" />
+            </g>
+          </g>
+        </svg>
         <p>
-          A shape to make your own. A small world to wake up. Twelve projects to spin through. This
-          is where I turn interesting ideas into things you can play with.
+          I wondered what would happen if I gave a photo gallery gravity. Then I gave the fireflies
+          from my homepage a game of their own.
         </p>
       </header>
-      <section className="playground-experiences folio-container" aria-label="Choose an experience">
+      <PreviewStrip>
+        <article className="playground-experience">
+          <Link
+            className="playground-preview playground-preview-flight"
+            href="/play/wickwing"
+            prefetch={false}
+            aria-label="Play Wickwing"
+          >
+            <Image
+              src="/portfolio/wickwing/flight.webp"
+              alt="A golden moth flying above a moonlit forest village"
+              fill
+              sizes="(max-width: 760px) 100vw, (max-width: 1210px) 50vw, 25vw"
+            />
+          </Link>
+          <h2>Wickwing.</h2>
+          <p>
+            Lead a trail of fireflies home. Dodge the shadows, light the lanterns and try to survive
+            Endless Night.
+          </p>
+          <div className="playground-experience-actions">
+            <Link className="folio-button" href="/play/wickwing" prefetch={false}>
+              Take flight <ArrowUpRight size={18} />
+            </Link>
+            <Link className="folio-text-link" href="/play/wickwing#how-to-play" prefetch={false}>
+              How to play <ArrowUpRight size={16} />
+            </Link>
+          </div>
+        </article>
         <article className="playground-experience">
           <Link
             className="playground-preview playground-preview-bench"
@@ -42,19 +107,10 @@ export default function PlaygroundPage() {
             prefetch={false}
             aria-label="Open the Geometry Bench"
           >
-            <Image
-              src="/portfolio/geometry-bench-poster.svg"
-              alt="A layered geometric bloom in chartreuse and soft teal"
-              width={1200}
-              height={1200}
-              loading="eager"
-            />
+            <BenchPreview />
           </Link>
           <h2>The Geometry Bench.</h2>
-          <p>
-            Start with a simple shape. Change its symmetry, twist it into something unexpected, then
-            keep a print or share your recipe.
-          </p>
+          <p>Turn a circle into a flower. Twist its petals, spin it in 3D and take home a print.</p>
           <div className="playground-experience-actions">
             <Link className="folio-button" href="/playground/geometry-bench" prefetch={false}>
               Make something <ArrowUpRight size={18} />
@@ -75,19 +131,12 @@ export default function PlaygroundPage() {
             prefetch={false}
             aria-label="Play The Portal Keeper"
           >
-            <Image
-              src="/portfolio/portal-keeper/observatory.png"
-              alt="The Portal Keeper's brass mirrors and sleeping doorway on a green miniature observatory"
-              width={960}
-              height={641}
-              sizes={previewSizes}
-              loading="eager"
-            />
+            <KeeperPreview />
           </Link>
           <h2>The Portal Keeper.</h2>
           <p>
-            A lantern, two mirrors and a curious lens. Follow the light through a sleeping
-            observatory and find out what waits on the other side.
+            Six rooms, one beam of light. Turn mirrors, split the beam and untangle a garden of
+            linked gears.
           </p>
           <div className="playground-experience-actions">
             <Link className="folio-button" href="/play/portal-keeper" prefetch={false}>
@@ -100,18 +149,12 @@ export default function PlaygroundPage() {
         </article>
         <article className="playground-experience playground-experience-atlas">
           <a className="playground-preview" href={stillAtlasUrl} aria-label="Open Still Atlas">
-            <Image
-              src="/portfolio/still-atlas.webp"
-              alt="Project photographs and illustrations arranged in a sphere"
-              width={1200}
-              height={800}
-              sizes={previewSizes}
-            />
+            <AtlasPreview />
           </a>
           <h2>Still Atlas.</h2>
           <p>
-            Turn a sphere of twelve project stills, or spread them into a grid. Open one for a
-            closer look, then pick up where you left off.
+            Spin twelve project stills around a globe. Pull one closer or lay them all out in a
+            grid.
           </p>
           <div className="playground-experience-actions">
             <a className="folio-button" href={stillAtlasUrl}>
@@ -119,7 +162,7 @@ export default function PlaygroundPage() {
             </a>
           </div>
         </article>
-      </section>
+      </PreviewStrip>
       <KeeperStoryPreview />
       <section
         className="playground-outro folio-container"

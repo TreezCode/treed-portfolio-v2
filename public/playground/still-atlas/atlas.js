@@ -56,14 +56,29 @@ function mountGallery(showProject) {
   }
   function detailData(i){
     showProject(tiles[i],total);
+    $('.detail-copy').scrollTop=0;
     thumbs.forEach((el,j)=>el.setAttribute('aria-current',String(j===i)));
     const strip=$('#thumbs'), thumb=thumbs[i];
     strip.scrollLeft+=rect(thumb).left+rect(thumb).width/2-(rect(strip).left+strip.clientWidth/2);
   }
-  function syncHash(push){
+  // Holding an arrow key can trip WebKit's history write limit. Keep the
+  // artwork responsive, but coalesce rapid changes to the same history entry.
+  let hashTimer=0,lastHashChange=-Infinity;
+  function cancelHash(){
+    clearTimeout(hashTimer);hashTimer=0;
+  }
+  function syncHash(push,immediate=false){
+    cancelHash();
     const route='#project/'+records[active].slug;
+    if(location.hash===route)return;
+    const remaining=160-(performance.now()-lastHashChange);
+    if(!push&&!immediate&&remaining>0){
+      hashTimer=setTimeout(()=>syncHash(false),remaining);
+      return;
+    }
     if(push) history.pushState({atlasDetail:true},'',route);
     else history.replaceState({atlasDetail:!!history.state?.atlasDetail},'',route);
+    lastHashChange=push ? -Infinity : performance.now();
   }
   function resetFlights(){
     cancelAnimationFrame(transitFrame);settleFlight=null;flight.hidden=true;
@@ -162,6 +177,8 @@ function mountGallery(showProject) {
   }
   function close(updateHistory=true){
     if(phase()!=='detail'&&phase()!=='opening')return;
+    if(hashTimer&&updateHistory&&history.state?.atlasDetail)syncHash(false,true);
+    cancelHash();
     const override=phase()==='opening'&&!flight.hidden?rect(flight):undefined;
     scene.prepareReturn(active,active!==opened);
     body.dataset.state='closing';
@@ -172,6 +189,7 @@ function mountGallery(showProject) {
     fly('out',null,override);
   }
   function readURL(atStartup=false){
+    cancelHash();
     const index=records.findIndex(r=>location.hash==='#project/'+r.slug);
     if(index<0){if(awaitingBack){awaitingBack=false;return;}close(false);return;}
     awaitingBack=false;

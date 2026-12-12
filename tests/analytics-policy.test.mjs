@@ -7,7 +7,7 @@ function fixture(overrides = {}) {
   const starts = []
   let stops = 0
   const session = createAnalyticsSession({
-    enabled: true, id: 'G-TEST123', projectIds: ['presentsphere'],
+    enabled: true, id: 'G-TEST123', projectIds: ['presentsphere'], articlePaths: [],
     referrer: 'https://example.org/private/message?email=person@example.org',
     send: command => commands.push(command), start: configuration => starts.push(configuration), stop: () => { stops += 1 }, ...overrides,
   })
@@ -52,6 +52,34 @@ test('one pageview per route change, including real back navigation', () => {
   assert.equal(views.length, 3)
   assert.equal(views[1][2].page_referrer, 'https://buildwithtreez.com/work')
   assert.equal(views[2][2].page_referrer, 'https://buildwithtreez.com/work/presentsphere')
+})
+
+test('only published article paths extend the consented session', () => {
+  const article = '/articles/published-story'
+  const f = fixture({ articlePaths: [article] })
+  f.session.visit('/articles', 'Articles')
+  assert.equal(f.starts.length, 0)
+  f.session.consent('accepted')
+  f.session.visit(article, 'Story')
+  f.session.visit(article, 'Story')
+  f.session.visit('/work', 'Work')
+  const views = f.commands.filter(c => c[1] === 'page_view')
+  assert.deepEqual(views.map(c => c[2].page_location), [
+    'https://buildwithtreez.com/articles',
+    `https://buildwithtreez.com${article}`,
+    'https://buildwithtreez.com/work',
+  ])
+  assert.equal(views[2][2].page_referrer, `https://buildwithtreez.com${article}`)
+  assert.equal(f.starts.length, 1)
+  assert.equal(f.stops, 0)
+
+  const count = f.commands.length
+  for (const path of ['/articles/private', `${article}/draft`, `${article}?private`, `${article}#private`]) {
+    f.session.visit(path, 'Unapproved')
+    assert.equal(f.session.event('resume_click'), false)
+  }
+  assert.equal(f.stops, 1)
+  assert.equal(f.commands.length, count)
 })
 
 test('revocation stops collection, excluded pages stop automatic collection too', () => {

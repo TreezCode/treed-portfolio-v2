@@ -13,12 +13,13 @@ const pages: Record<string, SocialCard> = {
     title: 'Joey Kubalak',
     subtitle: 'Useful things. Unexpected worlds.',
     label: 'Software engineer & creative maker',
+    image: '/portfolio/treehouse.webp',
     path: 'buildwithtreez.com',
   },
   work: {
-    title: 'The work, up close.',
+    title: 'Selected work',
     subtitle: 'Useful software, thoughtful websites and imagined worlds.',
-    label: 'Selected work',
+    label: 'Engineering and design',
     image: '/portfolio/2026/presentsphere.webp',
     path: 'buildwithtreez.com/work',
   },
@@ -44,7 +45,7 @@ const pages: Record<string, SocialCard> = {
     title: 'Follow your curiosity.',
     subtitle: 'Make a print. Wake a world. Spin a gallery.',
     label: 'The Playground',
-    image: '/portfolio/portal-keeper/observatory.png',
+    image: '/portfolio/portal-keeper/observatory-starlight.webp',
     path: 'buildwithtreez.com/playground',
   },
   'geometry-bench': {
@@ -56,16 +57,16 @@ const pages: Record<string, SocialCard> = {
   },
   'portal-keeper': {
     title: 'The Portal Keeper.',
-    subtitle: 'Turn mirrors. Follow the light. Wake a sleeping observatory.',
+    subtitle: 'One beam of light. Six rooms to wake.',
     label: 'A little puzzle adventure',
-    image: '/portfolio/portal-keeper/observatory.png',
+    image: '/portfolio/portal-keeper/observatory-starlight.webp',
     path: 'buildwithtreez.com/play/portal-keeper',
   },
   'portal-keeper-story': {
     title: 'Building a playable world.',
     subtitle: 'Inside The Portal Keeper, an original Three.js puzzle.',
     label: 'The Portal Keeper / Case study',
-    image: '/portfolio/portal-keeper/garden.png',
+    image: '/portfolio/portal-keeper/garden-starlight.webp',
     path: 'buildwithtreez.com/work/portal-keeper',
   },
   privacy: {
@@ -95,9 +96,9 @@ function getCard(id: string): SocialCard | undefined {
   }
 }
 
-function Geometry() {
+function Geometry({ size = 360 }: { size?: number }) {
   return (
-    <svg width="360" height="360" viewBox="0 0 100 100" fill="none" stroke="#d5ed9b">
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" stroke="#ffcf80">
       <circle cx="50" cy="50" r="43" strokeWidth=".5" />
       {[0, 60, 120, 180, 240, 300].map((angle) => (
         <circle
@@ -119,13 +120,86 @@ export async function createSocialImage(id: string) {
   if (!card) return new Response('Image not found', { status: 404 })
 
   // Convert selected local artwork to one bounded PNG. No external fetch or crop.
+  const frame = id === 'home' ? { width: 630, height: 630 } : { width: 650, height: 440 }
   const art = card.image
     ? await sharp(await readFile(join(process.cwd(), 'public', card.image)))
-        .resize(650, 440, { fit: 'inside', withoutEnlargement: true })
+        .resize({ ...frame, fit: 'inside', withoutEnlargement: true })
         .png()
         .toBuffer({ resolveWithObject: true })
     : undefined
   const titleSize = card.title.length > 36 ? 49 : card.title.length > 24 ? 55 : 66
+  const options = { ...socialImageSize, headers: { 'Cache-Control': 'public, max-age=86400' } }
+
+  if (id === 'home' && art) {
+    return new ImageResponse(
+      <div style={{ display: 'flex', ...socialImageSize, background: '#041219', color: '#faf4e5' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            width: 570,
+            padding: '55px 0 65px 62px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              fontSize: 32,
+              letterSpacing: '-.05em',
+            }}
+          >
+            <Geometry size={64} />
+            buildwithtreez.
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 92,
+              fontSize: 82,
+              lineHeight: 1,
+              letterSpacing: '-.055em',
+            }}
+          >
+            {card.title}
+          </div>
+          <div style={{ display: 'flex', marginTop: 18, fontSize: 27, color: '#b5c6c9' }}>
+            {card.label}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 'auto',
+              fontSize: 32,
+              letterSpacing: '-.04em',
+              color: '#ffcf80',
+            }}
+          >
+            {card.subtitle}
+          </div>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`data:image/png;base64,${art.data.toString('base64')}`}
+          width={630}
+          height={630}
+          alt=""
+        />
+        <div
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            left: 570,
+            width: 90,
+            height: 630,
+            backgroundImage: 'linear-gradient(to right, #041219, rgba(4,18,25,0))',
+          }}
+        />
+      </div>,
+      options
+    )
+  }
 
   return new ImageResponse(
     <div
@@ -134,7 +208,7 @@ export async function createSocialImage(id: string) {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        background: '#191c1b',
+        background: '#041219',
         color: '#f4f1e7',
         fontFamily: 'Arial, sans-serif',
         padding: '38px 44px 30px',
@@ -145,15 +219,15 @@ export async function createSocialImage(id: string) {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          borderBottom: '1px solid #424942',
+          borderBottom: '1px solid #2b4149',
           paddingBottom: 24,
         }}
       >
         <div style={{ display: 'flex', fontSize: 25, fontWeight: 700, letterSpacing: '-.05em' }}>
-          buildwithtreez<span style={{ color: '#d5ed9b' }}>.</span>
+          buildwithtreez.
         </div>
-        <div style={{ display: 'flex', fontSize: 17, color: '#b6bdb7' }}>
-          Joey Kubalak / Living Archive
+        <div style={{ display: 'flex', fontSize: 17, color: '#b5c6c9' }}>
+          Joey Kubalak / Portfolio
         </div>
       </div>
       <div style={{ display: 'flex', flex: 1, alignItems: 'center', gap: 30 }}>
@@ -168,7 +242,7 @@ export async function createSocialImage(id: string) {
           <div
             style={{
               display: 'flex',
-              color: '#d5ed9b',
+              color: '#ffcf80',
               fontSize: 17,
               lineHeight: 1.35,
               marginBottom: 20,
@@ -192,7 +266,7 @@ export async function createSocialImage(id: string) {
             style={{
               display: 'flex',
               marginTop: 24,
-              color: '#b6bdb7',
+              color: '#b5c6c9',
               fontSize: art ? 23 : 28,
               lineHeight: 1.35,
             }}
@@ -207,8 +281,8 @@ export async function createSocialImage(id: string) {
             justifyContent: 'center',
             width: art ? 662 : 382,
             height: 438,
-            background: '#232824',
-            border: '1px solid #424942',
+            background: '#0d222b',
+            border: '1px solid #2b4149',
             borderRadius: 10,
             padding: 14,
           }}
@@ -232,16 +306,16 @@ export async function createSocialImage(id: string) {
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          borderTop: '1px solid #424942',
+          borderTop: '1px solid #2b4149',
           paddingTop: 16,
-          color: '#b6bdb7',
+          color: '#b5c6c9',
           fontSize: 16,
         }}
       >
         <span>{card.path}</span>
-        <span style={{ color: '#d5ed9b' }}>Explore the work ↗</span>
+        <span style={{ color: '#ffcf80' }}>Explore the work ↗</span>
       </div>
     </div>,
-    { ...socialImageSize, headers: { 'Cache-Control': 'public, max-age=86400' } }
+    options
   )
 }

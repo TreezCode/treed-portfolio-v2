@@ -1,0 +1,93 @@
+.print,
+.keeper,
+.atlas,
+.orbits,
+.keeper img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.print,
+.atlas {
+  background:
+    url('/portfolio/nightsky.svg') center / 170% auto,
+    radial-gradient(ellipse at 52% 50%, #195069 0%, #0c3343 27%, #091e2a 58%, #05151e 95%);
+}
+.print {
+  background-position:
+    left 10% top 37%,
+    center;
+}
+.bloom {
+  filter: drop-shadow(0 0 5px #ffe1a54f);
+}
+.ring,
+.bloom {
+  transform-origin: 0 0;
+}
+.keeper img {
+  object-fit: cover;
+}
+.keeper img + img {
+  opacity: 0;
+}
+.atlas {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(4, 17%);
+  align-content: center;
+  justify-content: center;
+  gap: 2.88% 1%;
+}
+.orbits {
+  opacity: 0.83;
+}
+.still {
+  display: block;
+  z-index: var(--order);
+  aspect-ratio: 4 / 3;
+  background: url('/portfolio/atlas-tiles.webp') 0 0 / 400% 300% no-repeat;
+  border-radius: 4%;
+  outline: 1px solid #ffe7b24d;
+  box-shadow: 0 0.45cqi 2cqi #020f19bd;
+  transform: translate(var(--tx), var(--ty)) scale(var(--depth));
+  filter: brightness(calc(0.5 + var(--depth) * 0.54));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ring,
+  .bloom,
+  .orbits {
+    transition:
+      transform 1.3s cubic-bezier(0.26, 0.62, 0.18, 1),
+      opacity 0.65s;
+  }
+  .keeper img + img {
+    transition: opacity 0.7s;
+  }
+  .still {
+    transition:
+      transform 0.82s cubic-bezier(0.3, 0.08, 0.16, 1) var(--delay),
+      filter 0.65s;
+  }
+  :global(.playground-preview:is(:hover, :focus-visible, [data-playing])) .bloom {
+    transform: rotate(34deg);
+  }
+  :global(.playground-preview:is(:hover, :focus-visible, [data-playing])) .ring {
+    transform: rotate(var(--turn));
+  }
+  :global(.playground-preview:is(:hover, :focus-visible, [data-playing])) .keeper img + img {
+    opacity: 1;
+  }
+  :global(.playground-preview:is(:hover, :focus-visible, [data-playing])) .still {
+    transform: none;
+    filter: none;
+  }
+  :global(.playground-preview:is(:hover, :focus-visible, [data-playing])) .orbits {
+    transform-origin: center;
+    transform: scale(0.78) rotate(-18deg);
+    opacity: 0.18;
+  }
+}

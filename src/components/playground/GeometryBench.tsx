@@ -14,9 +14,13 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  Box,
   Check,
+  ChevronDown,
   Copy,
   Download,
+  FileImage,
+  MoveHorizontal,
   Pause,
   Play,
   RotateCcw,
@@ -32,6 +36,7 @@ import {
   normalizeConfig,
   type BenchConfig,
   type BenchPalette,
+  type BenchShape,
 } from './bench-config'
 import { buildPosterSvg } from './bench-poster'
 import { trackAnalytics } from '@/lib/analytics'
@@ -81,6 +86,36 @@ const sliders: {
   { key: 'speed', label: 'Motion', min: 0, max: 100, unit: '%' },
 ]
 
+function PresetEmblem({ shape }: { shape: BenchShape }) {
+  return (
+    <svg
+      className="bench-emblem"
+      viewBox="-28 -28 56 56"
+      fill="none"
+      stroke="currentColor"
+      aria-hidden
+    >
+      {shape === 'bloom' &&
+        Array.from({ length: 6 }, (_, i) => (
+          <circle key={i} cy="-12" r="12" transform={`rotate(${i * 60})`} />
+        ))}
+      {shape === 'orbit' &&
+        Array.from({ length: 4 }, (_, i) => (
+          <ellipse key={i} rx="24" ry="9" transform={`rotate(${i * 45})`} />
+        ))}
+      {shape === 'portal' &&
+        Array.from({ length: 4 }, (_, i) => (
+          <polygon
+            key={i}
+            points="0,-24 21,-12 21,12 0,24 -21,12 -21,-12"
+            transform={`rotate(${i * 15}) scale(${1 - i * 0.2})`}
+          />
+        ))}
+      <circle r="1.7" fill="currentColor" />
+    </svg>
+  )
+}
+
 function downloadFile(href: string, filename: string) {
   const link = document.createElement('a')
   link.href = href
@@ -93,6 +128,7 @@ function downloadFile(href: string, filename: string) {
 export default function GeometryBench() {
   const [config, setConfig] = useState<BenchConfig>(DEFAULT_CONFIG)
   const [paused, setPaused] = useState(false)
+  const [preview, setPreview] = useState(false)
   const [yaw, setYaw] = useState(0)
   const [viewReset, setViewReset] = useState(0)
   const [visible, setVisible] = useState(true)
@@ -117,7 +153,8 @@ export default function GeometryBench() {
     [config]
   )
   const preset = PRESETS.find((item) => configToHash(item.config) === configToHash(config))
-  const isStill = paused || reducedMotion || config.speed === 0 || failed
+  const flat = preview || failed
+  const isStill = paused || reducedMotion || config.speed === 0 || flat
   const captureReady = useCallback((capture: (() => string | null) | null) => {
     captureRef.current = capture
   }, [])
@@ -157,7 +194,8 @@ export default function GeometryBench() {
   }, [])
 
   function reportInteraction() {
-    if (!interactionReported.current) interactionReported.current = trackAnalytics('bench_interaction')
+    if (!interactionReported.current)
+      interactionReported.current = trackAnalytics('bench_interaction')
   }
 
   function update(values: Partial<BenchConfig>) {
@@ -220,7 +258,7 @@ export default function GeometryBench() {
       style={
         {
           '--bench-color': palette.line,
-          '--bench-secondary': palette.secondary,
+          '--bench-bg': palette.bg,
         } as React.CSSProperties
       }
     >
@@ -232,11 +270,7 @@ export default function GeometryBench() {
             onClick={() => selectPreset(item.config)}
             aria-pressed={preset?.id === item.id}
           >
-            <span className={`bench-preset-symbol symbol-${item.config.shape}`} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
+            <PresetEmblem shape={item.config.shape} />
             <span>
               <strong>{item.name}</strong>
               <small>{item.description}</small>
@@ -251,17 +285,30 @@ export default function GeometryBench() {
             ref={stageRef}
             data-renderer={failed ? 'poster' : ready ? 'webgl' : 'loading'}
             data-motion={isStill ? 'still' : 'playing'}
+            data-flat={flat}
           >
             <div className="bench-stage-caption">
-              <span>{preset?.name ?? 'Your curious variation'}</span>
-              <span>Seed {String(config.seed).padStart(6, '0')}</span>
+              <div>
+                <strong>{preset?.name ?? 'Your variation'}</strong>
+                <span>Seed {String(config.seed).padStart(6, '0')}</span>
+              </div>
+              {!failed && (
+                <div className="bench-view-switch" role="group" aria-label="Preview format">
+                  <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+                    <Box size={16} /> 3D view
+                  </button>
+                  <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+                    <FileImage size={16} /> Flat print
+                  </button>
+                </div>
+              )}
             </div>
             <div
               className="bench-view"
               role="img"
-              aria-label={`${config.symmetry}-fold ${config.shape} sculpture with ${config.layers} layers, in the ${palette.label} palette. Adjust it with the controls.`}
+              aria-label={`${config.symmetry}-fold ${config.shape} ${flat ? 'print' : 'sculpture'} with ${config.layers} layers, in the ${palette.label} palette. Adjust it with the controls.`}
               onPointerDown={(event) => {
-                if (event.button !== 0) return
+                if (flat || event.button !== 0) return
                 drag.current = { x: event.clientX, yaw }
                 event.currentTarget.setPointerCapture(event.pointerId)
               }}
@@ -281,8 +328,8 @@ export default function GeometryBench() {
                 drag.current = null
               }}
             >
-              <div className="bench-poster" data-hidden={ready && !failed}>
-                <Image unoptimized src={poster} alt="" width={1200} height={1200} priority />
+              <div className="bench-poster" data-hidden={ready && !flat}>
+                <Image unoptimized src={poster} alt="" width={1200} height={1200} loading="eager" />
               </div>
               {!failed && (
                 <SceneBoundary onFailure={sceneFailed}>
@@ -290,7 +337,7 @@ export default function GeometryBench() {
                     config={config}
                     yaw={yaw}
                     viewReset={viewReset}
-                    paused={paused || !visible || !documentVisible}
+                    paused={paused || !visible || !documentVisible || flat}
                     reducedMotion={reducedMotion}
                     onReady={sceneReady}
                     onFailure={sceneFailed}
@@ -299,74 +346,73 @@ export default function GeometryBench() {
                 </SceneBoundary>
               )}
             </div>
-            <div className="bench-stage-actions">
-              <button
-                type="button"
-                onClick={() => setPaused(!paused)}
-                disabled={reducedMotion || failed || config.speed === 0}
-                aria-pressed={isStill}
-                aria-label={
-                  reducedMotion ? 'Motion reduced' : isStill ? 'Play motion' : 'Pause motion'
-                }
-              >
-                {isStill ? <Play size={16} /> : <Pause size={16} />}
-                <span className="bench-motion-long">
-                  {reducedMotion ? 'Motion reduced' : isStill ? 'Play motion' : 'Pause motion'}
+            {flat ? (
+              <p className="bench-stage-note">
+                {failed
+                  ? 'The 3D view is unavailable here. The flat print still responds to your controls.'
+                  : 'Your SVG print updates as you change the settings.'}
+              </p>
+            ) : (
+              <div className="bench-stage-actions">
+                <button
+                  type="button"
+                  onClick={() => setPaused(!paused)}
+                  disabled={reducedMotion || config.speed === 0}
+                  aria-pressed={isStill}
+                  aria-label={
+                    reducedMotion ? 'Motion reduced' : isStill ? 'Play motion' : 'Pause motion'
+                  }
+                >
+                  {isStill ? <Play size={16} /> : <Pause size={16} />}
+                  <span className="bench-motion-long">
+                    {reducedMotion ? 'Motion reduced' : isStill ? 'Play motion' : 'Pause motion'}
+                  </span>
+                  <span className="bench-motion-short" aria-hidden="true">
+                    {reducedMotion || config.speed === 0 ? 'Still' : isStill ? 'Play' : 'Pause'}
+                  </span>
+                </button>
+                <span>
+                  <MoveHorizontal size={16} /> Drag to turn
                 </span>
-                <span className="bench-motion-short" aria-hidden="true">
-                  {reducedMotion || failed || config.speed === 0
-                    ? 'Still'
-                    : isStill
-                      ? 'Play'
-                      : 'Pause'}
-                </span>
-              </button>
-              <div role="group" aria-label="Viewing angle">
-                <button
-                  type="button"
-                  aria-label="Turn sculpture left"
-                  disabled={failed}
-                  onClick={() => {
-                    reportInteraction()
-                    setPaused(true)
-                    setYaw((value) => value - Math.PI / 8)
-                  }}
-                >
-                  <ArrowLeft size={17} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Reset viewing angle"
-                  disabled={failed}
-                  onClick={() => {
-                    reportInteraction()
-                    setPaused(true)
-                    setYaw(0)
-                    setViewReset((value) => value + 1)
-                  }}
-                >
-                  <RotateCcw size={16} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Turn sculpture right"
-                  disabled={failed}
-                  onClick={() => {
-                    reportInteraction()
-                    setPaused(true)
-                    setYaw((value) => value + Math.PI / 8)
-                  }}
-                >
-                  <ArrowRight size={17} />
-                </button>
+                <div role="group" aria-label="Viewing angle">
+                  <button
+                    type="button"
+                    aria-label="Turn sculpture left"
+                    onClick={() => {
+                      reportInteraction()
+                      setPaused(true)
+                      setYaw((value) => value - Math.PI / 8)
+                    }}
+                  >
+                    <ArrowLeft size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Reset viewing angle"
+                    onClick={() => {
+                      reportInteraction()
+                      setPaused(true)
+                      setYaw(0)
+                      setViewReset((value) => value + 1)
+                    }}
+                  >
+                    <RotateCcw size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Turn sculpture right"
+                    onClick={() => {
+                      reportInteraction()
+                      setPaused(true)
+                      setYaw((value) => value + Math.PI / 8)
+                    }}
+                  >
+                    <ArrowRight size={17} />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
-          <p className="bench-stage-note">
-            {failed
-              ? 'The 3D view is unavailable here. The flat print still responds to your controls.'
-              : 'Drag sideways to turn it. Or use the arrow buttons. Scrolling stays yours.'}
-          </p>
         </div>
         <section
           className="bench-controls"
@@ -393,12 +439,12 @@ export default function GeometryBench() {
             })
           }}
         >
-          <div className="bench-controls-title">
-            <h2 id="bench-controls-title">Follow your curiosity.</h2>
-            <p>There’s no right setting.</p>
-          </div>
+          <h2 id="bench-controls-title" className="sr-only">
+            Pattern settings
+          </h2>
           <label className="bench-form-select">
             Form
+            <ChevronDown size={17} aria-hidden />
             <select
               aria-label="Form"
               value={config.shape}
@@ -421,6 +467,11 @@ export default function GeometryBench() {
               <input
                 id={`bench-${item.key}`}
                 type="range"
+                style={
+                  {
+                    '--progress': `${((config[item.key] - item.min) * 100) / (item.max - item.min)}%`,
+                  } as React.CSSProperties
+                }
                 min={item.min}
                 max={item.max}
                 step="1"
@@ -431,7 +482,7 @@ export default function GeometryBench() {
             </div>
           ))}
           <fieldset className="bench-palettes">
-            <legend>Color mood</legend>
+            <legend>Palette</legend>
             <div>
               {(Object.entries(PALETTES) as [BenchPalette, (typeof PALETTES)[BenchPalette]][]).map(
                 ([id, item]) => (
@@ -441,7 +492,12 @@ export default function GeometryBench() {
                     aria-pressed={config.palette === id}
                     onClick={() => update({ palette: id })}
                   >
-                    <i style={{ background: item.line }} aria-hidden="true" />
+                    <i
+                      style={{
+                        background: `linear-gradient(115deg, ${item.line} 50%, ${item.secondary} 50%)`,
+                      }}
+                      aria-hidden="true"
+                    />
                     {item.label}
                   </button>
                 )
@@ -485,7 +541,7 @@ export default function GeometryBench() {
             <Download size={17} />
             Save SVG print
           </button>
-          <button type="button" onClick={saveView} disabled={!ready || failed}>
+          <button type="button" onClick={saveView} disabled={!ready || flat}>
             <Download size={17} />
             Save PNG view
           </button>
@@ -507,7 +563,7 @@ export default function GeometryBench() {
       <noscript>
         <style>
           {
-            '.bench-controls,.bench-presets,.bench-toolbar,.bench-stage-actions,.bench-stage-note{display:none}.bench-workspace{grid-template-columns:minmax(0,1fr)}'
+            '.bench-controls,.bench-presets,.bench-toolbar,.bench-stage-actions,.bench-stage-note,.bench-view-switch{display:none}.bench-workspace{grid-template-columns:minmax(0,1fr)}'
           }
         </style>
         <p className="bench-nojs">

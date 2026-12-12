@@ -15,7 +15,7 @@ export type AnalyticsEvent =
 export type AnalyticsParameters = Record<string, string | number>
 export type AnalyticsCommand = unknown[]
 const ORIGIN = 'https://buildwithtreez.com'
-const corePaths = ['/', '/work', '/about', '/contact', '/privacy', '/playground', '/playground/geometry-bench', '/play/portal-keeper', '/work/portal-keeper']
+const corePaths = ['/', '/work', '/articles', '/about', '/contact', '/privacy', '/playground', '/playground/geometry-bench', '/play/portal-keeper', '/play/wickwing', '/work/portal-keeper']
 
 export function canCollectAnalytics(id: string, context: string, hostname: string) {
   return /^G-[A-Z0-9]+$/.test(id) && context === 'production' && hostname === 'buildwithtreez.com'
@@ -59,6 +59,7 @@ type AnalyticsSessionOptions = {
   enabled: boolean
   id: string
   projectIds: string[]
+  articlePaths: string[]
   campaign?: AnalyticsParameters
   referrer?: string
   start: (configuration: Record<string, unknown>) => void
@@ -67,7 +68,11 @@ type AnalyticsSessionOptions = {
 }
 
 export function createAnalyticsSession(options: AnalyticsSessionOptions) {
-  const paths = new Set([...corePaths, ...options.projectIds.map(id => `/work/${id}`)])
+  const paths = new Set([
+    ...corePaths,
+    ...options.projectIds.map(id => `/work/${id}`),
+    ...options.articlePaths,
+  ])
   let accepted = false
   let current: { path: string; title: string } | null = null
   let lastPath: string | null = null
