@@ -160,7 +160,7 @@ test('an existing observatory save continues through all five clockwork tables',
   const solved = { mirrorA: 6, mirrorB: 6, lensStep: 3, lensPlaced: true, entered: true }
   await page.addInitScript(
     ({ key, state }) => {
-      if (!localStorage.getItem(key))
+      if (window === window.top && !localStorage.getItem(key))
         localStorage.setItem(key, JSON.stringify({ version: 1, state }))
     },
     { key: saveKey, state: solved }
@@ -259,7 +259,9 @@ test('touch controls follow the camera and a lost context preserves play', async
     reducedMotion: 'reduce',
   })
   try {
-    await phone.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+    await phone.addInitScript(() => {
+      if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+    })
     await phone.goto(route)
     await phone.locator('.keeper-room-map button').last().tap()
     const model = phone.locator('.chamber-model[data-ready]')

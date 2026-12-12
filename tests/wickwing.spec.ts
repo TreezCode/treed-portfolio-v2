@@ -4,7 +4,9 @@ const url = '/play/wickwing'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+  })
 })
 
 test('Wickwing supports a keyboard flight, safe pause, restart, and changing routes', async ({
@@ -57,6 +59,7 @@ test('Wickwing steers by touch, banks lights, and survives interrupted storage',
   })
   try {
     await page.addInitScript(() => {
+      if (window !== window.top) return
       localStorage.setItem('treez-analytics-consent:v1', 'declined')
       localStorage.setItem('wickwing:records:v1', 'corrupt save')
     })

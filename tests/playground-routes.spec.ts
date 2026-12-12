@@ -9,7 +9,9 @@ const afterHours = '#bench=v1.orbit.7.4.72.37.36.271828.cosmic'
 test('Astra story compares real screens and links the interactive swarm to the print tutorial', async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+  })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const path = '/articles/portfolio-redesign-with-astra'
   await page.goto(path + '?utm_source=facebook&utm_medium=social&utm_campaign=astra_portfolio')
@@ -108,7 +110,9 @@ test('the treehouse leads to a printable pattern that opens intact in Geometry B
 test('the Starlight print stays in sync with edits and the original palette is still available', async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+  })
   await page.goto(bench)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(button('Starlight')).toHaveAttribute('aria-pressed', 'true')
@@ -137,7 +141,9 @@ test('previews are links that work on the first tap with motion reduced', async 
     reducedMotion: 'reduce',
   })
   try {
-    await page.addInitScript(() => localStorage.setItem('treez-analytics-consent:v1', 'declined'))
+    await page.addInitScript(() => {
+      if (window === window.top) localStorage.setItem('treez-analytics-consent:v1', 'declined')
+    })
     for (const path of ['/play/wickwing', bench, game, hub + '/still-atlas']) {
       await page.goto(hub)
       const preview = page.locator(`.playground-preview[href="${path}"]`)
