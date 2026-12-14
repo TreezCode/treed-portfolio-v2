@@ -22,17 +22,24 @@ export async function simulate(options, port = 0) {
   const runtime = cfRuntime()
   if (!runtime) throw Error('Set CF_PACKAGE to the installed cf package directory')
   const { Miniflare, convertV4MiniflareOptions } = runtime
-  const mf = new Miniflare(
-    convertV4MiniflareOptions({
+  const mf = new Miniflare({
+    ...convertV4MiniflareOptions({
       modules: true,
       script: await buildClubhouse(options),
       compatibilityDate,
       host: '127.0.0.1',
       port,
+      ...(options.verification
+        ? {
+            bindings: { TURNSTILE_SECRET: 'simulated' },
+            outboundService: options.verification,
+          }
+        : {}),
       https: !options.local,
       durableObjects: { CLUB: { className: 'Clubhouse', useSQLite: true } },
-    })
-  )
+    }),
+    ...(options.persist ? { resourcePersistencePath: options.persist } : {}),
+  })
   try {
     const { origin } = await mf.ready
     return { origin, close: () => mf.dispose() }

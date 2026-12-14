@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, Pause, Play, Users, X } from 'lucide-react'
 import ChamberVista from '@/components/portal-keeper/ChamberVista'
-import { clubhouse, clubPath, raceNight } from '@/lib/midnight'
+import { clubhouse, clubPath, openInvitations, raceNight } from '@/lib/midnight'
 import { readShelf, empty, chambers } from './keepsakes'
 import { illuminate } from './light'
 import Keyring from './Keyring'
@@ -273,10 +273,14 @@ export default function Room() {
                     <a
                       className={st.race}
                       href={clubPath + '#live'}
-                      aria-label="Race Night · Join friends in Midnight Motor Club"
+                      aria-label={
+                        openInvitations
+                          ? 'Race Night · Host or join a private race in Midnight Motor Club'
+                          : 'Race Night · Join friends in Midnight Motor Club'
+                      }
                     >
                       <Users size={16} aria-hidden="true" /> Race Night
-                      <span>· Join friends</span>
+                      <span>· {openInvitations ? 'Host or join' : 'Join friends'}</span>
                       <ArrowUpRight size={15} aria-hidden="true" />
                     </a>
                   )}

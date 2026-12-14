@@ -2,15 +2,18 @@ import type { NextConfig } from 'next'
 import { midnightRelease } from './src/lib/midnight-release'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
-const { published, preview, rooms } = midnightRelease(process.env)
+const { published, preview, rooms, turnstileKey } = midnightRelease(process.env)
 
 function contentSecurityPolicy(game = false) {
   const tagManager = game ? '' : ' https://www.googletagmanager.com'
   const analytics = game ? '' : tagManager + ' https://*.google-analytics.com'
   const raceService = rooms ? ' ' + rooms + ' ' + rooms.replace(/^http/, 'ws') : ''
+  const widget =
+    game && turnstileKey && turnstileKey !== 'local' ? ' https://challenges.cloudflare.com' : ''
   return `
   default-src 'self';
-  script-src 'self' 'unsafe-inline'${tagManager}${isDevelopment ? " 'unsafe-eval'" : ''};
+  script-src 'self' 'unsafe-inline'${tagManager}${widget}${isDevelopment ? " 'unsafe-eval'" : ''};
+  ${widget ? 'frame-src' + widget + ';' : ''}
   style-src 'self' 'unsafe-inline';
   img-src 'self' blob: data:${analytics};
   font-src 'self' data:;
@@ -30,6 +33,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_MIDNIGHT_MODE: published ? 'public' : preview ? 'preview' : 'hidden',
     NEXT_PUBLIC_MIDNIGHT_LIVE: rooms ? '1' : '0',
+    NEXT_PUBLIC_MIDNIGHT_HOSTING: turnstileKey ? '1' : '0',
     // Netlify supplies CONTEXT for real production/preview builds. Local builds remain off.
     NEXT_PUBLIC_ANALYTICS_CONTEXT:
       process.env.CONTEXT ?? process.env.NEXT_PUBLIC_ANALYTICS_CONTEXT ?? 'local',

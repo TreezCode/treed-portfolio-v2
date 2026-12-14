@@ -1,8 +1,13 @@
 // This file only enters builds configured with an explicit room service.
 // No shared secrets in the bundle. Exchange fragments for short-lived tickets.
-window.Clubhouse = ((endpoint) => {
+window.Clubhouse = ((endpoint, sitekey) => {
   const path = '/play/midnight-motor-club'
-  const gated = endpoint.startsWith('https:')
+  const gated = endpoint.startsWith('https:') || !!sitekey
+  const local =
+    sitekey === 'local' &&
+    /^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint) &&
+    location.origin.startsWith('http://127.0.0.1:')
+  const publicHosting = local || (!!sitekey && sitekey !== 'local' && endpoint.startsWith('https:'))
   const socket = endpoint.replace(/^http/, 'ws') + '/live'
   const storage = 'treehouse:midnight:seat:v1'
   const valid = (s) => typeof s === 'string' && /^[0-9a-f]{48}$/.test(s)
@@ -48,10 +53,40 @@ window.Clubhouse = ((endpoint) => {
       return ''
     }
   }
+  // Load the verification code only on an explicit public hosting attempt.
+  // Solo play, guest invitations and reconnects never depend on this request.
+  let loading
+  function turnstile() {
+    if (window.turnstile?.render) return Promise.resolve(window.turnstile)
+    if (loading) return loading
+    loading = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      const timer = setTimeout(fail, 15000)
+      function fail() {
+        clearTimeout(timer)
+        script.onload = script.onerror = null
+        script.remove()
+        loading = null
+        reject(new Error('Verification unavailable'))
+      }
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.onerror = fail
+      script.onload = () => {
+        if (!window.turnstile?.render) return fail()
+        clearTimeout(timer)
+        resolve(window.turnstile)
+      }
+      document.head.append(script)
+    })
+    return loading
+  }
   function enter(begin) {
     if (pending) {
       const request = pending
       pending = null
+      // A pasted guest URL can navigate this same tab during a host check.
+      // Close that dialog before claiming the seat or accepting more input.
+      if ($('clubEntry').open) $('clubEntry').close()
       return begin(request)
     }
     if (location.hash === '#live') {
@@ -62,23 +97,29 @@ window.Clubhouse = ((endpoint) => {
     }
     const dialog = $('clubEntry')
     if (dialog.open) return
-    const needsKey = gated && !valid(hostPass)
+    const needsKey = gated && !publicHosting && !valid(hostPass)
+    const verifyHost = publicHosting && !valid(hostPass)
     const hostButton = '<button type="button" id="clubHost">Host a private race</button>'
     dialog.innerHTML = `
-      <form id="clubForm" autocomplete="off">
+      <form id="clubForm" autocomplete="off" class="${publicHosting ? 'clubOpen' : ''}">
         <div class="clubArt">
           <canvas width="900" height="720" id="clubPrint" aria-hidden="true"></canvas>
-          <span>Midnight Motor Club &nbsp; / &nbsp; 02–04</span>
-          <h2 id="clubTitle" ${needsKey ? 'tabindex="-1" autofocus' : ''}>Race <i>night</i></h2>
+          <span>Midnight Motor Club</span>
+          <h2 id="clubTitle" tabindex="-1" autofocus>Race <i>night</i></h2>
         </div>
         <div class="clubChoices">
           <div class="small">Private lobby &nbsp; / &nbsp; 2–4 players</div>
-          <p>Race all five roads in The Invitational or vote on a single track. Bring your career car or borrow one.</p>
+          <p>Race one track or all five in The Invitational. Bring your car or borrow one.</p>
           ${needsKey ? '' : hostButton}
+          <div id="clubCheck" hidden>
+            <p id="clubChecking" role="status" tabindex="-1">Checking your browser with Cloudflare…</p>
+            <div id="clubWidget"></div>
+            <button id="clubCheckBack" type="button">Cancel check</button>
+          </div>
           <p id="clubError" role="alert" hidden></p>
           <div id="clubGuest">
-            <label for="clubInvite">Invitation from your host</label>
-            <div class="clubPaste"><input type="text" id="clubInvite" placeholder="Paste the race link" spellcheck="false" autocapitalize="none" autocomplete="off"><button type="submit">Join race</button></div>
+            <label for="clubInvite">${publicHosting ? 'Have an invitation?' : 'Invitation from your host'}</label>
+            <div class="clubPaste"><input type="text" id="clubInvite" placeholder="Paste race link" spellcheck="false" autocapitalize="none" autocomplete="off"><button type="submit">Join race</button></div>
           </div>
           <div id="clubGate" hidden>
             <label for="clubKey">Private host link</label>
@@ -87,14 +128,13 @@ window.Clubhouse = ((endpoint) => {
           </div>
           ${needsKey ? '<button type="button" id="clubHost" class="clubLocked" aria-controls="clubGate" aria-expanded="false">Host a private race <span>Host link required</span></button>' : ''}
           <button type="button" id="clubSwitch" hidden>Join with an invitation instead</button>
-          <p id="clubTerms">You start with a seat name. Share your car and nickname only if you choose. Racing sends your controls to the room.</p>
+          <p id="clubTerms">${verifyHost && !local ? 'Cloudflare checks hosts. ' : ''}The room receives your controls. Sharing your car and nickname is optional.</p>
           <button type="button" id="clubCancel">Back to garage</button>
         </div>
       </form>`
-    function warn(message) {
+    function warn(message, field = $('clubGate').hidden ? $('clubInvite') : $('clubKey')) {
       $('clubError').textContent = message
       $('clubError').hidden = false
-      const field = $('clubGate').hidden ? $('clubInvite') : $('clubKey')
       field.setAttribute('aria-describedby', 'clubError')
       field.focus({ preventScroll: true })
       $('clubError').scrollIntoView({ block: 'center' })
@@ -103,12 +143,74 @@ window.Clubhouse = ((endpoint) => {
       $('clubError').hidden = true
       $('clubKey').removeAttribute('aria-describedby')
       $('clubInvite').removeAttribute('aria-describedby')
+      $('clubHost').removeAttribute('aria-describedby')
     }
     $('clubKey').oninput = $('clubInvite').oninput = clearWarning
     function start(action) {
       forget()
       dialog.close()
       begin(action)
+    }
+    let check
+    function cancelCheck() {
+      if (!check) return
+      const previous = check
+      check = null
+      clearTimeout(previous.timer)
+      if (previous.widget != null) {
+        try {
+          window.turnstile.remove(previous.widget)
+        } catch {
+          // A blocked iframe can leave the API partially initialized.
+        }
+      }
+      $('clubWidget').replaceChildren()
+      $('clubCheck').hidden = true
+      $('clubGuest').hidden = $('clubHost').hidden = false
+      if (dialog.open) $('clubHost').focus()
+    }
+    async function verify() {
+      if (check) return
+      clearWarning()
+      $('clubHost').hidden = $('clubGuest').hidden = true
+      $('clubCheck').hidden = false
+      $('clubChecking').focus()
+      const current = {}
+      check = current
+      const active = () => dialog.open && check === current
+      const failed = () => {
+        if (active()) {
+          cancelCheck()
+          warn('The browser check failed. Try hosting again or join with a link.', $('clubHost'))
+        }
+        return true
+      }
+      try {
+        const api = await turnstile()
+        if (!active()) return
+        const container = $('clubWidget')
+        current.timer = setTimeout(failed, 120000)
+        current.widget = api.render(container, {
+          sitekey,
+          action: 'host_race',
+          theme: 'dark',
+          size: container.clientWidth < 300 ? 'compact' : 'flexible',
+          'response-field': false,
+          retry: 'never',
+          callback(token) {
+            if (!active()) return
+            if (!token || typeof token !== 'string' || token.length > 2048) return failed()
+            cancelCheck()
+            start({ host: true, verification: token })
+          },
+          'error-callback': failed,
+          'expired-callback': failed,
+          'timeout-callback': failed,
+          'unsupported-callback': failed,
+        })
+      } catch {
+        failed()
+      }
     }
     function hostForm(show) {
       $('clubGuest').hidden = show
@@ -120,7 +222,9 @@ window.Clubhouse = ((endpoint) => {
       $(show ? 'clubKey' : 'clubInvite').focus()
     }
     $('clubSwitch').onclick = () => hostForm(false)
+    $('clubCheckBack').onclick = cancelCheck
     $('clubHost').onclick = () => {
+      if (verifyHost) return local ? start({ host: true, verification: 'local' }) : verify()
       if (gated && !valid(hostPass)) {
         const field = $('clubKey')
         if ($('clubGate').hidden) return hostForm(true)
@@ -133,6 +237,7 @@ window.Clubhouse = ((endpoint) => {
     $('clubCancel').onclick = () => dialog.close()
     $('clubForm').onsubmit = (e) => {
       e.preventDefault()
+      if (check) return
       if (!$('clubGate').hidden) return $('clubHost').click()
       const invite = tokenFrom($('clubInvite').value, 'join')
       if (!invite)
@@ -142,6 +247,7 @@ window.Clubhouse = ((endpoint) => {
       start({ invite })
     }
     dialog.onclose = () => {
+      cancelCheck()
       dialog.replaceChildren()
       if (!$('stage').classList.contains('linked') && location.hash === '#live')
         history.replaceState(null, '', path)
@@ -158,7 +264,12 @@ window.Clubhouse = ((endpoint) => {
       'X-Blackpine-Version': String(GhostTape.version(1)),
     }
     if (action === 'host') {
-      if (gated) headers['X-Clubhouse-Host'] = hostPass
+      if (gated && valid(hostPass)) headers['X-Clubhouse-Host'] = hostPass
+      else if (publicHosting && entry.verification) {
+        headers['X-Clubhouse-Turnstile'] = entry.verification
+        // Single use. A reconnect uses a seat proof, never a second challenge.
+        delete entry.verification
+      } else if (gated) return { title: 'Try again', error: 'Open Race Night to host a new room.' }
     } else {
       const key = proof || entry.invite
       if (!valid(key)) return { error: invalid }
@@ -174,10 +285,37 @@ window.Clubhouse = ((endpoint) => {
       signal,
     })
     if (response.status === 429)
-      return { error: 'Too many attempts. Wait a minute before trying again.' }
-    if (response.status === 503)
-      return { error: 'All rooms are busy. Play solo or try again in a few minutes.' }
+      return { title: 'Pit stop', error: 'Too many attempts. Wait a minute before trying again.' }
+    if (response.status === 503) {
+      const reason = (await response.json().catch(() => null))?.error
+      if (reason === 'paused')
+        return {
+          title: 'Hosting paused',
+          error: 'Join a friend with an invitation or play solo from the garage.',
+        }
+      if (reason === 'budget')
+        return {
+          title: 'Daily limit',
+          error: 'Try hosting again after midnight UTC. You can still join a friend or play solo.',
+        }
+      if (reason === 'verification')
+        return {
+          title: 'Check unavailable',
+          error: 'We couldn’t check your browser. Try again later or join with a link.',
+        }
+      if (reason === 'capacity')
+        return {
+          title: 'Club full',
+          error: 'All rooms are busy. Play solo or try again in a few minutes.',
+        }
+      return { error: 'Race Night is unavailable. Play solo or try again later.' }
+    }
     if (!response.ok) {
+      if (headers['X-Clubhouse-Turnstile'])
+        return {
+          title: 'Check failed',
+          error: 'Your browser check didn’t go through. Try hosting again or join with a link.',
+        }
       if (action === 'host') hostPass = ''
       return {
         retry: action === 'resume',
@@ -227,4 +365,11 @@ window.Clubhouse = ((endpoint) => {
       return !!pending || location.hash === '#live'
     },
   }
-})(/*clubhouse-service*/)
+})(
+  ...[
+    /*clubhouse-service*/
+  ],
+  ...[
+    /*clubhouse-key*/
+  ]
+)

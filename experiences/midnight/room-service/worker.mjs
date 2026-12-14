@@ -1,15 +1,25 @@
 import { DurableObject } from 'cloudflare:workers'
 import { createRaceService } from './service.mjs'
-import { siteOrigin, hostDigest, closed, local } from './settings.mjs'
+import { raceBudget } from './budget.mjs'
+import {
+  siteOrigin,
+  hostDigest,
+  closed,
+  local,
+  controlPage,
+  controlDigest,
+  openInvitations,
+} from './settings.mjs'
 
-// A staging service has one trusted game origin. Preflights carry no
-// credential. Only an authorized host may start a new invitation group.
+// Each service trusts one game origin. Control is a separate, same-origin
+// surface on the Worker with an independent credential and no CORS.
 const allowedHeaders = [
   'authorization',
   'x-race-action',
   'x-race-byo',
   'x-blackpine-version',
   'x-clubhouse-host',
+  'x-clubhouse-turnstile',
 ]
 const privacy = {
   'Cache-Control': 'private, no-store',
@@ -31,12 +41,71 @@ async function fingerprint(value) {
   return Array.from(new Uint8Array(data), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+async function checkChallenge(token, env) {
+  if (!openInvitations || !token || token.length > 2048) return ''
+  if (local && token === 'local') return crypto.randomUUID()
+  if (!env.TURNSTILE_SECRET || local) return ''
+  const result = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token }),
+    headers: { 'Content-Type': 'application/json' },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!result.ok) throw Error('Verification unavailable')
+  const answer = await result.json()
+  return answer.success === true &&
+    answer.action === 'host_race' &&
+    answer.hostname === new URL(siteOrigin).hostname
+    ? fingerprint(token)
+    : ''
+}
+
+async function forward(env, url, method, headers) {
+  try {
+    // Rotating credentials must not reset today's allowance or a manual pause.
+    const group = env.CLUB.getByName('race-night-v19/' + siteOrigin)
+    return await group.fetch(new Request(url, { method, headers }))
+  } catch {
+    return refuse(503, privacy)
+  }
+}
+
+async function raceControl(req, env, url) {
+  if (!controlDigest || closed) return refuse(404, privacy)
+  if (req.method === 'GET')
+    return new Response(controlPage, {
+      headers: {
+        ...privacy,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy':
+          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'same-origin',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+      },
+    })
+  const proof = req.headers.get('X-Clubhouse-Control')
+  const action = req.headers.get('X-Control-Action')
+  if (
+    req.method !== 'POST' ||
+    req.headers.get('Origin') !== url.origin ||
+    !['status', 'pause', 'resume'].includes(action) ||
+    !valid(proof) ||
+    (await fingerprint(proof)) !== controlDigest
+  )
+    return refuse(403, privacy)
+  return forward(env, req.url, 'POST', { Origin: siteOrigin, 'X-Control-Action': action })
+}
+
 const gateway = {
   async fetch(req, env) {
     const url = new URL(req.url)
-    if ((!local && url.protocol !== 'https:') || req.headers.get('Origin') !== siteOrigin)
+    if (!local && url.protocol !== 'https:') return refuse(403, privacy)
+    if (req.url !== url.origin + url.pathname) return refuse(404, privacy)
+    if (url.pathname === '/control') return raceControl(req, env, url)
+    if (req.headers.get('Origin') !== siteOrigin || req.headers.has('X-Clubhouse-Control'))
       return refuse(403, privacy)
-    if (req.url !== url.origin + url.pathname) return refuse(404)
     if (url.pathname === '/ticket') {
       if (req.method === 'OPTIONS') {
         const asked = (req.headers.get('Access-Control-Request-Headers') || '')
@@ -61,13 +130,25 @@ const gateway = {
       return refuse(404)
 
     if (closed) return refuse(503)
+    const proof = req.headers.get('X-Clubhouse-Host')
+    const token = req.headers.get('X-Clubhouse-Turnstile')
+    let verified
     if (url.pathname === '/ticket') {
-      if (req.headers.get('X-Race-Action') === 'host' && hostDigest) {
-        const proof = req.headers.get('X-Clubhouse-Host')
-        if (!/^[a-f0-9]{48}$/.test(proof || '') || (await fingerprint(proof)) !== hostDigest)
-          return refuse()
-      } else if (req.headers.has('X-Clubhouse-Host')) return refuse()
-    } else if (req.headers.has('Authorization') || req.headers.has('X-Clubhouse-Host')) {
+      if (req.headers.get('X-Race-Action') === 'host') {
+        if (req.headers.has('Authorization')) return refuse()
+        if (proof !== null) {
+          if (token !== null || !valid(proof) || (await fingerprint(proof)) !== hostDigest)
+            return refuse()
+        } else if (!local || hostDigest || token !== null) {
+          try {
+            verified = await checkChallenge(token, env)
+          } catch {
+            return Response.json({ error: 'verification' }, { status: 503, headers: cors })
+          }
+          if (!verified) return refuse()
+        }
+      } else if (proof !== null || token !== null) return refuse()
+    } else if (req.headers.has('Authorization') || proof !== null || token !== null) {
       return refuse()
     }
 
@@ -77,21 +158,15 @@ const gateway = {
     if (!ip) return refuse()
     const headers = new Headers({ Origin: siteOrigin })
     headers.set('X-Clubhouse-Client', await fingerprint(ip))
+    if (verified) headers.set('X-Verified-Challenge', verified)
     if (url.pathname === '/ticket') {
       for (const name of allowedHeaders) {
-        if (name === 'x-clubhouse-host') continue
+        if (name === 'x-clubhouse-host' || name === 'x-clubhouse-turnstile') continue
         const value = req.headers.get(name)
         if (value) headers.set(name, value)
       }
     } else headers.set('Upgrade', 'websocket')
-    // One bounded invitation group needs a shared budget for host requests,
-    // seats and one-use grants. Keep it separate from other test editions.
-    const group = env.CLUB.getByName(await fingerprint(siteOrigin + '/' + hostDigest))
-    try {
-      return await group.fetch(new Request(req.url, { method: req.method, headers }))
-    } catch {
-      return refuse(503)
-    }
+    return forward(env, req.url, req.method, headers)
   },
 }
 
@@ -100,7 +175,11 @@ export default gateway
 export class Clubhouse extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.races = createRaceService({ siteOrigin })
+    this.budget = raceBudget({
+      sql: ctx?.storage.sql,
+      enabled: openInvitations && (local || !!env?.TURNSTILE_SECRET),
+    })
+    this.races = createRaceService({ siteOrigin, budget: this.budget })
     this.timer = null
     this.attempts = new Map()
   }
@@ -118,8 +197,17 @@ export class Clubhouse extends DurableObject {
   }
 
   fetch(req) {
+    this.budget.advance(!!this.timer)
+    this.budget.charge(20)
+    if (closed || req.headers.get('Origin') !== siteOrigin) return refuse(403, privacy)
+    if (new URL(req.url).pathname === '/control') {
+      const action = req.headers.get('X-Control-Action')
+      if (!controlDigest || !['status', 'pause', 'resume'].includes(action))
+        return refuse(403, privacy)
+      return Response.json(this.races.control(action), { headers: privacy })
+    }
     const client = req.headers.get('X-Clubhouse-Client')
-    if (closed || !client || req.headers.get('Origin') !== siteOrigin) return refuse()
+    if (!client) return refuse()
     if (req.method === 'POST') {
       // Build the original same-origin protocol request without forwarding
       // bodies. Issue and redemption share the very same coordinator.
@@ -127,7 +215,7 @@ export class Clubhouse extends DurableObject {
         method: 'POST',
         headers: req.headers,
       })
-      const result = this.races.issue(request, client)
+      const result = this.races.issue(request, client, req.headers.get('X-Verified-Challenge'))
       return new Response(result.body, {
         status: result.status,
         headers: { ...cors, 'Content-Type': 'application/json' },
@@ -147,11 +235,13 @@ export class Clubhouse extends DurableObject {
     if (!peer) return refuse(503)
     socket.accept()
     socket.addEventListener('message', ({ data }) => {
+      this.budget.advance(true)
       if (
         typeof data !== 'string' ||
         data.length > 2048 ||
         (data.length > 682 && new TextEncoder().encode(data).length > 2048)
       ) {
+        this.budget.charge(1)
         peer.disconnect()
         socket.close(1008)
         return
@@ -163,9 +253,11 @@ export class Clubhouse extends DurableObject {
     // The 120 Hz race clock requires regular traffic even if no driver is
     // steering. Stop the wakeup loop as soon as the last room retires.
     this.timer ??= setInterval(() => {
+      this.budget.advance(true)
       this.races.tick()
       const { rooms, sockets } = this.races.counts()
       if (!sockets && !rooms) {
+        this.budget.flush()
         clearInterval(this.timer)
         this.timer = null
       }

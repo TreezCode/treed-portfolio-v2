@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { validateSitekey } from '../../src/lib/midnight-key.mjs'
 
 // Music can be fetched after opt-in even when the rest of the game is offline.
 // Keep the gated internet pilot effects-only until it has a media origin.
@@ -8,6 +9,7 @@ export async function bundleMidnight({
   shelf = false,
   online = false,
   rooms = '',
+  turnstileKey = '',
   release = false,
   music = online ? 'off' : offline ? 'inline' : 'linked',
 } = {}) {
@@ -15,6 +17,7 @@ export async function bundleMidnight({
   if (rooms && !/^(?:https:\/\/[a-z0-9.-]+|http:\/\/127\.0\.0\.1:\d{1,5})$/.test(rooms)) {
     throw Error('Invalid room service')
   }
+  validateSitekey(rooms, turnstileKey)
   const game = (file) => readFile(join(process.cwd(), 'experiences/midnight', file), 'utf8')
   const vendor = (file) => readFile(join(process.cwd(), 'node_modules/three', file), 'utf8')
   const modules = [
@@ -110,7 +113,9 @@ export async function bundleMidnight({
     three +
     '\n})(THREE);\n' +
     (rooms
-      ? (await game('clubhouse.js')).replace('/*clubhouse-service*/', JSON.stringify(rooms)) + ';\n'
+      ? (await game('clubhouse.js'))
+          .replace('/*clubhouse-service*/', JSON.stringify(rooms))
+          .replace('/*clubhouse-key*/', JSON.stringify(turnstileKey)) + ';\n'
       : '') +
     parts.join(';\n')
   let html = template
@@ -120,7 +125,11 @@ export async function bundleMidnight({
     const title = 'Midnight Motor Club | Free browser racing game'
     const description =
       'Start with a used car, build your garage and race five roads. Try all seven cars in Quick Play.' +
-      (rooms ? ' Join a private Race Night with an invite.' : '')
+      (turnstileKey
+        ? ' Host or join a private Race Night for 2–4 drivers.'
+        : rooms
+          ? ' Join a private Race Night with an invite.'
+          : '')
     const url = 'https://buildwithtreez.com/play/midnight-motor-club'
     html = html
       .replace(

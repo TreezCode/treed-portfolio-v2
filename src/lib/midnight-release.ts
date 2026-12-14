@@ -1,3 +1,5 @@
+import { validateSitekey } from './midnight-key.mjs'
+
 // Resolve the build once. The production site never inherits the test host,
 // and an ordinary deploy preview cannot open rooms on the production service.
 export function midnightRelease(env: Record<string, string | undefined>) {
@@ -24,5 +26,10 @@ export function midnightRelease(env: Record<string, string | undefined>) {
   ) {
     throw new Error('CLUBHOUSE_ROOMS must be the staging race service origin or loopback')
   }
-  return { published, preview, rooms }
+  // With rooms off, the site also loses the widget and its CSP permissions.
+  const turnstileKey = rooms
+    ? ((published ? env.MIDNIGHT_TURNSTILE_SITEKEY : env.CLUBHOUSE_TURNSTILE_SITEKEY) ?? '')
+    : ''
+  validateSitekey(rooms, turnstileKey)
+  return { published, preview, rooms, turnstileKey }
 }

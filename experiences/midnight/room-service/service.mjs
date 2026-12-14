@@ -13,7 +13,7 @@ const response = (status, body) =>
 const unavailable = () => response(403, { error: 'unavailable' })
 const full = () => response(503, { error: 'capacity' })
 
-export function createRaceService({ siteOrigin, clock = Date.now }) {
+export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
   const site = new URL(siteOrigin)
   if (
     site.origin !== siteOrigin ||
@@ -25,18 +25,46 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
   const passes = new Map()
   const clients = new Map()
   const peers = new Set()
+  const redeemed = new Map()
+
+  function remove(room) {
+    rooms.delete(room)
+    if (room.isPublic) budget.release(room)
+  }
+
+  function control(action) {
+    prune(clock())
+    let pending = 0
+    for (const [key, grant] of passes) {
+      if (grant.kind !== 'host' || !grant.room.isPublic) continue
+      if (action === 'pause') {
+        passes.delete(key)
+        budget.release(grant.room)
+      } else pending++
+    }
+    const publicRooms = [...rooms].filter((room) => room.isPublic).length
+    return budget.control(action, {
+      pending,
+      publicRooms,
+      ownerRooms: rooms.size - publicRooms,
+      drivers: [...peers].filter((peer) => peer.room?.seats[peer.seat]?.peer === peer).length,
+    })
+  }
 
   function prune(now) {
     for (const [key, grant] of passes) {
-      if (now >= grant.until || (grant.kind !== 'host' && !rooms.has(grant.room)))
+      if (now >= grant.until || (grant.kind !== 'host' && !rooms.has(grant.room))) {
         passes.delete(key)
+        if (grant.kind === 'host' && grant.room.isPublic) budget.release(grant.room)
+      }
     }
     for (const [client, use] of clients) if (now >= use.until) clients.delete(client)
+    for (const [hash, until] of redeemed) if (now >= until) redeemed.delete(hash)
   }
 
   // client is a bounded, trusted rate-limit key supplied by the transport.
   // Never read it from user-controlled request headers or the request body.
-  function issue(request, client) {
+  function issue(request, client, verified = '') {
     if (
       request.method !== 'POST' ||
       request.url !== siteOrigin + '/api/race-night/ticket' ||
@@ -48,12 +76,22 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
       return unavailable()
     const now = clock()
     prune(now)
+    // Only the Worker can attach a verified one-use challenge digest. Keep
+    // owner and public cooldowns independent even on a shared home network.
+    const kind = request.headers.get('X-Race-Action')
+    if (verified && (kind !== 'host' || !budget || redeemed.has(verified))) return unavailable()
+    if (verified) client = 'public/' + client
     const use = clients.get(client) ?? { until: now + minute, attempts: 0, hosts: 0 }
     if (!clients.has(client) && clients.size >= 256) return full()
     clients.set(client, use)
-    const kind = request.headers.get('X-Race-Action')
     if (++use.attempts > 24 || (kind === 'host' && ++use.hosts > 3))
       return response(429, { error: 'limit' })
+    if (verified) {
+      if (redeemed.size >= 1024 || now < use.retry) return response(429, { error: 'limit' })
+      redeemed.set(verified, now + 5 * minute)
+      use.retry = now + 30000
+      use.until = Math.max(use.until, use.retry)
+    }
     if (passes.size >= 18 || peers.size >= 18) return full()
     const grant = {
       kind,
@@ -68,7 +106,11 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
       const pending = [...passes.values()].filter((item) => item.kind === 'host').length
       if (rooms.size + pending >= 6) return full()
       // Reserve a unique new room, but start no timer or engine until redeemed.
-      grant.room = { id: secret(), seats: [] }
+      grant.room = { id: secret(), seats: [], isPublic: !!verified }
+      if (verified) {
+        const error = budget.admit(grant.room)
+        if (error) return response(503, { error })
+      }
     } else {
       const key = /^Bearer ([0-9a-f]{48})$/.exec(request.headers.get('Authorization'))?.[1]
       if (!key) return unavailable()
@@ -100,17 +142,25 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
   }
 
   function open(room, now) {
+    if (room.isPublic) budget.started()
     room.active = now
+    room.created = now
     rotate(room, now)
     room.engine = raceRooms({
       clock,
       invite: () => room.id,
       token: secret,
       share: true,
+      beforeStart: (drivers, rounds) => !room.isPublic || budget.reserve(room, drivers, rounds),
       address: () => address(room),
       qr: () => null,
       send(peer, data) {
         if (!peer || !peers.has(peer)) return
+        if (data.type === 'state' && room.isPublic) {
+          const racing = data.phase === 'running'
+          if (room.racing && !racing && (!data.cup || data.cup.complete)) budget.finished(room)
+          room.racing = racing
+        }
         if (data.type === 'seat') {
           peer.seat = data.seat
           // Rotate the browser proof on every return. The referee's seat
@@ -138,12 +188,18 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
     passes.delete(ticket)
     const { room, kind, seat, saved, until } = grant
     const now = clock()
-    if (now >= until) return peer.close(1008)
+    if (now >= until) {
+      if (kind === 'host' && room.isPublic) budget.release(room)
+      return peer.close(1008)
+    }
     if (kind === 'host') open(room, now)
     else if (!rooms.has(room)) return peer.close(1008)
     if (kind === 'join' && grant.invite !== room.invite) return peer.close(1008)
     if (kind === 'resume' && (room.seats[seat] !== saved || saved.peer)) return peer.close(1008)
     peer.room = room
+    // Attribute this socket upgrade and ticket to its room once the
+    // ticket is consumed. The coordinator counted both on arrival.
+    if (room.isPublic) budget.attribute(room, 2)
     peer.link = room.engine.attach(peer, kind === 'host' || seat === 0, room.id)
     // The first engine message comes from the server, never from a client-provided role.
     const entry =
@@ -170,7 +226,7 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
           seat.until = clock() + (peer.seat ? 30000 : 60000)
         }
         peer.link?.close()
-        if (room && !room.engine.size) rooms.delete(room)
+        if (room && !room.engine.size) remove(room)
         if (code) close(code)
       },
     }
@@ -178,11 +234,28 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
     function message(raw) {
       if (!peers.has(peer)) return
       const now = clock()
+      budget?.charge(1, peer.room)
       if (typeof raw !== 'string' || raw.length > 2048) return peer.close(1008)
       if (!peer.link) {
         if (now - peer.last >= 5000) return peer.close(1008)
         peer.last = now
         return redeem(peer, raw)
+      }
+      if (peer.room.isPublic) {
+        const room = peer.room
+        // Bound sustained traffic without dropping normal driving bursts.
+        const rate = room.racing ? 40 : 2
+        peer.credit = Math.min(80, (peer.credit ?? 80) + ((now - peer.last) * rate) / 1000) - 1
+        if (peer.credit < 0) return peer.close(1008)
+        if (!room.racing && budget.exhausted(room)) {
+          peer.send(
+            JSON.stringify({
+              type: 'error',
+              message: 'Daily racing limit reached. Try Quick Play in the garage.',
+            })
+          )
+          return peer.close(1000)
+        }
       }
       peer.last = now
       let type
@@ -210,12 +283,13 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
     const now = clock()
     for (const peer of peers) if (now - peer.last >= (peer.link ? 12000 : 5000)) peer.close(1001)
     for (const room of rooms) {
-      if (now - room.active >= 10 * minute) {
-        rooms.delete(room)
+      const empty = room.isPublic && !room.seats.slice(1).some(Boolean)
+      if (now - room.active >= 10 * minute || (empty && now - room.created >= 5 * minute)) {
+        remove(room)
         for (const peer of peers) if (peer.room === room) peer.close(1001)
       } else {
         room.engine.tick()
-        if (!room.engine.size) rooms.delete(room)
+        if (!room.engine.size) remove(room)
       }
     }
     prune(now)
@@ -225,5 +299,5 @@ export function createRaceService({ siteOrigin, clock = Date.now }) {
   function counts() {
     return { rooms: rooms.size, sockets: peers.size, tickets: passes.size }
   }
-  return { issue, connect, tick, counts }
+  return { issue, connect, tick, counts, control }
 }

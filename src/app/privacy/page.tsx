@@ -1,7 +1,7 @@
 import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
 import { AnalyticsPreferencesButton } from '@/components/analytics/PortfolioAnalytics'
 import { createPageMetadata } from '@/lib/metadata'
-import { clubhouse, raceNight } from '@/lib/midnight'
+import { clubhouse, openInvitations, raceNight } from '@/lib/midnight'
 
 export const metadata = createPageMetadata({
   title: 'Privacy',
@@ -37,8 +37,34 @@ export default function PrivacyPage() {
         {raceNight && (
           <>
             <h2>Race Night</h2>
+            {openInvitations && (
+              <p>
+                You can host or join a private race without an account. When you choose to host,{' '}
+                <a
+                  href="https://www.cloudflare.com/turnstile-privacy-policy/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Cloudflare Turnstile
+                </a>{' '}
+                checks for bots using signals such as your IP address and browser information.
+                Joining a friend’s room skips that check.
+              </p>
+            )}
             <p>Opening or joining a private room connects you to Cloudflare. The room receives your driving inputs and shares race positions, finish times and championship points with the other drivers. You start with a seat name. If you share a nickname or enter a career car, the other drivers can see those details. Your driver file and wallet stay on your device.</p>
-            <p>Anyone with a current invitation can try to join. Only share it with the people you want to race. Keep your host link private. This tab holds a temporary key so you can reconnect after a reload. Leave the room to clear that key.</p>
+            <p>
+              Anyone with a current invitation can try to join. Only share it with the people you
+              want to race.{' '}
+              {openInvitations ? 'Invitations expire after five minutes.' : 'Keep your host link private.'}{' '}
+              This tab holds a temporary key so you can reconnect after a reload. Leave the room to
+              clear that key.
+            </p>
+            {openInvitations && (
+              <p>
+                The race service keeps daily usage totals to manage capacity. These totals exclude
+                driver names, invite links and driving histories.
+              </p>
+            )}
           </>
         )}
         <h2>Hosting and other websites</h2>

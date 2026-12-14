@@ -62,7 +62,7 @@ function resize(room, size) {
   resetSeries(room)
 }
 
-export function raceRooms({ clock, invite, token, send, address, qr, share }) {
+export function raceRooms({ clock, invite, token, send, address, qr, share, beforeStart }) {
   const rooms = new Map()
   // A shelf tab may be newer than the LAN server, or an older tab can
   // reconnect to a freshly restarted host. Only Blackpine changed.
@@ -110,10 +110,10 @@ export function raceRooms({ clock, invite, token, send, address, qr, share }) {
     for (const ws of room.peers) send(ws, data)
     room.next = now + (data.phase === 'running' ? 46 : 950)
   }
-  function retire(room) {
+  function retire(room, message = 'Room closed. Start a new race on the host computer.') {
     rooms.delete(room.code)
     for (const ws of room.peers) {
-      send(ws, { type: 'error', message: 'Room closed. Start a new race on the host computer.' })
+      send(ws, { type: 'error', message })
       ws?.close(1000)
     }
   }
@@ -312,7 +312,16 @@ export function raceRooms({ clock, invite, token, send, address, qr, share }) {
           return
         if (selectedRoad(room) === 1 && !sameHandling(room)) return
         if (state.ready[seat]) room.race.abandon(seat, now)
-        else
+        else if (
+          beforeStart &&
+          state.ready.every((ready, i) => i === seat || ready) &&
+          !beforeStart(
+            room.size,
+            room.cup ? Invitational.roads.length - room.cup.history.length : 1
+          )
+        ) {
+          return retire(room, 'Daily racing limit reached. Try Quick Play in the garage.')
+        } else
           room.race.ready(seat, now, {
             cars: selectedCars(room),
             kits: room.kits,

@@ -16,6 +16,7 @@ const modules = [
   '../referee.mjs',
   '../invitational.js',
   '../race-rooms.mjs',
+  'budget.mjs',
   'service.mjs',
   'worker.mjs',
 ]
@@ -23,6 +24,8 @@ const modules = [
 export async function buildClubhouse({
   siteOrigin,
   hostDigest = '',
+  controlDigest = '',
+  openInvitations = false,
   closed = false,
   local = false,
 }) {
@@ -36,12 +39,29 @@ export async function buildClubhouse({
     if (!/^[a-f0-9]{64}$/.test(hostDigest))
       throw Error('An open service requires the lowercase SHA-256 digest of the host credential')
   }
-  const config = { siteOrigin, hostDigest, closed, local }
+  if (controlDigest && (!/^[a-f0-9]{64}$/.test(controlDigest) || controlDigest === hostDigest))
+    throw Error('Race Control requires an independent credential digest')
+  if (openInvitations && (closed || !controlDigest || !hostDigest))
+    throw Error('Open Invitations needs both private credentials and an open Worker')
+  const controlPage = controlDigest
+    ? await readFile(new URL('control.html', import.meta.url), 'utf8')
+    : ''
+  const config = {
+    siteOrigin,
+    hostDigest,
+    controlDigest,
+    controlPage,
+    openInvitations,
+    closed,
+    local,
+  }
   const settings = Object.entries(config).map(([k, v]) => 'const ' + k + '=' + JSON.stringify(v))
   const scripts = await Promise.all(
     modules.map(async (file) => {
       const source = await readFile(new URL(file, import.meta.url), 'utf8')
-      return source.replace(/^import .*?['"]\.\.?\/.*?['"]\s*$/gm, '')
+      // Relative imports are inlined above in dependency order. Handle both
+      // single-line and formatter-wrapped lists, retaining cloudflare:workers.
+      return source.replace(/^import\s+(?:\{[^}]*\}\s+from\s+)?['"]\.\.?\/[^'"]+['"];?\s*$/gm, '')
     })
   )
   return [...settings, ...scripts].join(';\n')
@@ -50,6 +70,8 @@ export async function buildClubhouse({
 export async function stageClubhouse({
   siteOrigin,
   hostDigest,
+  controlDigest,
+  openInvitations,
   closed,
   production = false,
   root = join(
@@ -60,7 +82,13 @@ export async function stageClubhouse({
   if (production !== (siteOrigin === productionOrigin))
     throw Error('The production Worker and the public game origin must be used together')
   const name = production ? 'midnight-clubhouse' : 'midnight-clubhouse-staging'
-  const worker = await buildClubhouse({ siteOrigin, hostDigest, closed })
+  const worker = await buildClubhouse({
+    siteOrigin,
+    hostDigest,
+    controlDigest,
+    openInvitations,
+    closed,
+  })
   const folder = join(root, '.cloudflare/output/v0')
   const out = join(folder, 'workers/default')
   const config = {
@@ -96,6 +124,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const closed = process.argv.includes('--closed')
   const production = process.argv.includes('--production')
   const digest = production ? process.env.MIDNIGHT_HOST_SHA256 : process.env.CLUBHOUSE_HOST_SHA256
+  const control = production
+    ? process.env.MIDNIGHT_CONTROL_SHA256
+    : process.env.CLUBHOUSE_CONTROL_SHA256
+  const open = production
+    ? process.env.MIDNIGHT_OPEN_INVITATIONS
+    : process.env.CLUBHOUSE_OPEN_INVITATIONS
+  if (production && !closed && control && control === process.env.CLUBHOUSE_CONTROL_SHA256)
+    throw Error('Use a separate production control credential')
   if (production && !closed && digest && digest === process.env.CLUBHOUSE_HOST_SHA256)
     throw Error('Use a separate production host credential')
   console.log(
@@ -103,6 +139,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       production,
       siteOrigin: production ? productionOrigin : process.env.CLUBHOUSE_SITE_ORIGIN,
       hostDigest: closed ? '' : digest,
+      controlDigest: closed ? '' : control,
+      openInvitations: !closed && open === '1',
       closed,
     })
   )

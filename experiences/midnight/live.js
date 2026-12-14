@@ -154,11 +154,18 @@ window.LiveRace = (() => {
       const id = state?.cars?.[seat] || 'vesper'
       lobby(CrewKit.driver(seat, id, state?.kits?.[seat], state?.rule), id, state?.track ?? 3)
     }
-    function failed(message) {
+    function failed(message, title = 'Room offline') {
       stop()
-      show('Room offline', message)
+      show(title, message)
       $('liveBack').textContent = 'Garage'
-      if (host && !club) {
+      if (club && entry?.host) {
+        $('liveReady').hidden = $('liveReady').disabled = false
+        $('liveReady').textContent = 'Race Night'
+        $('liveReady').onclick = () => {
+          back()
+          document.querySelector('#garage [data-action="live"]')?.click()
+        }
+      } else if (host && !club) {
         $('liveReady').hidden = $('liveReady').disabled = false
         $('liveReady').textContent = 'New room'
         $('liveReady').onclick = () => location.reload()
@@ -310,7 +317,8 @@ window.LiveRace = (() => {
       let ticket
       if (club) {
         joining = new AbortController()
-        const timeout = setTimeout(() => joining.abort(), 8000)
+        // A new public host may need the server's full eight-second check.
+        const timeout = setTimeout(() => joining.abort(), entry?.verification ? 12000 : 8000)
         try {
           const result = await club.ticket(entry, proof, joining.signal)
           if (closed) return
@@ -319,7 +327,7 @@ window.LiveRace = (() => {
               retry = setTimeout(connect, 700)
               return
             }
-            return failed(result.error)
+            return failed(result.error, result.title)
           }
           ticket = result.ticket
         } catch {
