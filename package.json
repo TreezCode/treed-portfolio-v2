@@ -13,6 +13,9 @@
     "test:night": "node --experimental-strip-types --test tests/wickwing-night.test.mjs && playwright test --config tests/wickwing-night.config.ts",
     "test:rooftail": "node --test experiences/rooftail/*.test.mjs",
     "build:rooftail": "node experiences/rooftail/build.mjs",
+    "build:midnight": "node experiences/midnight/build.mjs",
+    "live:midnight": "node experiences/midnight/live-server.mjs",
+    "test:midnight": "node --test experiences/midnight/*.test.mjs experiences/midnight/*.test.cjs",
     "test:wickwing": "node --experimental-strip-types --test tests/wickwing.test.mjs && playwright test --config tests/playground-routes.config.ts --grep Wickwing",
     "perf:lighthouse:baseline": "node perf/scripts/lighthouse.mjs baseline",
     "perf:lighthouse:minimal-ui": "node perf/scripts/lighthouse.mjs minimal-ui",
@@ -55,6 +58,7 @@
     "lint-staged": "^16.4.0",
     "prettier": "^3.8.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "ws": "7.5.13"
   }
 }

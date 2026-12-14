@@ -1,0 +1,412 @@
+#cupPodium {
+  --iv-gold: #ffcf70;
+  --iv-white: #fff6e6;
+  --iv-fog: #c5cee5;
+  --iv-line: #313653;
+  width: min(1050px, 95vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0;
+  border: 1px solid #6c5863;
+  border-radius: 16px;
+  background: #0b1025;
+  color: var(--iv-white);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  font:
+    700 16px/1.2 'Trebuchet MS',
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 28px 95px #000a;
+}
+#cupPodium::backdrop {
+  background: #020518d9;
+  backdrop-filter: blur(8px);
+}
+#cupPodium .podiumWrap {
+  display: grid;
+  grid-template-columns: 43% minmax(0, 1fr);
+  background: radial-gradient(ellipse at 40% 0%, #30213a88, transparent 60%);
+}
+#cupPodium .podiumPoster {
+  position: relative;
+  overflow: hidden;
+  background: #191631;
+  border-right: 1px solid #85604f;
+}
+#cupPodium .podiumPoster canvas {
+  object-fit: cover;
+}
+#cupPodium .podiumPoster b {
+  position: absolute;
+  inset: auto 0 5%;
+  text-align: center;
+  font:
+    900 12px/1 Arial,
+    sans-serif;
+  letter-spacing: 0.24em;
+  color: var(--iv-gold);
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px #020012;
+}
+#cupPodium .podiumSheet {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 3vw, 40px);
+}
+#cupPodium .podiumSeries {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font:
+    900 13px/1.1 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.21em;
+  color: var(--iv-gold);
+}
+#cupPodium .podiumSeries i {
+  display: inline-block;
+  transform: skewX(-24deg);
+  width: 27px;
+  height: 13px;
+  background: repeating-linear-gradient(to right, #ff6744 0 7px, transparent 7px 10px);
+}
+#cupPodium #podiumTitle {
+  font:
+    italic 1000 clamp(36px, 4.5vw, 65px)/1 'Arial Black',
+    Arial,
+    sans-serif;
+  color: var(--iv-white);
+  overflow-wrap: anywhere;
+  width: 100%;
+  max-width: 100%;
+  margin: 13px 0 7px;
+  -webkit-text-stroke: 0.025em;
+  letter-spacing: -0.048em;
+}
+#cupPodium #podiumTitle.longTitle {
+  font-size: clamp(27px, 3.3vw, 41px);
+}
+#cupPodium .podiumAward {
+  font-size: clamp(16px, 1.5vw, 21px);
+  color: var(--iv-gold);
+  margin-bottom: clamp(16px, 2.5vw, 28px);
+}
+#cupPodium button {
+  border: 1px solid #47506a;
+  border-radius: 5px;
+  background: #121832;
+  color: var(--iv-white);
+  font:
+    bold 15px/1.14 Arial,
+    sans-serif;
+  min-height: 45px;
+  touch-action: manipulation;
+}
+#cupPodium button:focus-visible {
+  outline-offset: 1px;
+}
+#cupPodium button:hover {
+  border-color: var(--iv-white);
+}
+#cupPodium .podiumLegs {
+  display: grid;
+  grid-template-columns: 1.45fr repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 14px;
+}
+#cupPodium .podiumLegs button[aria-pressed='true'] {
+  color: var(--iv-gold);
+  background: #372836;
+  border-color: var(--iv-gold);
+}
+#cupPodium .podiumBoard {
+  flex: 1;
+  min-height: 170px;
+}
+#cupPodium table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+  line-height: 1.2;
+}
+#cupPodium th {
+  color: var(--iv-fog);
+  padding: 5px 0 9px;
+  font:
+    900 11px/1 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  text-align: left;
+}
+#cupPodium td {
+  border-top: 1px solid var(--iv-line);
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(14px, 1.4vw, 18px);
+}
+#cupPodium th:first-child {
+  width: 11%;
+}
+#cupPodium th:nth-child(3) {
+  width: 24%;
+}
+#cupPodium th:last-child {
+  width: 15%;
+}
+#cupPodium td:first-child {
+  color: #fff4dc;
+  color: color-mix(in srgb, var(--paint) 65%, white);
+  font:
+    italic 1000 1.04em/1 Arial,
+    sans-serif;
+}
+#cupPodium td:nth-child(n + 3),
+#cupPodium th:nth-child(n + 3) {
+  text-align: right;
+}
+#cupPodium td:last-child {
+  font-weight: 900;
+}
+#cupPodium .podiumLead {
+  color: var(--iv-gold);
+}
+#cupPodium small {
+  font:
+    bold 11px/1 Arial,
+    sans-serif;
+  letter-spacing: 0.07em;
+  color: #81efff;
+  text-transform: uppercase;
+}
+#cupPodium .podiumActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+#cupPodium #cupSave {
+  color: #0c1121;
+  font-weight: 900;
+  border: 0;
+  background: var(--iv-gold);
+}
+#cupPodium #cupSave:hover {
+  background: var(--iv-white);
+}
+#cupPodium .podiumNote {
+  margin-top: 12px;
+  color: var(--iv-fog);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 850px) and (orientation: portrait), (max-width: 570px) and (min-height: 550px) {
+  #cupPodium {
+    max-width: 492px;
+    max-height: 96dvh;
+  }
+  #cupPodium .podiumWrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #cupPodium .podiumSheet {
+    padding: 19px;
+  }
+  #cupPodium .podiumPoster {
+    height: clamp(155px, max(27dvh, 54vw), 290px);
+    border-right: 0;
+    border-bottom: 1px solid #85604f;
+  }
+  #cupPodium .podiumPoster b {
+    display: none;
+  }
+  #cupPodium #podiumTitle {
+    margin: 9px 0 5px;
+    font-size: clamp(27px, 8.5vw, 41px);
+  }
+  #cupPodium #podiumTitle.longTitle {
+    font-size: clamp(21px, 6.1vw, 31px);
+  }
+  #cupPodium .podiumSeries {
+    font-size: 11px;
+    gap: 9px;
+  }
+  #cupPodium th {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  #cupPodium .podiumLegs {
+    margin-bottom: 8px;
+    gap: 3px;
+  }
+  #cupPodium .podiumActions {
+    gap: 6px;
+    margin-top: 9px;
+  }
+  #cupPodium button {
+    font-size: 14px;
+  }
+  #cupPodium td {
+    padding: 10px 0;
+  }
+  #cupPodium .podiumBoard {
+    min-height: 0;
+  }
+  #cupPodium .podiumNote {
+    margin-top: 9px;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  #cupPodium {
+    width: min(98vw, 920px);
+    max-height: 97dvh;
+  }
+  #cupPodium .podiumWrap {
+    grid-template-columns: 39% minmax(0, 1fr);
+  }
+  #cupPodium .podiumSheet {
+    padding: 13px 20px;
+  }
+  #cupPodium .podiumSeries {
+    font-size: 10px;
+  }
+  #cupPodium .podiumBoard {
+    min-height: 0;
+  }
+  #cupPodium #podiumTitle {
+    font-size: clamp(24px, 7.4dvh, 42px);
+    margin: 4px 0;
+  }
+  #cupPodium #podiumTitle.longTitle {
+    font-size: clamp(19px, 5.6dvh, 32px);
+  }
+  #cupPodium .podiumAward {
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  #cupPodium button {
+    font-size: 14px;
+    min-height: clamp(34px, 9.4dvh, 45px);
+  }
+  #cupPodium th {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    padding: 4px 0;
+  }
+  #cupPodium td {
+    font-size: 14px;
+    padding: clamp(4px, 1.5dvh, 9px) 0;
+  }
+  #cupPodium .podiumLegs {
+    margin-bottom: 5px;
+  }
+  #cupPodium .podiumActions {
+    margin-top: 6px;
+  }
+  #cupPodium .podiumNote {
+    font-size: 12px;
+    margin-top: 7px;
+  }
+  #cupPodium .podiumPoster b {
+    font-size: 10px;
+  }
+}
+@media (orientation: landscape) and (max-width: 670px) {
+  #cupPodium .podiumSheet {
+    padding: 9px 12px;
+  }
+  #cupPodium td {
+    font-size: 13px;
+  }
+  #cupPodium .podiumNote {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  #cupPodium .podiumAward {
+    margin-bottom: 4px;
+  }
+  #cupPodium .podiumLegs {
+    margin-bottom: 3px;
+  }
+}
+@media (orientation: portrait) and (max-height: 690px) {
+  #cupPodium .podiumSheet {
+    padding: 12px 14px;
+  }
+  #cupPodium .podiumActions {
+    margin-top: 5px;
+  }
+  #cupPodium .podiumLegs {
+    margin-bottom: 3px;
+  }
+  #cupPodium #podiumTitle {
+    margin: 5px 0 3px;
+  }
+  #cupPodium .podiumAward {
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  #cupPodium button {
+    min-height: 40px;
+  }
+  #cupPodium th {
+    padding: 4px 0 7px;
+  }
+  #cupPodium td {
+    padding: 6px 0;
+  }
+  #cupPodium .podiumNote {
+    margin-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #cupPodium[open] .podiumPoster canvas {
+    animation: podiumDawn 0.85s cubic-bezier(0.22, 0.76, 0.32, 1) both;
+  }
+  #cupPodium[open] .podiumGlimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(113deg, transparent 30%, #fffbd44d 49%, transparent 62%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    animation: podiumGlint 1s 0.48s ease-in-out both;
+  }
+  #cupPodium[open] #podiumTitle {
+    animation: podiumName 0.45s 0.12s ease-out both;
+  }
+}
+@keyframes podiumDawn {
+  from {
+    transform: scale(1.11);
+    opacity: 0.65;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes podiumName {
+  from {
+    opacity: 0;
+    transform: translateX(-8%) skew(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) skew(-4deg);
+  }
+}
+@keyframes podiumGlint {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}

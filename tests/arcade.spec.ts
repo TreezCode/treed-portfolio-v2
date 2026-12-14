@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { midnightRelease } from '../src/lib/midnight-release'
+
+// Run the suite with the same build settings as the site under test.
+const { published, preview, rooms } = midnightRelease(process.env)
+const gameCount = published || preview ? 4 : 3
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -16,7 +21,9 @@ test('the front door, keyboard games and native return trips work', async ({ pag
     'href',
     'https://buildwithtreez.com/arcade'
   )
-  for (const path of ['rooftail', 'wickwing', 'portal-keeper']) {
+  const games = ['rooftail', 'wickwing', 'portal-keeper']
+  if (published) games.push('midnight-motor-club')
+  for (const path of games) {
     const link = page.locator('a[href="/play/' + path + '"]').first()
     await link.focus()
     await page.keyboard.press('Enter')
@@ -62,7 +69,7 @@ test('saved rewards, keyboard ledger and storage failures', async ({ page }) => 
     )
   })
   await page.reload()
-  await page.getByRole('button', { name: 'Keepsakes, 3 of 3' }).click()
+  await page.getByRole('button', { name: 'Keepsakes, 3 of ' + gameCount }).click()
   await expect(page.getByRole('dialog')).toContainText('The Tidal Engine')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -77,7 +84,7 @@ test('saved rewards, keyboard ledger and storage failures', async ({ page }) => 
     )
   })
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Keepsakes, 2 of 3' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keepsakes, 2 of ' + gameCount })).toBeVisible()
   await expect(page.locator('svg[data-room="observatory"]')).toHaveCount(1)
   await page.addInitScript(() => {
     if (window === window.top)
@@ -86,7 +93,7 @@ test('saved rewards, keyboard ledger and storage failures', async ({ page }) => 
       }
   })
   await page.reload()
-  await page.getByRole('button', { name: 'Keepsakes, 0 of 3' }).click()
+  await page.getByRole('button', { name: 'Keepsakes, 0 of ' + gameCount }).click()
   await expect(page.getByRole('dialog')).toContainText('Storage is off')
 })
 test('touch and reduced motion preserve all painted targets', async ({ browser, baseURL }) => {
@@ -156,7 +163,7 @@ test('the optional analytics notice leaves game links and flight controls usable
     ]) {
       await page.setViewportSize({ width, height })
       const links = page.getByRole('navigation', { name: 'Choose a game' }).getByRole('link')
-      await expect(links).toHaveCount(3)
+      await expect(links).toHaveCount(gameCount + (rooms ? 1 : 0))
       for (const link of await links.all()) await link.tap({ trial: true })
     }
     await withNotice('/play/wickwing')

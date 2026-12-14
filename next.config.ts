@@ -1,25 +1,38 @@
 import type { NextConfig } from 'next'
+import { midnightRelease } from './src/lib/midnight-release'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
+const { published, preview, rooms } = midnightRelease(process.env)
 
-const contentSecurityPolicy = `
+function contentSecurityPolicy(game = false) {
+  const tagManager = game ? '' : ' https://www.googletagmanager.com'
+  const analytics = game ? '' : tagManager + ' https://*.google-analytics.com'
+  const raceService = rooms ? ' ' + rooms + ' ' + rooms.replace(/^http/, 'ws') : ''
+  return `
   default-src 'self';
-  script-src 'self' 'unsafe-inline' https://www.googletagmanager.com${isDevelopment ? " 'unsafe-eval'" : ''};
+  script-src 'self' 'unsafe-inline'${tagManager}${isDevelopment ? " 'unsafe-eval'" : ''};
   style-src 'self' 'unsafe-inline';
-  img-src 'self' blob: data: https://www.googletagmanager.com https://*.google-analytics.com;
+  img-src 'self' blob: data:${analytics};
   font-src 'self' data:;
-  connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com;
+  connect-src 'self'${game ? raceService : analytics};
   object-src 'none';
   base-uri 'self';
   form-action 'self';
   frame-ancestors 'none';
   ${isDevelopment ? '' : 'upgrade-insecure-requests;'}
 `
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
 
 const nextConfig: NextConfig = {
+  ...(preview ? { distDir: isDevelopment ? '.next/clubhouse' : 'build/clubhouse-next' } : {}),
   env: {
+    NEXT_PUBLIC_MIDNIGHT_MODE: published ? 'public' : preview ? 'preview' : 'hidden',
+    NEXT_PUBLIC_MIDNIGHT_LIVE: rooms ? '1' : '0',
     // Netlify supplies CONTEXT for real production/preview builds. Local builds remain off.
-    NEXT_PUBLIC_ANALYTICS_CONTEXT: process.env.CONTEXT ?? process.env.NEXT_PUBLIC_ANALYTICS_CONTEXT ?? 'local',
+    NEXT_PUBLIC_ANALYTICS_CONTEXT:
+      process.env.CONTEXT ?? process.env.NEXT_PUBLIC_ANALYTICS_CONTEXT ?? 'local',
   },
   reactStrictMode: true,
   poweredByHeader: false,
@@ -36,12 +49,12 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
-          ...(process.env.CONTEXT && process.env.CONTEXT !== 'production'
+          ...(preview || (process.env.CONTEXT && process.env.CONTEXT !== 'production')
             ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
             : []),
           {
             key: 'Content-Security-Policy',
-            value: contentSecurityPolicy.replace(/\s{2,}/g, ' ').trim(),
+            value: contentSecurityPolicy(),
           },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -50,6 +63,17 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), payment=()',
           },
+        ],
+      },
+      {
+        source: '/play/midnight-motor-club',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: contentSecurityPolicy(true),
+          },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          ...(published ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
         ],
       },
     ]

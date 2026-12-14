@@ -1,0 +1,633 @@
+/* The receiver uses the same controls as the compact effects-only mixer. */
+#stage:not([data-state='race']) #mix.radioKey {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 15px;
+  border-radius: 30px;
+  aspect-ratio: auto;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+}
+#mix.radioKey svg {
+  width: 20px;
+  height: 20px;
+  stroke-linecap: round;
+}
+#mix.onAir svg {
+  color: var(--lime);
+}
+#mixer.equipped {
+  --edge: #343c55;
+  --muted: #b7c4dc;
+  --space: clamp(16px, 2.6dvh, 28px);
+  --inset: clamp(18px, 3.1vw, 38px);
+  width: min(890px, 95vw);
+  max-width: none;
+  max-height: 96dvh;
+  border: 1px solid #4d536a;
+  padding: var(--space) var(--inset);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 15% 0%, #20213b, #0c1022 58%);
+  color: #fff7e9;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  font: 600 14px/1.35 Arial;
+}
+#mixer.equipped::backdrop {
+  background: #000617bf;
+  backdrop-filter: blur(8px);
+}
+.equipped form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--inset);
+  row-gap: var(--space);
+}
+#mixer.equipped .small {
+  display: none;
+}
+#mixer.equipped h2 {
+  margin: 0 0 0 2px;
+  font-size: clamp(22px, 3.4vw, 36px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  -webkit-text-stroke: 0.03em;
+}
+#radio i {
+  color: var(--dial);
+}
+#fmInfo {
+  justify-self: end;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0 2px;
+  text-align: right;
+}
+#receiver {
+  display: contents;
+}
+.fmDeck {
+  min-width: 0;
+  grid-row: 2/4;
+  align-self: start;
+}
+.fmPrint {
+  position: relative;
+  aspect-ratio: 1.17;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #161728;
+}
+#fmCover {
+  object-fit: cover;
+}
+.fmPrint:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(
+    180deg,
+    #06071b99,
+    transparent 27%,
+    transparent 50%,
+    #03061bd4 84%,
+    #040616fa
+  );
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  border-radius: inherit;
+  z-index: 1;
+}
+.fmHead,
+.fmTag {
+  position: absolute;
+  z-index: 2;
+  left: 5.5%;
+  right: 5.5%;
+  text-shadow: 0 2px 7px #070619be;
+}
+.fmHead,
+#fmLive,
+.fmControls,
+.fmMode,
+#fmList button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fmHead {
+  top: 5%;
+  justify-content: space-between;
+}
+#fmBand {
+  font: italic 1000 clamp(17px, 2vw, 23px)/1 Arial;
+  letter-spacing: -0.04em;
+}
+#fmLive,
+#fmStation {
+  font: 900 11px/1.3 Arial;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+#fmLive {
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #07091fc7;
+  letter-spacing: 0.08em;
+}
+#fmLive i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a6adc3;
+}
+#fmLive.lit i {
+  background: var(--lime);
+  box-shadow: 0 0 7px var(--lime);
+}
+.fmTag {
+  bottom: 6%;
+  display: grid;
+  gap: 5px;
+}
+#fmScope {
+  position: static;
+  width: 112px;
+  height: 21px;
+  margin-bottom: 2px;
+}
+#fmStation {
+  color: var(--dial);
+}
+#fmTitle {
+  font: italic 1000 clamp(22px, 3vw, 33px)/1.1 Arial;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+#mixer.equipped #credit {
+  font: 600 13px/1.3 Arial;
+  color: var(--muted);
+  margin: 12px auto 8px;
+}
+#mixer.equipped #credit:before {
+  content: none;
+}
+.fmControls {
+  justify-content: center;
+  gap: clamp(3px, 1vw, 14px);
+  position: relative;
+}
+.equipped button {
+  touch-action: manipulation;
+  min-height: 42px;
+}
+.equipped button:hover {
+  color: var(--dial);
+}
+.equipped button svg {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.fmControls button {
+  display: grid;
+  place-content: center;
+  width: 42px;
+  border-radius: 50%;
+}
+#fmPlay {
+  width: 50px;
+  height: 50px;
+  background: var(--dial);
+  color: #0a0e21;
+}
+#fmPlay.listening svg:first-child,
+#fmPlay:not(.listening) svg:last-child {
+  display: none;
+}
+#fmStar {
+  position: absolute;
+  left: 0;
+  color: var(--muted);
+}
+#fmStar svg {
+  fill: none;
+}
+#fmStar[aria-pressed='true'] svg {
+  fill: var(--dial);
+  color: var(--dial);
+}
+#fmStar:disabled {
+  opacity: 0.4;
+}
+#fmCut {
+  position: absolute;
+  right: 0;
+  width: auto;
+  font-size: 12px;
+  color: var(--dial);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fmBank {
+  align-self: start;
+  min-width: 0;
+}
+.fmMode {
+  padding: 4px;
+  background: #060a19;
+  border-radius: 9px;
+  gap: 3px;
+}
+.fmMode button {
+  flex: 1;
+  border-radius: 6px;
+  font-weight: 700;
+  color: var(--muted);
+  min-height: 36px;
+}
+.fmMode button[aria-pressed='true'] {
+  background: #273149;
+  color: white;
+  box-shadow: inset 0 0 0 1px #515e7b;
+}
+#fmList {
+  margin-top: 12px;
+  display: grid;
+  gap: 4px;
+}
+#fmList button {
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(41px, 6dvh, 56px);
+  border-radius: 6px;
+  padding: 0 10px;
+  background: #12172b;
+  color: #fbfaff;
+  border: 1px solid transparent;
+  gap: 10px;
+}
+#fmList button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, #0b0f21);
+}
+#fmList strong {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.fmIndex {
+  flex: 0 0 46px;
+  text-align: left;
+  color: var(--ink);
+  font: italic 900 15px Arial;
+}
+#fmList small {
+  font: 500 13px/1.1 Arial;
+  color: var(--muted);
+  margin-left: auto;
+  text-align: right;
+}
+#fmList svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ink);
+  display: none;
+}
+#fmList .favorite svg {
+  display: block;
+}
+.equipped #levels {
+  align-self: end;
+  grid-column: 2;
+  display: grid;
+  gap: 4px;
+}
+.equipped #levels label {
+  min-height: 32px;
+  font-size: 14px;
+  grid-template-columns: 5.3em minmax(0, 1fr) 2.9em;
+}
+.equipped #levels input {
+  accent-color: var(--dial);
+  margin: 0;
+}
+.equipped #levels output {
+  color: var(--muted);
+}
+#mixer.equipped .buttons {
+  grid-column: 1/-1;
+  margin: 0;
+  border-top: 1px solid var(--edge);
+  padding-top: var(--space);
+  gap: 12px;
+}
+#mixer.equipped .buttons button {
+  padding: 9px 18px;
+  font-size: 15px;
+  min-height: 44px;
+  border-radius: 6px;
+}
+#mixer.equipped .buttons .go {
+  min-width: 130px;
+  color: #0a1022;
+}
+#mixer.equipped button:focus-visible {
+  outline: 2px solid #fffeef;
+  outline-offset: 2px;
+}
+@media (max-width: 940px) {
+  #stage:not([data-state='race']) #mix.radioKey {
+    padding: 0;
+    width: 40px;
+  }
+  #mix.radioKey span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #mixer.equipped {
+    --inset: 16px;
+  }
+  #fmList button {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  #fmList strong,
+  .fmIndex {
+    font-size: 14px;
+  }
+  .fmIndex {
+    flex-basis: 40px;
+  }
+  #fmList small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait), (max-width: 535px) {
+  #mixer.equipped {
+    width: min(96vw, 430px);
+    max-height: 98dvh;
+    --space: 12px;
+    --inset: 14px;
+  }
+  .equipped form {
+    row-gap: 10px;
+    column-gap: 6px;
+    grid-template-columns: auto 1fr;
+  }
+  #mixer.equipped h2 {
+    font-size: clamp(17px, 5.4vw, 24px);
+  }
+  #fmInfo {
+    font-size: 11px;
+  }
+  .fmDeck,
+  .fmBank,
+  .equipped #levels {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  .fmPrint {
+    aspect-ratio: auto;
+    height: clamp(146px, 23dvh, 232px);
+  }
+  #fmCover {
+    object-position: 50% 58%;
+  }
+  #fmScope {
+    position: absolute;
+    inset: auto 0 0 auto;
+    width: 72px;
+    height: 22px;
+  }
+  #fmStation,
+  #fmLive {
+    font-size: 10px;
+  }
+  #fmTitle {
+    font-size: 21px;
+    max-width: calc(100% - 72px);
+  }
+  #fmBand {
+    font-size: 17px;
+  }
+  #mixer.equipped #credit {
+    margin: 7px 0 4px;
+    font-size: 12px;
+  }
+  .fmHead {
+    top: 9%;
+  }
+  #fmPlay {
+    width: 44px;
+    height: 44px;
+  }
+  #fmList {
+    margin-top: 6px;
+    gap: 3px;
+  }
+  #fmList button {
+    min-height: clamp(36px, 4.9dvh, 46px);
+  }
+  .equipped #levels {
+    gap: 0;
+  }
+  .equipped #levels label {
+    min-height: 30px;
+    font-size: 13px;
+  }
+  #mixer.equipped .buttons {
+    padding-top: 9px;
+  }
+  #mixer.equipped .buttons button {
+    flex: 1;
+    min-width: 0;
+    padding: 6px;
+  }
+  #mixer.equipped .buttons .go {
+    min-width: 0;
+  }
+}
+@media (min-width: 536px) and (orientation: landscape) and (max-height: 605px) {
+  #mixer.equipped {
+    width: min(840px, 98vw);
+    max-height: 99dvh;
+    --space: 7px;
+    --inset: 14px;
+    padding-block: 9px;
+  }
+  .equipped form {
+    grid-template-columns: minmax(0, 1fr) minmax(275px, 1.13fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 18px;
+  }
+  #mixer.equipped h2 {
+    font-size: 22px;
+  }
+  #fmInfo {
+    font-size: 12px;
+  }
+  .fmDeck {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .fmPrint {
+    aspect-ratio: auto;
+    height: clamp(126px, 41dvh, 242px);
+  }
+  #fmCover {
+    object-position: 50% 58%;
+  }
+  #fmTitle {
+    font-size: 21px;
+  }
+  #fmScope {
+    position: absolute;
+    inset: auto 0 0 auto;
+    width: 68px;
+    height: 20px;
+  }
+  #fmStation,
+  #fmLive {
+    font-size: 10px;
+  }
+  #mixer.equipped #credit {
+    margin: 5px 0;
+    font-size: 12px;
+  }
+  .fmBank {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .fmMode button {
+    min-height: 30px;
+  }
+  #fmList {
+    gap: 3px;
+    margin-top: 5px;
+  }
+  #fmList button {
+    min-height: clamp(31px, 9dvh, 49px);
+  }
+  .fmControls button {
+    min-height: 38px;
+  }
+  #fmPlay {
+    height: 40px;
+    width: 40px;
+  }
+  .equipped #levels {
+    grid-row: 3/5;
+    grid-column: 2;
+    align-self: start;
+    gap: 0;
+  }
+  .equipped #levels label {
+    min-height: 25px;
+    font-size: 13px;
+  }
+  #mixer.equipped .buttons {
+    grid-row: 3/5;
+    grid-column: 1;
+    gap: 8px;
+    align-self: center;
+  }
+  #mixer.equipped .buttons button {
+    min-width: 0;
+    flex: 1;
+    padding: 5px;
+    font-size: 14px;
+    min-height: 38px;
+  }
+  #mixer.equipped .buttons .go {
+    min-width: 0;
+  }
+}
+@media (max-width: 650px) and (orientation: landscape) {
+  #fmScope {
+    display: none;
+  }
+  #fmCut {
+    font-size: 11px;
+  }
+  #mixer.equipped {
+    --inset: 9px;
+  }
+  .equipped form {
+    column-gap: 10px;
+  }
+  #fmList small {
+    font-size: 11px;
+  }
+  #fmList button {
+    min-height: 28px;
+  }
+  #fmTitle {
+    max-width: 100%;
+  }
+  #fmStar {
+    width: 30px;
+  }
+  #fmPlay {
+    width: 35px;
+    height: 35px;
+    min-height: 35px;
+  }
+  #fmPrev,
+  #fmNext {
+    width: 33px;
+  }
+}
+@media (min-width: 536px) and (max-height: 350px) {
+  #mixer.equipped {
+    --space: 4px;
+    padding-block: 6px;
+  }
+  #mixer.equipped h2 {
+    font-size: 19px;
+  }
+  .fmMode button {
+    min-height: 27px;
+  }
+  #fmList {
+    gap: 2px;
+  }
+  #fmList button {
+    min-height: 28px;
+  }
+  .equipped #levels input {
+    min-height: 24px;
+  }
+  #mixer.equipped #credit {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  #fmScope {
+    display: none;
+  }
+  #fmTitle {
+    max-width: 100%;
+  }
+  #fmCut {
+    font-size: 11px;
+  }
+  #fmInfo {
+    font-size: 10px;
+  }
+  #fmList button {
+    gap: 5px;
+  }
+}

@@ -2,8 +2,20 @@ import type { MetadataRoute } from 'next'
 import { indexablePortfolioProjects } from '@/data/portfolio'
 import { articles, articlePath } from '@/data/articles'
 import { SITE_URL } from '@/lib/metadata'
+import { clubPath, midnightPublished } from '@/lib/midnight'
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const arcadeUpdated = midnightPublished ? '2026-12-13' : '2026-12-12'
+  const updated: Record<string, string> = {
+    work: '2026-12-11',
+    'playground/geometry-bench': '2026-12-11',
+    playground: arcadeUpdated,
+    arcade: arcadeUpdated,
+    privacy: arcadeUpdated,
+    'play/rooftail': '2026-12-12',
+    'play/portal-keeper': '2026-12-12',
+    'play/wickwing': '2026-12-12',
+  }
   return [
     {
       url: 'https://buildwithtreez.com',
@@ -11,6 +23,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 1,
     },
+    ...(midnightPublished
+      ? [
+          {
+            url: SITE_URL + clubPath,
+            lastModified: new Date(arcadeUpdated),
+            changeFrequency: 'monthly' as const,
+            priority: 0.7,
+          },
+        ]
+      : []),
     ...[
       'work',
       'playground',
@@ -24,20 +46,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       'privacy',
     ].map((path) => ({
       url: `https://buildwithtreez.com/${path}`,
-      lastModified: new Date(
-        [
-          'playground',
-          'arcade',
-          'play/rooftail',
-          'play/portal-keeper',
-          'play/wickwing',
-          'privacy',
-        ].includes(path)
-          ? '2026-12-12'
-          : ['work', 'playground/geometry-bench'].includes(path)
-            ? '2026-12-11'
-            : '2026-11-03'
-      ),
+      lastModified: new Date(updated[path] ?? '2026-11-03'),
       changeFrequency: 'monthly' as const,
       priority: path === 'work' ? 0.9 : 0.6,
     })),

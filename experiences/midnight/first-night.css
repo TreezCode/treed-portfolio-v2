@@ -1,0 +1,1267 @@
+/* Type and instruments belong to the same cockpit as the driving HUD. */
+#stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+  #garage {
+  --cool: #88eee6;
+  --rule: 1px solid #afbfed3b;
+  font:
+    600 15px/1.32 Arial,
+    sans-serif;
+  color: #fff9ed;
+  font-variant-numeric: tabular-nums;
+}
+#stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+  #garage
+  .bar {
+  margin: 0 0 12px;
+}
+#stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+  #garage
+  h2 {
+  margin: 5px 0 15px;
+  font-size: clamp(34px, min(4.35vw, 6.4dvh), 64px);
+}
+#stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+  #garage
+  .buttons
+  button {
+  flex: 1 0 max-content;
+  font-size: clamp(14px, 1.1vw, 17px);
+  padding: 12px 16px;
+}
+#garage
+  :is(
+    .keyRack,
+    .componentList,
+    .fnNav,
+    .categories,
+    .kits,
+    .shopLinks,
+    .chips > div,
+    .keyNumbers,
+    .fleet button
+  ) {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+#garage :is(.fnNav, .categories, .kits, .shopLinks, .chips > div, .componentList, .keyRack) button {
+  flex: 1;
+  min-width: 0;
+}
+#garage :is(.keyRack, .componentList, .chips, .kits) button {
+  border: 1px solid #535770;
+  border-radius: 5px;
+  background: linear-gradient(#202540ed, #101527ef);
+  font-size: 13px;
+  font-weight: bold;
+}
+#garage :is(.keyRack, .componentList, .chips, .kits, .fleet) button:hover {
+  border-color: #fff;
+}
+#garage :is(.keyRack, .componentList) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 26px;
+  height: 26px;
+}
+#garage .keyRack {
+  gap: 10px;
+  margin: 8px 0 18px;
+}
+#garage .keyRack button {
+  position: relative;
+  text-align: left;
+  color: #c5cada;
+  padding: 11px 12px 13px;
+  background: linear-gradient(135deg, #303049, #151724);
+  border-bottom-width: 4px;
+  isolation: isolate;
+}
+#garage .keyRack button[aria-pressed='true'] {
+  background: var(--tag);
+  color: #161824;
+  border-color: #fffeebaa;
+  border-bottom-color: #0004;
+  box-shadow: 0 6px 26px #0005;
+}
+.keyRack em {
+  position: absolute;
+  right: 11px;
+  top: 13px;
+  font:
+    bold 12px/1.5 Consolas,
+    monospace;
+}
+.keyRack b,
+.keyRack span {
+  display: block;
+}
+.keyRack b {
+  margin: 7px 0 2px;
+  font: bold clamp(14px, 1.25vw, 20px)/1 Arial;
+  letter-spacing: -0.04em;
+}
+.keyRack span {
+  font-weight: 600;
+}
+.logHead,
+.tuneCaption,
+.readout > div:first-child,
+.logHead span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.logHead {
+  border-top: var(--rule);
+  padding-top: 14px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.logHead b,
+.tuneCaption {
+  font:
+    italic 900 23px/1.14 'Arial Black',
+    Arial;
+  letter-spacing: -0.04em;
+}
+.logHead span,
+.fnFlag,
+.keyNumbers span,
+.tuneCaption strong,
+.tuneCaption small,
+.balance,
+.chips legend,
+.voice,
+.take,
+.kits span {
+  font: 750 11px/1.3 Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.logHead span,
+.keyNumbers span,
+.tuneNote {
+  color: #d0d7e7;
+}
+.fnFlag,
+.chips legend span,
+.voice,
+.kits span {
+  color: var(--cool);
+}
+#garage .pip {
+  min-height: 2.95em;
+  font-size: clamp(14px, 1.1vw, 18px);
+  font-weight: 500;
+}
+.keyNumbers {
+  justify-content: space-between;
+  padding: 13px 0 16px;
+  margin-top: 9px;
+  border-top: var(--rule);
+}
+.keyNumbers b {
+  display: block;
+  color: #fff8ec;
+  font:
+    italic 900 clamp(16px, 1.65vw, 25px)/1.2 'Arial Black',
+    Arial;
+  letter-spacing: -0.035em;
+  margin-top: 4px;
+  text-transform: none;
+}
+.keyNumbers span:last-child b,
+.tuneCaption strong,
+.tuneCaption small {
+  color: var(--lime);
+}
+/* The scene holds for the player's signal. Keep the door visible at every size. */
+#stage[data-state='garage'][data-deck='story'] #garage {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 0;
+  display: block;
+  mask-image: none;
+}
+#stage[data-deck='story'] #garage button {
+  pointer-events: auto;
+}
+#stage[data-state='garage'][data-deck='story'] #wash {
+  background: linear-gradient(
+    180deg,
+    #070a18c9,
+    transparent 19%,
+    transparent 51%,
+    #040615d9 83%,
+    #030310fa
+  );
+}
+#stage[data-deck='story'] #mark {
+  visibility: hidden;
+}
+#stage[data-deck='story'] .take {
+  position: absolute;
+  left: var(--pad);
+  top: 5dvh;
+  color: #cde4ef;
+}
+#stage[data-deck='story'] .skip {
+  position: absolute;
+  right: var(--pad);
+  bottom: 5dvh;
+  font-size: 15px;
+  border: 1px solid #fffc;
+  border-radius: 4px;
+  padding: 9px 18px;
+  min-height: 42px;
+  z-index: 1;
+  background: #080b19b0;
+}
+.storyCaption {
+  position: absolute;
+  left: var(--pad);
+  bottom: 6dvh;
+  width: min(72%, 760px);
+  text-shadow: 0 2px 8px #03020a;
+}
+#garage .storyCaption p {
+  max-width: 38ch;
+  font-size: clamp(19px, min(2.1vw, 3.7dvh), 34px);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  margin: 8px 0 16px;
+  text-wrap: balance;
+}
+.voice {
+  color: #8ff9ff;
+  letter-spacing: 0.22em;
+  font-size: clamp(12px, 1.1vw, 18px);
+}
+.voice:before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 0.72em;
+  margin-right: 12px;
+  transform: skew(-20deg);
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px);
+}
+[data-phase='arrival'] .voice {
+  color: #ffd295;
+}
+#stage[data-deck='story'] .storyCaption .buttons button {
+  font: 750 clamp(14px, 1.2vw, 18px)/1 Arial;
+  padding: 0.9em 1.3em;
+  min-height: 44px;
+}
+#garage .storyCaption .go:after {
+  content: none;
+}
+#stage[data-deck='story'] #garage .warn {
+  position: absolute;
+  left: var(--pad);
+  top: 8dvh;
+}
+#stage[data-deck='story'] .storyCaption button:focus:not(:focus-visible) {
+  outline: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .storyCaption {
+    animation: transmit 0.33s ease-out both;
+  }
+  @keyframes transmit {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .readout.changed .rail i + i {
+    transform-origin: left;
+    animation: rise 0.24s ease-out both;
+  }
+  @keyframes rise {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+#garage .fnNav,
+#garage .categories {
+  gap: 0;
+  border-bottom: var(--rule);
+  margin-bottom: 14px;
+}
+#garage .fnNav button,
+#garage .categories button {
+  padding: 10px 0;
+  font-size: 14px;
+  font-weight: 750;
+  border-bottom: 3px solid transparent;
+  color: #c4c9dc;
+  min-height: 40px;
+}
+#garage .fnNav button.active,
+#garage .categories button.active {
+  color: var(--lime);
+  border-color: var(--lime);
+  background: linear-gradient(0deg, #dfff6114, transparent);
+}
+#garage .fnNav button:hover,
+#garage .categories button:hover,
+#garage .shopLinks button:hover {
+  color: white;
+}
+#garage .componentList button {
+  padding: 10px 3px;
+  display: grid;
+  gap: 4px;
+  place-items: center;
+  color: #d5deed;
+}
+#garage .componentList small {
+  color: #b4c3df;
+  font-size: 12px;
+}
+#garage .componentList button[aria-pressed='true'] {
+  border-color: var(--cool);
+  color: var(--cool);
+  background: linear-gradient(#17414b, #0e2735);
+}
+#garage .componentList button[aria-pressed='true'] small {
+  color: #e2fffc;
+}
+.tuneInfo {
+  margin: 16px 0 12px;
+}
+.tuneCaption {
+  align-items: center;
+  gap: 8px;
+}
+.tuneCaption strong {
+  font-size: 13px;
+  letter-spacing: 0.045em;
+}
+.tuneNote,
+.finePrint {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  margin-top: 4px;
+}
+.readouts {
+  margin: 14px 0 8px;
+}
+.readout {
+  margin-top: 9px;
+  font-size: 14px;
+}
+.readout > div:first-child {
+  gap: 7px;
+}
+.readout span {
+  font-size: 13px;
+  color: #dce1f0;
+}
+.readout strong {
+  margin-left: auto;
+  font-weight: bold;
+}
+.readout small {
+  font-size: 12px;
+  color: #c9d1e2;
+}
+.readout s {
+  color: #aab3cb;
+  font-size: 12px;
+  text-decoration: none;
+}
+.readout em {
+  font:
+    bold 13px/1 Consolas,
+    monospace;
+  text-align: right;
+}
+.readout.changed em {
+  color: var(--lime);
+  min-width: 42px;
+}
+.readout.changed strong {
+  color: var(--cool);
+}
+.rail {
+  height: 5px;
+  margin-top: 4px;
+  background: #3e4057b5;
+  position: relative;
+}
+.rail i {
+  height: 100%;
+  background: #929bbc;
+  display: block;
+  position: absolute;
+}
+.readout.changed .rail i {
+  background: #5db9be;
+}
+.readout.changed .rail i + i {
+  background: var(--lime);
+  min-width: 2px;
+}
+.finePrint,
+.balance {
+  display: block;
+  color: #b6bfd6;
+  font-size: 12px;
+  margin: 9px 0 0;
+}
+.balance {
+  text-align: center;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+.shifts {
+  font-size: 12px;
+  line-height: 1.5;
+  background: #101226cc;
+  padding: 7px 10px;
+  border-radius: 4px;
+}
+.shifts span {
+  color: #bbc8de;
+}
+.shifts div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shifts div:last-child {
+  color: var(--cool);
+}
+.shifts b {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  background: #3a415b;
+}
+.shifts i {
+  position: absolute;
+  width: 2px;
+  height: 6px;
+  background: currentColor;
+}
+#garage .shopLinks {
+  margin-top: 7px;
+  gap: 12px;
+}
+#garage .shopLinks button {
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #cce3fc;
+  white-space: nowrap;
+}
+#garage .shopLinks button:first-child {
+  text-align: left;
+}
+#garage .shopLinks button:last-child {
+  text-align: right;
+}
+#stage[data-deck='shop'] #garage .buttons {
+  margin: 0;
+}
+
+/* Free styling stays on the model until the look is saved or discarded. */
+#garage .kits {
+  align-items: center;
+  margin: 6px 0 12px;
+}
+.kits span {
+  margin-right: 7px;
+}
+#garage .kits button {
+  padding: 6px 2px;
+  min-height: 40px;
+  border-bottom: 3px solid var(--color);
+}
+#garage .kits button:hover {
+  color: var(--color);
+}
+#garage .categories button {
+  font-size: 13px;
+}
+.chips {
+  border: none;
+  padding: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+.chips legend {
+  padding: 0 0 7px;
+  display: block;
+}
+.chips legend span {
+  margin-left: 10px;
+  letter-spacing: 0.04em;
+}
+#garage .chips button {
+  padding: 6px 1px;
+  min-height: 43px;
+  font-size: 12px;
+}
+#garage .chips button[aria-pressed='true'],
+#garage .fleet button[aria-pressed='true'] {
+  border-color: var(--cool);
+  box-shadow: inset 0 0 0 1px var(--cool);
+  color: var(--cool);
+}
+#garage :is(.paint, .rim, .accent, .glow) button {
+  padding: 4px;
+}
+.chips i {
+  display: block;
+  box-sizing: border-box;
+  height: 31px;
+  border-radius: 2px;
+}
+#garage .paint > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.chips svg {
+  display: block;
+  margin: auto auto 4px;
+  width: 42px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.chips .graphic,
+.foil {
+  height: 32px;
+  width: 54px;
+  max-width: 90%;
+  margin: 2px auto 7px;
+  background: #4b5371;
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+}
+.chips .g1 {
+  background: linear-gradient(
+    90deg,
+    #414965 31%,
+    currentColor 31% 47%,
+    #414965 47% 53%,
+    currentColor 53% 69%,
+    #414965 69%
+  );
+}
+.chips .g2 {
+  background: repeating-linear-gradient(
+    120deg,
+    #414965 0 15px,
+    currentColor 15px 19px,
+    #414965 19px 23px,
+    currentColor 23px 30px
+  );
+}
+.chips .g3:before {
+  content: '33';
+  font: italic 900 23px/32px Arial;
+  color: white;
+}
+.chips .foil {
+  background: currentColor;
+  clip-path: polygon(3% 78%, 14% 78%, 26% 54%, 74% 54%, 86% 78%, 97% 78%, 100% 100%, 0 100%);
+}
+.chips .f0 {
+  clip-path: polygon(
+    5% 46%,
+    95% 46%,
+    95% 61%,
+    77% 61%,
+    85% 80%,
+    100% 80%,
+    100% 100%,
+    0 100%,
+    0 80%,
+    15% 80%,
+    23% 61%,
+    5% 61%
+  );
+}
+.chips .f2 {
+  clip-path: polygon(
+    0 12%,
+    100% 12%,
+    100% 34%,
+    78% 34%,
+    78% 76%,
+    94% 76%,
+    100% 100%,
+    0 100%,
+    6% 76%,
+    22% 76%,
+    22% 34%,
+    0 34%,
+    0 20%,
+    31% 20%,
+    31% 76%,
+    69% 76%,
+    69% 34%,
+    31% 34%,
+    31% 18%,
+    0 18%
+  );
+}
+.chips.glow button:first-child i {
+  background: linear-gradient(145deg, #101020 48%, #ff7467 48% 52%, #101020 52%) !important;
+}
+#stage[data-deck='studio'] #garage .buttons .go:after {
+  content: none;
+}
+#garage .fleet {
+  display: grid;
+  gap: 5px;
+  margin: 15px 0;
+}
+.fleet button {
+  border: 1px solid #ffffff38;
+  border-radius: 6px;
+  background: #151932d4;
+  padding: 9px 13px;
+  text-align: left;
+  min-height: 49px;
+  align-items: center !important;
+}
+.fleet i {
+  width: 22px;
+  transform: skew(-12deg);
+  height: 27px;
+  margin-right: 8px;
+}
+.fleet small {
+  display: block;
+  color: #c0cae0;
+  font-size: 12px;
+}
+.fleet b {
+  margin-left: auto;
+  font:
+    italic 900 21px 'Arial Black',
+    Arial;
+}
+#inspect {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  border: 1px solid #ffffff4d;
+  border-radius: 40px;
+  background: #0b1026ec;
+  font: bold 14px Arial;
+  z-index: 5;
+  white-space: nowrap;
+}
+#inspect:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#inspect button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 42px;
+  font-size: 24px;
+}
+#inspect #closeInspect {
+  background: var(--lime);
+  padding: 0 20px;
+  color: #08091c;
+  font: bold 15px Arial;
+}
+#inspect #saveCar {
+  font: bold 14px Arial;
+  padding: 0 9px;
+  color: var(--lime);
+}
+@media (max-width: 470px) {
+  #inspect span {
+    display: none;
+  }
+  #inspect {
+    gap: 2px !important;
+  }
+  #inspect #closeInspect {
+    padding-inline: 12px;
+  }
+}
+#stage.inspecting #garage,
+#stage.inspecting #turntable,
+#stage.inspecting #routeMap,
+#stage.inspecting #wash {
+  display: none !important;
+}
+#stage.inspecting {
+  touch-action: none;
+  cursor: grab;
+}
+#stage.inspecting:active {
+  cursor: grabbing;
+}
+@media (max-width: 1120px), (max-height: 730px) {
+  .componentList button svg {
+    height: 21px !important;
+  }
+  .kits span {
+    display: none;
+  }
+  #garage .componentList button {
+    padding: 7px 2px;
+    gap: 2px;
+  }
+  #garage .keyRack button {
+    padding: 9px 8px;
+  }
+  #garage .keyRack b {
+    font-size: clamp(12px, 1.8vw, 16px);
+  }
+  #garage .fnNav {
+    margin-bottom: 9px;
+  }
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+    #garage
+    .buttons
+    button {
+    padding: 10px 12px;
+  }
+  #garage .shopLinks button {
+    font-size: 13px;
+  }
+  #garage .tuneInfo {
+    margin: 12px 0;
+  }
+  .tuneCaption {
+    font-size: 20px;
+  }
+}
+@media (orientation: portrait) {
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+    #garage {
+    bottom: 28.5dvh;
+  }
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+    #garage
+    h2 {
+    font-size: 30px;
+    margin: 4px 0 7px;
+  }
+  #garage .fnNav button,
+  #garage .categories button {
+    padding: 7px 0;
+    min-height: 34px;
+  }
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection']) #garage .bar {
+    margin-bottom: 4px;
+  }
+  #stage[data-deck='shop'] #garage .readout {
+    margin-top: 6px;
+  }
+  #stage[data-deck='story'] #garage .take {
+    top: 11dvh;
+    font-size: 11px;
+  }
+  #stage[data-deck='story'] .skip {
+    top: 11dvh;
+    right: var(--pad);
+    bottom: auto;
+    border: none;
+    background: transparent;
+    min-height: 25px;
+    padding: 0;
+  }
+  #stage[data-deck='story'] .storyCaption {
+    bottom: 7dvh;
+    width: 90%;
+  }
+  #garage .storyCaption p {
+    font-size: clamp(19px, 5.2vw, 27px);
+  }
+  #stage[data-deck='story'] .storyCaption .buttons {
+    flex-wrap: wrap;
+  }
+  #stage[data-deck='story'] .storyCaption .buttons button {
+    padding: 11px;
+  }
+  #garage .keyRack {
+    margin: 5px 0 13px;
+    gap: 6px;
+  }
+  .keyNumbers span,
+  .logHead span {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  #garage .chips button {
+    font-size: 11px;
+  }
+  #garage .shopLinks {
+    gap: 3px;
+  }
+  #garage .finePrint {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'], [data-phase='keys'])
+    #garage
+    h2 {
+    font-size: 28px;
+    margin: 2px 0 5px;
+  }
+  #stage[data-deck='story'] .storyCaption {
+    bottom: 4dvh;
+    width: 77%;
+  }
+  #garage .storyCaption p {
+    font-size: 17px;
+    margin: 3px 0 9px;
+    max-width: 60ch;
+  }
+  #stage[data-deck='story'] .storyCaption .buttons button {
+    min-height: 36px;
+    padding: 8px 13px;
+  }
+  #stage[data-deck='story'] #garage .take {
+    top: 15px;
+  }
+  #stage[data-deck='story'] .skip {
+    right: 3vw;
+    padding: 6px 11px;
+    min-height: 36px;
+  }
+  #stage[data-state='garage'] #garage .fnNav {
+    position: sticky;
+    top: -5px;
+    z-index: 2;
+    background: #090b1df5;
+  }
+  #stage[data-phase='keys'] #garage .buttons {
+    position: sticky;
+    bottom: 0;
+    background: #070b1c;
+    box-shadow: 0 5px #070b1c;
+    padding-top: 5px;
+  }
+}
+@media (max-width: 365px) {
+  #stage[data-deck='studio'] #garage .buttons button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  #garage .shopLinks button {
+    font-size: 11px;
+  }
+  .readout span,
+  .readout strong,
+  .readout.changed em {
+    font-size: 12px;
+  }
+  #garage .keyRack button {
+    padding-inline: 5px;
+  }
+}
+/* The decision and the car stay in view together on the short workshop deck. */
+@media (max-height: 895px), (orientation: portrait) {
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection']) #garage .bar {
+    margin-bottom: 3px;
+  }
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection']) #garage .workTitle {
+    display: flex;
+    align-items: center;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #stage:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection']) #garage h2 {
+    font-size: clamp(23px, min(3.5vw, 4.8dvh), 43px);
+    margin: 6px 0;
+  }
+  #garage .workTitle .label {
+    text-align: right;
+    font-size: 10px;
+  }
+  #garage .fnNav {
+    margin-bottom: 9px;
+  }
+  #garage .fnNav button {
+    padding: 6px 0;
+    min-height: 35px;
+  }
+  #garage .componentList button {
+    padding: 6px 1px;
+    gap: 3px;
+  }
+  #garage .componentList button svg {
+    height: 20px;
+  }
+  #garage .tuneInfo {
+    margin: 10px 0;
+  }
+  #garage .readouts {
+    margin: 8px 0;
+  }
+  #garage .readout {
+    margin-top: 6px;
+  }
+  #garage .shopLinks {
+    margin-top: 3px;
+  }
+  #garage .categories {
+    margin-bottom: 6px;
+  }
+  .chips {
+    margin: 10px 0;
+  }
+}
+@media (orientation: portrait) {
+  #stage[data-state='garage']:is([data-deck='shop'], [data-deck='studio'], [data-deck='collection'])
+    #garage {
+    bottom: 27dvh;
+    padding-bottom: 4px;
+  }
+  #garage .chips {
+    margin: 6px 0;
+  }
+  #garage .tuneInfo {
+    margin: 7px 0;
+  }
+  #garage .workTitle .label {
+    letter-spacing: 0.04em;
+  }
+  #garage .componentList button {
+    font-size: 12px;
+  }
+  #garage .balance {
+    margin-top: 5px;
+  }
+  #garage .readouts {
+    margin: 7px 0;
+  }
+  #garage .readout {
+    margin-top: 5px;
+  }
+  #garage .finePrint {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  #stage[data-deck='shop'] #garage .tuneInfo:has(.shifts) .readout:not(.changed) {
+    display: none;
+  }
+  #stage[data-deck='shop'] #garage .componentList button {
+    padding-block: 4px;
+  }
+  #stage[data-deck='shop'] #garage .rail {
+    height: 4px;
+    margin-top: 2px;
+  }
+  #stage[data-deck='shop'] #garage .shopLinks button {
+    min-height: 32px;
+  }
+  #garage .rail {
+    height: 4px;
+    margin-top: 2px;
+  }
+  #garage .chips.paint button {
+    min-height: 36px;
+  }
+  #garage .chips.paint i {
+    height: 25px;
+  }
+  #garage .tuneCaption {
+    font-size: 18px;
+  }
+  #garage .shifts {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  #garage .shifts span {
+    display: none;
+  }
+  #garage .shifts div:after {
+    content: 'km/h';
+    font-size: 10px;
+  }
+  #stage:is([data-deck='studio'], [data-deck='shop']) #garage .buttons button {
+    min-height: 40px;
+    padding-block: 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #stage[data-phase='keys'] #garage .keyRack {
+    margin: 5px 0 8px;
+  }
+  #stage[data-phase='keys'] #garage .keyRack button {
+    display: grid;
+    padding: 6px 5px;
+    grid-template-columns: 19px 1fr;
+    gap: 2px 5px;
+  }
+  #garage .keyRack svg {
+    align-self: center;
+    width: 18px;
+    height: 18px;
+    grid-row: 1/3;
+  }
+  #garage .keyRack em {
+    display: none;
+  }
+  #garage .keyRack b {
+    margin: 0;
+  }
+  #garage .logHead {
+    padding-top: 6px;
+  }
+  #stage[data-phase='keys'] #garage h2 {
+    font-size: 23px;
+  }
+  #stage[data-phase='keys'] #garage .bar {
+    margin: 0;
+  }
+  #stage[data-phase='keys'] #garage .pip {
+    font-size: 13px;
+    margin: 4px 0;
+    max-width: none;
+  }
+  #stage[data-phase='keys'] #garage .keyNumbers {
+    padding: 5px 0;
+    margin: 4px 0;
+  }
+  #stage[data-phase='keys'] #garage .buttons {
+    box-shadow: 0 16px #070b1c;
+  }
+  #stage[data-phase='keys'] #garage .fnFlag {
+    display: none;
+  }
+  #stage[data-phase='keys'] #garage .keyNumbers {
+    margin: 0;
+    padding: 4px 0;
+  }
+  #stage[data-phase='keys'] #garage .pip {
+    min-height: 0;
+    margin: 3px 0;
+    line-height: 1.3;
+  }
+  #stage[data-phase='keys'] #garage .keyRack {
+    margin: 2px 0 4px;
+  }
+  #stage[data-phase='keys'] #garage .buttons button {
+    min-height: 36px;
+    padding: 6px;
+  }
+  #garage .componentList button {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+  #garage .componentList button svg {
+    display: none;
+  }
+  #stage[data-state='garage'] #garage .fnNav {
+    position: static;
+  }
+  #garage .readout {
+    margin-top: 5px;
+  }
+  #garage .rail {
+    margin-top: 2px;
+    height: 4px;
+  }
+  #garage .readout:not(.changed) {
+    display: none;
+  }
+  #garage .shifts {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  #garage .shifts span {
+    display: none;
+  }
+  #garage .shifts div:after {
+    content: 'km/h';
+    font-size: 10px;
+  }
+  #garage .finePrint {
+    font-size: 11px;
+  }
+  #garage .shopLinks {
+    margin-bottom: 5px;
+  }
+  #garage .kits button,
+  #garage .categories button,
+  #garage .fnNav button {
+    min-height: 32px;
+    padding: 5px 2px;
+  }
+  #garage .kits {
+    margin: 0 0 6px;
+  }
+  #garage .chips {
+    margin: 3px 0 6px;
+  }
+  #garage .chips button {
+    min-height: 34px;
+  }
+  #garage .chips i {
+    height: 22px;
+  }
+  #garage .chips .g3:before {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  #garage .chips legend {
+    padding-bottom: 3px;
+  }
+}
+@media (orientation: landscape) and (max-height: 485px),
+  (orientation: portrait) and (max-height: 815px) {
+  #stage[data-state='garage']:is([data-deck='studio'], [data-deck='shop']) #garage {
+    padding-bottom: 0;
+    mask-image: none;
+    scroll-padding-bottom: 72px;
+  }
+  #garage .shopLinks {
+    margin-bottom: 3px;
+  }
+  #garage .tuneFoot,
+  #stage[data-deck='studio'] #garage .buttons {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    padding: 5px 0;
+    background: #080a1b;
+  }
+  #garage .tuneFoot .balance {
+    margin-top: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #stage:is([data-deck='studio'], [data-deck='shop']) #garage .workTitle {
+    display: none;
+  }
+  #stage:is([data-deck='studio'], [data-deck='shop']) #garage .bar {
+    margin: 0;
+  }
+  #stage:is([data-deck='studio'], [data-deck='shop']) #garage .buttons button {
+    min-height: 34px;
+    padding: 8px;
+  }
+  #stage[data-deck='shop'] #garage .tuneCaption {
+    font-size: 17px;
+  }
+  #stage[data-deck='shop'] #garage .finePrint {
+    display: none;
+  }
+  #stage[data-deck='shop'] #garage .tuneNote {
+    font-size: 12px;
+  }
+  #stage[data-deck='shop'] #garage .tuneInfo {
+    margin: 5px 0;
+  }
+  #garage .tuneInfo .readout {
+    margin-top: 2px;
+  }
+  #garage .tuneInfo .readouts {
+    margin: 5px 0 1px;
+  }
+  #garage .tuneInfo .shifts {
+    margin-top: 10px;
+  }
+  #garage .chips.paint > div {
+    display: flex;
+    gap: 3px;
+  }
+  #garage .chips.paint button {
+    padding: 2px;
+    min-height: 30px;
+  }
+  #garage .chips.paint i {
+    height: 24px;
+  }
+  #garage .chips svg {
+    width: 28px;
+    height: 27px;
+  }
+  #garage .chips.wheels button {
+    padding: 3px;
+  }
+  #garage .chips.rim button {
+    min-height: 28px;
+    padding: 2px;
+  }
+  #garage .chips.glow button {
+    min-height: 28px;
+    padding: 2px;
+  }
+  #garage .chips.accent button {
+    min-height: 28px;
+    padding: 2px;
+  }
+}
+@media (orientation: portrait) and (max-height: 775px) {
+  #stage[data-phase='keys'] #garage .keyRack button {
+    padding: 6px 7px;
+  }
+  #stage[data-phase='keys'] #garage .keyRack b {
+    margin-block: 2px;
+  }
+  #stage[data-phase='keys'] #garage .bar {
+    margin-bottom: 4px;
+  }
+  #stage[data-phase='keys'] #garage .keyRack {
+    margin: 3px 0 7px;
+  }
+  #stage[data-phase='keys'] #garage .logHead {
+    padding-top: 8px;
+  }
+  #stage[data-phase='keys'] #garage h2 {
+    margin: 3px 0 5px;
+  }
+  #stage[data-phase='keys'] #garage .keyNumbers {
+    margin-top: 4px;
+    padding: 6px 0 8px;
+  }
+  #stage[data-phase='keys'] #garage .pip {
+    font-size: 13px;
+    min-height: 0;
+    margin-block: 6px;
+  }
+  #stage[data-phase='keys'] #garage .buttons {
+    position: sticky;
+    bottom: 0;
+    background: #090b1d;
+    box-shadow: 0 16px #090b1d;
+  }
+  #stage[data-deck='shop'] #garage .componentList button svg {
+    display: none;
+  }
+  #stage[data-deck='shop'] #garage .readout:not(.changed) {
+    display: none;
+  }
+  #stage:is([data-deck='shop'], [data-deck='studio']) #garage .workTitle {
+    display: none;
+  }
+}

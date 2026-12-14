@@ -1,4 +1,5 @@
 import { createPageMetadata } from '@/lib/metadata'
+import { clubPath, midnightPublished } from '@/lib/midnight'
 import {
   AtlasPreview,
   BenchPreview,
@@ -17,8 +18,9 @@ const stillAtlasUrl = '/playground/still-atlas'
 
 export const metadata = createPageMetadata({
   title: 'Playground | Geometry, games and curious worlds',
-  description:
-    'Explore Treehouse Arcade, make a geometric print or spin a gallery of artwork. Play Rooftail, Wickwing and The Portal Keeper in your browser.',
+  description: midnightPublished
+    ? 'Play Midnight Motor Club and three more free browser games in Treehouse Arcade. Make a geometric print or spin a gallery of artwork.'
+    : 'Explore Treehouse Arcade, make a geometric print or spin a gallery of artwork. Play Rooftail, Wickwing and The Portal Keeper in your browser.',
   path: '/playground',
   image: { url: '/share/playground', alt: 'The Playground, with the Portal Keeper observatory' },
 })
@@ -67,8 +69,18 @@ export default function PlaygroundPage() {
           </g>
         </svg>
         <p>
-          I gave a photo gallery gravity and the fireflies a game of their own. Then a little fox
-          moved into the treehouse.
+          {midnightPublished ? (
+            <>
+              I gave a photo gallery gravity and the fireflies a game of their own. The keys by the
+              treehouse window start{' '}
+              <a className="whitespace-nowrap underline underline-offset-4" href={clubPath}>
+                Midnight Motor Club
+              </a>
+              .
+            </>
+          ) : (
+            'I gave a photo gallery gravity and the fireflies a game of their own. Then a little fox moved into the treehouse.'
+          )}
           <Link className="folio-text-link playground-arcade" href="/arcade" prefetch={false}>
             Enter Treehouse Arcade <ArrowUpRight size={18} />
           </Link>

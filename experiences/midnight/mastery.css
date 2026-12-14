@@ -1,0 +1,233 @@
+/* The driver keeps one set of five times for each stock model. */
+#garage .bar .masterLink {
+  color: #f6d68f;
+  min-height: 38px;
+  white-space: nowrap;
+  margin-inline: auto;
+}
+#garage .bar .masterLink:hover {
+  color: #fff2ca;
+  text-decoration: underline;
+}
+#stage[data-deck='quick'] #garage .bar > .driver {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#stage[data-deck='quick'] #garage .bar .back {
+  flex: none;
+}
+#stage[data-deck='quick'] #garage .bar {
+  column-gap: 8px;
+}
+#stage[data-deck='mastery'] #garage h2 {
+  font-size: clamp(24px, min(4.05vw, 5.6dvh), 54px);
+  line-height: 0.96;
+}
+.masterSummary,
+.masterHeading,
+.masterStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.masterSummary {
+  min-height: 35px;
+  font: 14px/1.25 Arial;
+}
+.masterSummary b {
+  color: #ffdc94;
+}
+#garage .masterRoad {
+  padding: 7px 13px;
+  color: #fff7e8;
+  background: linear-gradient(100deg, #181c36e8, #1b203cca);
+  border: 1px solid #8d9fc651;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  text-align: left;
+  font: 16px/1.1 Arial;
+}
+#garage .masterRoad:hover,
+#garage .masterRoad:focus-visible {
+  background: #22294bf5;
+  border-color: #8bf2f9;
+}
+.masterHeading {
+  margin-bottom: 5px;
+}
+.masterHeading b {
+  font-weight: 900;
+  margin-right: auto;
+}
+.masterHeading strong {
+  font-size: 13px;
+}
+.masterHeading i {
+  color: #a4eaf7;
+  font-style: normal;
+}
+.masterMark {
+  width: 18px;
+  color: #91a0c1;
+}
+.masterStrip {
+  gap: 2px;
+  line-height: 1.3;
+  text-align: left;
+  font-family: Arial, sans-serif;
+}
+.masterStrip span {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+}
+.masterStrip span:last-child {
+  border-left: 1px solid #95a5c866;
+  padding-left: 4%;
+  color: #dfff6b;
+}
+.masterStrip small {
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+}
+.masterStrip b {
+  font-size: clamp(14px, 1.2vw, 19px);
+  color: #f8f6fc;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+}
+.masterTimes {
+  padding: 11px 10px;
+  background: linear-gradient(100deg, #131733de, #11152dd8);
+  border-block: 1px solid #adbada3b;
+}
+.masterResult {
+  font-weight: 700;
+  color: var(--lime);
+}
+:is(.masterStrip span, .masterResult, .masterHeading *)[data-rank='1'] {
+  color: #ffae82;
+}
+:is(.masterStrip span, .masterResult, .masterHeading *)[data-rank='2'] {
+  color: #c2e6ff;
+}
+:is(.masterStrip span, .masterResult, .masterHeading *)[data-rank='3'] {
+  color: #ffdb76;
+}
+@media (orientation: landscape) and (max-height: 620px), (max-width: 780px) {
+  #garage .bar .masterLink {
+    font-size: 13px;
+  }
+  #garage .masterRoad {
+    padding: 5px 9px;
+  }
+  .masterSummary {
+    font-size: 13px;
+    min-height: 31px;
+  }
+  .masterStrip b {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .masterTimes {
+    padding: 6px 7px;
+  }
+  .masterHeading {
+    margin-bottom: 4px;
+  }
+}
+@media (max-height: 820px) and (orientation: landscape), (orientation: portrait) {
+  #stage[data-deck='mastery'] #garage .bar {
+    margin-bottom: 5px;
+  }
+  #stage[data-deck='mastery'] #garage h2 {
+    margin-block: 4px 8px;
+  }
+  #stage[data-deck='mastery'] #garage .masterMark {
+    width: 16px;
+  }
+  #garage .masterRoad {
+    margin-bottom: 5px;
+  }
+}
+@media (orientation: portrait), (max-height: 500px) {
+  #stage[data-deck='mastery'] #garage .label {
+    display: none;
+  }
+  #stage[data-deck='mastery'] #garage .masterRoad {
+    font-size: 15px;
+  }
+}
+@media (orientation: portrait) and (max-height: 825px), (max-height: 550px) {
+  #stage[data-deck='quick'] #garage:has(.masterTimes) > .buttons {
+    position: sticky;
+    bottom: 0;
+    padding: 4px 0;
+    z-index: 2;
+    background: #080a1b;
+    box-shadow: 0 14px #080a1b;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) {
+    scroll-padding-bottom: 50px;
+  }
+}
+@media (orientation: portrait) and (max-height: 760px),
+  (orientation: landscape) and (max-height: 460px) {
+  #stage[data-deck='quick'] #garage:has(.masterTimes) > :is(.label, h2, p:not([role='alert'])) {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .ghostLoad {
+    padding-block: 4px;
+    font-size: 12px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .ghostLoad button {
+    padding: 5px 7px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .masterLink {
+    min-height: 32px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .pick {
+    min-height: 36px;
+    padding: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .pick button {
+    min-height: 36px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .masterTimes {
+    padding-block: 4px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) .tabs {
+    margin-bottom: 4px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) > .buttons {
+    margin-top: 0;
+  }
+}
+@media (max-width: 355px), (orientation: landscape) and (max-width: 680px) {
+  .masterStrip small {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .masterStrip b {
+    font-size: 13px;
+  }
+  .masterStrip span:last-child {
+    padding-left: 2%;
+  }
+  #garage .bar .masterLink {
+    font-size: 12px;
+  }
+  #garage .masterHeading {
+    font-size: 14px;
+  }
+  #garage .masterSummary {
+    font-size: 12px;
+  }
+}

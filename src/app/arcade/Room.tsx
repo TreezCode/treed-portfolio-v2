@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, Pause, Play, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, Pause, Play, Users, X } from 'lucide-react'
 import ChamberVista from '@/components/portal-keeper/ChamberVista'
+import { clubhouse, clubPath, raceNight } from '@/lib/midnight'
 import { readShelf, empty, chambers } from './keepsakes'
 import { illuminate } from './light'
+import Keyring from './Keyring'
 import st from './room.module.css'
 
 const games = [
@@ -36,6 +38,19 @@ const games = [
     hint: 'Turn mirrors to wake six miniature worlds.',
     clue: 'Step through a portal to keep a glimpse of its world in the mirror.',
   },
+  ...(clubhouse
+    ? [
+        {
+          id: 'midnight-motor-club',
+          name: 'Midnight Motor Club',
+          short: '',
+          genre: 'Racing',
+          object: 'The starter key',
+          hint: raceNight ? '' : 'Build a garage and chase five champions.',
+          clue: 'Buy your first car in Midnight Motor Club to put its name on the key ring.',
+        },
+      ]
+    : []),
 ]
 function Jewel() {
   return (
@@ -55,11 +70,21 @@ export default function Room() {
   const pane = useRef<HTMLCanvasElement>(null)
   const book = useRef<HTMLDialogElement>(null)
   const resting = paused || reduced || reading
-  const collection = [shelf.morrow, shelf.lights, !!shelf.vista]
+  const { driver, starter } = shelf.keys
+  const collection = [shelf.morrow, shelf.lights, !!shelf.vista, !!starter]
+  const tally = collection.filter(Boolean).length
   const rewards = [
     'Morrow swims across the window.',
     'Your fireflies are at home in the treehouse.',
     shelf.vista && chambers[shelf.vista] + ' shines in the mirror.',
+    starter &&
+      (starter.medal
+        ? 'You beat Astra in the ' +
+          starter.name +
+          '. Pip left the spare key to Bay 01 on your ring.'
+        : 'The ' +
+          starter.name +
+          ' was your first car. Bring it back to Sable Pass for one last race with Astra.'),
   ]
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)')
@@ -89,7 +114,12 @@ export default function Room() {
   }, [shelf, resting])
 
   return (
-    <main className={st.root} id="main-content" tabIndex={-1}>
+    <main
+      className={st.root}
+      id="main-content"
+      tabIndex={-1}
+      data-clubhouse={clubhouse || undefined}
+    >
       <div className={st.stage}>
         <header className={st.header}>
           <Link
@@ -107,7 +137,7 @@ export default function Room() {
           <div className={st.tools}>
             <button
               type="button"
-              aria-label={'Keepsakes, ' + collection.filter(Boolean).length + ' of 3'}
+              aria-label={'Keepsakes, ' + tally + ' of ' + games.length}
               title="Keepsakes"
               onClick={() => {
                 book.current?.showModal()
@@ -116,7 +146,9 @@ export default function Room() {
             >
               <BookOpen size={19} />
               <span>Keepsakes</span>
-              <b>{collection.filter(Boolean).length}/3</b>
+              <b>
+                {tally}/{games.length}
+              </b>
             </button>
             {!reduced && (
               <button
@@ -131,100 +163,126 @@ export default function Room() {
           </div>
         </header>
         <div className={st.workshop} data-active={active ?? 'none'} data-still={resting}>
-          <div className={st.art}>
-            <picture>
-              <source media="(max-width: 730px)" srcSet="/portfolio/arcade/room-small.webp" />
-              {/* The two versions have identical proportions so targets and painted objects align. */}
-              <img
-                src="/portfolio/arcade/room.webp"
-                width="1672"
-                height="941"
-                draggable={false}
-                alt="A fox’s red mailbag, a jar of fireflies and a brass mirror beneath the round treehouse window."
-                fetchPriority="high"
-              />
-            </picture>
-            {shelf.vista && (
-              <svg
-                className={st.vista}
-                data-room={shelf.vista}
-                viewBox="205 156 350 415"
-                preserveAspectRatio="xMidYMid slice"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="arcadegold">
-                    <stop stopColor="#ffad51" />
-                    <stop offset="1" stopColor="#fff4bc" />
-                  </linearGradient>
-                  <radialGradient id="arcadeglow">
-                    <stop stopColor="#ffe9ae" />
-                    <stop offset="1" stopColor="#ffdd9e" stopOpacity="0" />
-                  </radialGradient>
-                  <path
-                    id="arcadestar"
-                    d="M0-12L3-3 10 0 3 3 0 12 -3 3 -10 0 -3-3Z"
-                    fill="#fff6cd"
-                  />
-                </defs>
-                {shelf.vista === 'observatory' ? (
-                  <>
-                    <circle cx="380" cy="342" r="92" fill="url(#arcadeglow)" />
-                    <circle cx="380" cy="342" r="23" fill="#fff5b1" />
-                    {[0, 60, 120].map((angle) => (
-                      <ellipse
-                        key={angle}
-                        cx="380"
-                        cy="342"
-                        rx="150"
-                        ry="59"
-                        fill="none"
-                        stroke="url(#arcadegold)"
-                        strokeWidth="4"
-                        transform={'rotate(' + angle + ' 380 342)'}
-                      />
-                    ))}
-                    <circle cx="530" cy="342" r="13" fill="#9efefe" />
-                    <circle cx="305" cy="472" r="19" fill="#ffc478" />
-                    <circle cx="305" cy="212" r="11" fill="#fafbff" />
-                  </>
-                ) : (
-                  <ChamberVista room={shelf.vista} prefix="arcade" />
-                )}
-              </svg>
-            )}
-            <canvas width="1672" height="941" ref={pane} aria-hidden="true" />
+          <div className={st.panorama}>
+            <div className={st.art}>
+              <picture>
+                <source media="(max-width: 730px)" srcSet="/portfolio/arcade/room-small.webp" />
+                {/* The two versions have identical proportions so targets and painted objects align. */}
+                <img
+                  src="/portfolio/arcade/room.webp"
+                  width="1672"
+                  height="941"
+                  draggable={false}
+                  alt={
+                    clubhouse
+                      ? 'A red mailbag, glowing fireflies, a brass mirror and a set of car keys by the treehouse window.'
+                      : 'A fox’s red mailbag, a jar of fireflies and a brass mirror beneath the round treehouse window.'
+                  }
+                  fetchPriority="high"
+                />
+              </picture>
+              {shelf.vista && (
+                <svg
+                  className={st.vista}
+                  data-room={shelf.vista}
+                  viewBox="205 156 350 415"
+                  preserveAspectRatio="xMidYMid slice"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="arcadegold">
+                      <stop stopColor="#ffad51" />
+                      <stop offset="1" stopColor="#fff4bc" />
+                    </linearGradient>
+                    <radialGradient id="arcadeglow">
+                      <stop stopColor="#ffe9ae" />
+                      <stop offset="1" stopColor="#ffdd9e" stopOpacity="0" />
+                    </radialGradient>
+                    <path
+                      id="arcadestar"
+                      d="M0-12L3-3 10 0 3 3 0 12 -3 3 -10 0 -3-3Z"
+                      fill="#fff6cd"
+                    />
+                  </defs>
+                  {shelf.vista === 'observatory' ? (
+                    <>
+                      <circle cx="380" cy="342" r="92" fill="url(#arcadeglow)" />
+                      <circle cx="380" cy="342" r="23" fill="#fff5b1" />
+                      {[0, 60, 120].map((angle) => (
+                        <ellipse
+                          key={angle}
+                          cx="380"
+                          cy="342"
+                          rx="150"
+                          ry="59"
+                          fill="none"
+                          stroke="url(#arcadegold)"
+                          strokeWidth="4"
+                          transform={'rotate(' + angle + ' 380 342)'}
+                        />
+                      ))}
+                      <circle cx="530" cy="342" r="13" fill="#9efefe" />
+                      <circle cx="305" cy="472" r="19" fill="#ffc478" />
+                      <circle cx="305" cy="212" r="11" fill="#fafbff" />
+                    </>
+                  ) : (
+                    <ChamberVista room={shelf.vista} prefix="arcade" />
+                  )}
+                </svg>
+              )}
+              <canvas width="1672" height="941" ref={pane} aria-hidden="true" />
+            </div>
+            {clubhouse && <Keyring {...shelf.keys} />}
           </div>
           <nav className={st.shelf} aria-label="Choose a game">
-            {games.map((g, i) => (
-              <a
-                className={st.game}
-                key={g.id}
-                href={'/play/' + g.id}
-                aria-label={'Play ' + g.name + (g.short ? ' ' + g.short : '')}
-                onFocus={() => choose(i)}
-                onBlur={() => choose(null)}
-                onPointerEnter={() => choose(i)}
-                onPointerLeave={() => choose(null)}
-              >
-                <span className={st.target} aria-hidden="true">
-                  <span className={st.spark}>
-                    <Jewel />
+            {games.map((g, i) => {
+              const game = (
+                <a
+                  className={st.game}
+                  key={g.id}
+                  href={'/play/' + g.id}
+                  aria-label={'Play ' + g.name + (g.short ? ' ' + g.short : '')}
+                  onFocus={() => choose(i)}
+                  onBlur={() => choose(null)}
+                  onPointerEnter={() => choose(i)}
+                  onPointerLeave={() => choose(null)}
+                >
+                  <span className={st.target} aria-hidden="true">
+                    <span className={st.spark}>
+                      <Jewel />
+                    </span>
                   </span>
-                </span>
-                <span className={st.label}>
-                  <span className={st.genre}>{g.genre}</span>
-                  <span className={st.name}>
-                    {g.name}
-                    {g.short && <em> {g.short}</em>}
+                  <span className={st.label}>
+                    <span className={st.genre}>{g.genre}</span>
+                    <span className={st.name}>
+                      {g.name}
+                      {g.short && <em> {g.short}</em>}
+                    </span>
+                    {g.hint && <span className={st.hint}>{g.hint}</span>}
+                    <span className={st.go}>
+                      <ArrowUpRight size={19} />
+                    </span>
                   </span>
-                  <span className={st.hint}>{g.hint}</span>
-                  <span className={st.go}>
-                    <ArrowUpRight size={19} />
-                  </span>
-                </span>
-              </a>
-            ))}
+                </a>
+              )
+              if (g.id !== 'midnight-motor-club') return game
+              return (
+                <div key={g.id} className={st.club}>
+                  {game}
+                  {raceNight && (
+                    <a
+                      className={st.race}
+                      href={clubPath + '#live'}
+                      aria-label="Race Night · Join friends in Midnight Motor Club"
+                    >
+                      <Users size={16} aria-hidden="true" /> Race Night
+                      <span>· Join friends</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              )
+            })}
           </nav>
         </div>
         <dialog
@@ -251,15 +309,45 @@ export default function Room() {
                 <li key={g.id} data-earned={collection[i]}>
                   <span>{collection[i] ? <Check size={21} /> : <Jewel />}</span>
                   <div>
-                    <h3>{g.object}</h3>
+                    <h3>
+                      {g.id === 'midnight-motor-club' && starter
+                        ? starter.medal
+                          ? 'Midnight Society · Bay 01'
+                          : 'Your first key · ' + starter.name
+                        : g.object}
+                    </h3>
                     <p>{collection[i] ? rewards[i] : g.clue}</p>
+                    {g.id === 'midnight-motor-club' && (
+                      <div className={st.driverLinks}>
+                        <a href={clubPath + (starter ? '#society' : '#first-night')}>
+                          {starter?.medal
+                            ? 'Revisit the overlook'
+                            : starter?.final
+                              ? 'Answer Astra'
+                              : starter
+                                ? 'Continue career'
+                                : 'Visit Pip’s workshop'}{' '}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                        <a href={clubPath + '#license'}>
+                          {driver ? 'Edit driver’s license' : 'Create driver’s license'}{' '}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                        <a href={clubPath + '#drivers'}>
+                          {starter ? 'Save or load a driver' : 'Bring a driver file'}{' '}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </li>
               ))}
             </ul>
             <p>
               {shelf.blocked
-                ? 'Storage is off. You can still play all three games.'
+                ? clubhouse
+                  ? 'Storage is off. You can still play all four games.'
+                  : 'Storage is off. You can still play all three games.'
                 : 'The treehouse remembers what you’ve earned in this browser.'}
             </p>
             <Link href="/" prefetch={false}>

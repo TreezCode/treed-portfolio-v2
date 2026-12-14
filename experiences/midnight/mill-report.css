@@ -1,0 +1,381 @@
+/* A single, two-column time slip. Both columns use the same brake scale. */
+#stage[data-state='result'] #panel > div:has(.millReport) {
+  --aqua: #8ef2fc;
+  --plum: #99a6c3;
+  --ink: #11142b;
+  border-top-color: #ffa15e;
+  max-width: min(94vw, 930px);
+  width: 94vw;
+  padding: clamp(17px, 3.3vw, 36px);
+  background: linear-gradient(118deg, #191d3afc 0%, #0b0e20fd 62%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'label bends' 'time bends' 'stats bends' 'actions bends';
+  grid-template-rows: auto auto 1fr auto;
+  column-gap: clamp(18px, 3vw, 38px);
+  font:
+    500 clamp(14px, 1.28vw, 17px)/1.35 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#panel:has(.millReport) #eyebrow {
+  grid-area: label;
+  color: #ffc889;
+  font-size: 0.76em;
+  letter-spacing: 0.125em;
+}
+#panel:has(.millReport) #heading {
+  grid-area: time;
+  font-size: clamp(36px, 6vw, 76px);
+  letter-spacing: -0.065em;
+  margin: 0.15em 0 0.2em;
+}
+#panel:has(.millReport) #detail {
+  display: contents;
+  font: inherit;
+  color: inherit;
+  letter-spacing: 0;
+}
+#stage[data-state='result'] #panel:has(.millReport) #options {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 1.2em;
+}
+#stage[data-state='result'] #panel:has(.millReport) #options button {
+  grid-column: auto;
+  padding: 0.68em 0.32em;
+  font:
+    700 max(13px, 0.87em)/1.18 Arial,
+    sans-serif;
+  min-height: 44px;
+}
+#stage[data-state='result'] #panel:has(.millReport) #options button:first-child {
+  grid-column: 1/-1;
+}
+#stage[data-state='result'] #panel:has(.millReport) #options button:nth-child(n + 4) {
+  box-shadow: none;
+  background: none;
+  color: var(--aqua);
+  min-height: 40px;
+}
+#stage[data-state='result'] #panel:has(.millReport) #options button:nth-child(n + 4):hover {
+  color: white;
+  text-decoration: underline;
+}
+.millSummary {
+  grid-area: stats;
+}
+.millSummary > span {
+  display: block;
+}
+.millOutcome {
+  font-size: 0.925em;
+  color: #ecf2ff;
+}
+.millOutcome b {
+  color: var(--lime);
+  display: block;
+  font-size: 0.85em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.42em;
+}
+.millGap {
+  margin-top: 0.55em;
+}
+.millGap.ahead b,
+.millName .clean {
+  color: var(--lime);
+}
+.millGap.behind b,
+.millName small {
+  color: #ffb687;
+}
+.millTip {
+  border-left: 2px solid var(--aqua);
+  padding-left: 0.7em;
+  color: #cfddf1;
+  margin-top: 1em;
+}
+.millNote,
+.millRef {
+  color: #adbfdc;
+  font-size: 0.86em;
+  margin-top: 0.5em;
+  display: block;
+}
+.millReport {
+  grid-area: bends;
+  align-self: center;
+  display: block;
+  border-left: 1px solid #c5d7ff30;
+  padding-left: clamp(17px, 2.5vw, 33px);
+}
+.millRow,
+.millName {
+  display: grid;
+  align-items: center;
+}
+.millRow {
+  grid-template-columns: 0.78fr 1.11fr 1fr;
+  line-height: 1.49;
+  text-align: right;
+}
+.millRow > :first-child {
+  text-align: left;
+}
+.millHead {
+  color: #aabcd8;
+  font-size: 0.73em;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.millCorner {
+  display: block;
+  border-top: 1px solid #c5d7ff30;
+  margin-top: 0.72em;
+  padding-top: 0.7em;
+}
+.millName {
+  display: flex;
+  gap: 0.36em;
+  font:
+    italic 1000 1.23em/1 Arial,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.millName small {
+  font:
+    900 0.56em/1 Arial,
+    sans-serif;
+  letter-spacing: 0.09em;
+  margin-left: auto;
+  text-transform: uppercase;
+}
+.millName svg {
+  width: 1.14em;
+  fill: none;
+  stroke: #ffc889;
+  stroke-width: 3.3;
+  stroke-linejoin: round;
+}
+.millLeft {
+  transform: scaleX(-1);
+}
+.millLine {
+  margin: 0.75em 3px 0.55em;
+  display: block;
+  position: relative;
+  height: 8px;
+  background:
+    repeating-linear-gradient(90deg, #9da9c7a1 0 1px, transparent 1px 10%),
+    linear-gradient(transparent 3px, #667599 3px 5px, transparent 5px);
+  border-right: 2px solid #ffbd7a;
+}
+.millLine i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.newPoint {
+  background: var(--aqua);
+  border: 1px solid #101528;
+}
+.oldPoint {
+  border: 2px solid #ffbc76;
+  background: #151428;
+  border-radius: 50%;
+}
+.thisRun {
+  color: var(--aqua);
+}
+.thatRun {
+  color: #ffcb95;
+}
+.thisRun > :first-child:before,
+.thatRun > :first-child:before {
+  content: '';
+  display: inline-block;
+  width: 0.56em;
+  height: 0.56em;
+  background: currentColor;
+  transform: rotate(45deg);
+  margin-right: 0.53em;
+}
+.thatRun > :first-child:before {
+  border-radius: 50%;
+  border: 2px solid;
+  box-sizing: border-box;
+  background: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: 0.37em;
+}
+.moveBy {
+  font-size: 0.84em;
+  color: #c3cfe5;
+}
+.millRef {
+  text-align: right;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #stage[data-state='result'] #panel > div:has(.millReport) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas: 'label' 'time' 'stats' 'bends' 'actions';
+    padding: clamp(14px, 4vw, 24px);
+  }
+  .millReport {
+    border: none;
+    padding: 0;
+    margin-top: 1.1em;
+  }
+  .millOutcome b {
+    display: inline-block;
+    margin: 0 8px 0 0;
+  }
+  .millGap,
+  .millTip {
+    margin-top: 0.44em;
+  }
+}
+@media (max-height: 530px), (max-width: 700px) and (max-height: 720px) {
+  #stage[data-state='result'] #panel > div:has(.millReport) {
+    padding: 13px 15px;
+    font-size: 13px;
+  }
+  #panel:has(.millReport) #heading {
+    font-size: 33px;
+  }
+  #stage[data-state='result'] #panel:has(.millReport) #options {
+    margin-top: 0.67em;
+    gap: 5px;
+  }
+  #stage[data-state='result'] #panel:has(.millReport) #options button {
+    min-height: 38px;
+    padding: 0.48em 0.22em;
+  }
+  .millTip {
+    margin-top: 0.47em;
+  }
+  .millLine {
+    margin: 0.49em 3px 0.4em;
+  }
+  .millCorner {
+    padding-top: 0.5em;
+    margin-top: 0.5em;
+  }
+  .millRow {
+    line-height: 1.39;
+  }
+}
+@media (max-height: 355px), (max-width: 360px) {
+  #panel:has(.millReport) #heading {
+    font-size: 29px;
+    margin-block: 3px 4px;
+  }
+  #stage[data-state='result'] #panel:has(.millReport) #options button:nth-child(n + 4) {
+    min-height: 35px;
+    padding-block: 3px;
+  }
+  .millGap,
+  .millNote,
+  .millTip {
+    margin-top: 4px;
+  }
+  .millReport {
+    margin-top: 0.43em;
+  }
+  .millHead {
+    letter-spacing: 0.025em;
+  }
+  .millOutcome {
+    letter-spacing: -0.02em;
+  }
+}
+@media (max-width: 360px) {
+  .millOutcome b {
+    display: block;
+    float: right;
+    position: relative;
+    bottom: 2.3em;
+    margin: 0;
+    height: 0;
+  }
+}
+.descentReport .millHead + .millHead {
+  display: none;
+}
+.descentReport .millCorner {
+  margin-top: 0.56em;
+  padding-top: 0.56em;
+}
+.descentReport .millLine {
+  margin-block: 0.51em 0.4em;
+}
+.descentReport .millRow {
+  line-height: 1.37;
+}
+@media (min-width: 790px) {
+  #stage[data-state='result'] #panel > div:has(.descentReport) {
+    max-width: min(94vw, 1140px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);
+    column-gap: clamp(14px, 2vw, 24px);
+    font-size: clamp(13px, 1.32vw, 16px);
+  }
+  .descentReport {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(18px, 2.4vw, 34px);
+    padding-left: clamp(14px, 2vw, 24px);
+  }
+  .descentReport .millHead + .millHead {
+    display: grid;
+  }
+  .descentReport .millRef {
+    grid-column: 1/-1;
+  }
+  #panel:has(.descentReport) #heading {
+    font-size: clamp(33px, min(5.6vw, 9.7dvh), 69px);
+  }
+}
+@media (max-width: 789px) and (orientation: landscape) {
+  .descentReport {
+    max-height: 80dvh;
+    overflow: auto;
+    touch-action: pan-y;
+    padding-right: 8px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #stage[data-state='result'] #panel > div:has(.descentReport) {
+    font-size: 13px;
+    padding: 14px;
+  }
+  .descentReport .millCorner {
+    padding-top: 0.4em;
+    margin-top: 0.4em;
+  }
+  .descentReport .millRow {
+    line-height: 1.28;
+  }
+  #stage[data-state='result'] #panel:has(.descentReport) #options {
+    margin-top: 0.7em;
+    gap: 5px;
+  }
+  #stage[data-state='result'] #panel:has(.descentReport) #options button {
+    min-height: 40px;
+    padding: 0.55em 0.2em;
+  }
+}
+@media (max-width: 700px) and (max-height: 790px) and (orientation: portrait) {
+  /* Keep setup controls above the fold when the long report scrolls. */
+  #stage[data-state='result'] #panel > div:has(.descentReport) {
+    grid-template-areas: 'label' 'time' 'stats' 'actions' 'bends';
+  }
+}

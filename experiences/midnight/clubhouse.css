@@ -1,0 +1,257 @@
+#clubEntry {
+  width: min(820px, 95vw);
+  max-width: none;
+  max-height: 94dvh;
+  border-radius: 16px;
+  border: 1px solid #455373;
+  padding: 0;
+  color: #fff6e7;
+  background: radial-gradient(ellipse at 33% 91%, #202344, #0c1022 64%);
+  box-shadow: 0 28px 120px #020318bf;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+#clubEntry::backdrop {
+  background: #020317bb;
+  backdrop-filter: blur(7px);
+}
+#clubForm {
+  display: grid;
+  grid-template-columns: 0.97fr 1.1fr;
+  overflow: hidden;
+}
+.clubArt {
+  isolation: isolate;
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 30px;
+  background: #1a1e44;
+}
+#clubPrint {
+  object-fit: cover;
+  z-index: -2;
+  object-position: 64% center;
+}
+.clubArt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #050820e0, transparent 51%, #0b0b2777);
+}
+#clubEntry .clubArt span {
+  font: 900 11px/1.4 Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+#clubEntry #clubTitle {
+  font-size: clamp(46px, 7vw, 78px);
+  margin: 0 0 4px;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  -webkit-text-stroke: 0.025em;
+}
+#clubEntry #clubTitle i {
+  display: block;
+  color: #81f2ff;
+}
+/* Initial focus announces the dialog without invoking the phone keyboard. */
+#clubEntry #clubTitle:focus {
+  outline: none;
+}
+.clubChoices {
+  padding: clamp(18px, 3.2vw, 34px);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+#clubEntry .small {
+  font-size: clamp(11px, 1.25vw, 13px);
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+}
+#clubEntry p {
+  margin: 0;
+  color: #c5d2ed;
+  font-size: 16px;
+  line-height: 1.42;
+}
+#clubEntry label {
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: -6px;
+}
+#clubEntry button,
+#liveRoom #liveRenew {
+  min-height: 44px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  background: #212b49;
+  border: 1px solid #596585;
+  padding: 8px 14px;
+  touch-action: manipulation;
+}
+#clubEntry button:hover,
+#liveRoom #liveRenew:hover {
+  border-color: #fff;
+}
+#clubEntry #clubGuest {
+  display: grid;
+  gap: 14px;
+}
+#clubEntry #clubHost:not(.clubLocked) span {
+  display: none;
+}
+#clubEntry #clubHost.clubLocked {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  background: transparent;
+}
+#clubEntry .clubLocked span {
+  color: #b8c4db;
+  font-size: 12px;
+  font-weight: 500;
+}
+#clubEntry .clubChoices:has(.clubLocked) .clubPaste button {
+  background: var(--lime);
+  color: #101626;
+  border-color: transparent;
+}
+#clubEntry #clubHost:not(.clubLocked) {
+  color: #101626;
+  background: var(--lime);
+  font-size: 16px;
+  min-height: 48px;
+  border: none;
+  box-shadow: 0 3px 0 #8aab39;
+  margin-bottom: 7px;
+}
+#clubEntry #clubCancel {
+  border: 0;
+  background: none;
+  font-weight: bold;
+  justify-self: start;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#clubEntry #clubTerms,
+#clubEntry #clubGate p {
+  font-size: 13px;
+  color: #b4bfdd;
+}
+#clubEntry #clubError {
+  color: #ffb38d;
+  font-size: 14px;
+}
+#clubEntry #clubGate {
+  display: grid;
+  gap: 12px;
+}
+.clubPaste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+#clubEntry input {
+  min-width: 0;
+  width: 100%;
+  background: #060a19;
+  color: white;
+  border: 1px solid #495374;
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: manipulation;
+}
+#clubEntry input::placeholder {
+  color: #a5b2cb;
+}
+#liveRoom #clubExpiry {
+  display: block;
+  margin: 4px 0;
+  color: #b7d6ea;
+  font-size: 13px;
+  font-weight: bold;
+}
+#liveRoom #liveRenew {
+  margin-left: 6px;
+  min-height: 38px;
+  padding: 5px 10px;
+}
+#liveRoom #liveRenew:disabled {
+  opacity: 0.62;
+}
+#stage.linked #liveRoom #liveInvite.remote #liveAddress {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: min(325px, 76vw);
+  padding: 6px 0;
+  margin: 2px 0;
+}
+@media (max-width: 669px) {
+  #clubForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #clubEntry {
+    width: min(94vw, 460px);
+  }
+  .clubArt {
+    height: clamp(130px, 23dvh, 238px);
+    padding: 20px;
+  }
+  #clubEntry #clubTitle {
+    font-size: clamp(32px, 9vw, 48px);
+  }
+  #clubEntry #clubTitle i {
+    display: inline;
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  #clubEntry {
+    max-height: 98dvh;
+    width: 96vw;
+  }
+  #clubForm {
+    grid-template-columns: minmax(0, 1fr) minmax(305px, 1.2fr);
+  }
+  .clubArt {
+    height: auto;
+    padding: 18px;
+  }
+  #clubEntry #clubTitle i {
+    display: block;
+  }
+  #clubEntry #clubTitle {
+    font-size: 46px;
+  }
+  .clubChoices {
+    gap: 9px;
+    padding: 14px 16px;
+  }
+  #clubEntry p {
+    font-size: 14px;
+  }
+  #clubEntry #clubHost,
+  #clubEntry button,
+  #clubEntry input {
+    min-height: 39px;
+  }
+  #clubEntry #clubCancel {
+    min-height: 32px;
+  }
+}

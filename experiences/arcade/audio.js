@@ -7,6 +7,7 @@
     makeEffects,
     report,
     onChange,
+    onPlayback,
     wind = true,
     effectsTrim = 1.58,
     ambienceTrim = 1,
@@ -23,12 +24,15 @@
     } catch {
       /* The mix can live in memory. */
     }
-    let context, master, buses, foley, playing, air, tone, suspending
+    let context, master, buses, foley, playing, air, tone, suspending, analyser
+    let musicPaused = false,
+      bookmark = null
     let active = false,
       paused = false,
       scene = '',
       current = '',
       musicTrim = 1,
+      musicGain = 1,
       filtered = false,
       epoch = 0
     const cache = new Map()
@@ -42,7 +46,8 @@
     function volume() {
       if (!master) return
       for (const name in levels) {
-        const trim = name === 'effects' ? effectsTrim : name === 'music' ? musicTrim : ambienceTrim
+        const trim =
+          name === 'effects' ? effectsTrim : name === 'music' ? musicTrim * musicGain : ambienceTrim
         gain(
           buses[name],
           Math.pow(levels[name] / 100, 1.55) * trim,
@@ -128,6 +133,12 @@
         node.connect(name === 'music' ? tone : master)
         buses[name] = node
       }
+      if (onPlayback) {
+        analyser = context.createAnalyser()
+        analyser.fftSize = 512
+        analyser.smoothingTimeConstant = 0.72
+        buses.music.connect(analyser)
+      }
       air = wind ? breeze() : () => {}
     }
     function dropPending() {
@@ -181,12 +192,23 @@
       const id = ++epoch
       if (!live() || !context || context.state !== 'running') return
       const track = current
-      if (playing?.track === track || playing?.carryTo === track) return
+      if (musicPaused) {
+        if (playing?.track === track) {
+          bookmark = { track, offset: context.currentTime - playing.started }
+        }
+        retire(0.13)
+        return
+      }
+      if (playing?.track === track || playing?.carryTo === track) {
+        onPlayback?.(track, 'playing')
+        return
+      }
       if (!tracks[track] || !levels.music) {
         retire()
         return
       }
-      if (playing && !cache.has(track)) retire(0.38)
+      if (playing && !cache.has(track) && !onPlayback) retire(0.38)
+      onPlayback?.(track, 'loading')
       try {
         const buffer = await load(track)
         if (epoch !== id || !live() || context.state !== 'running') return
@@ -204,13 +226,26 @@
           if (playing?.source !== source) return
           const next = playing.carryTo
           playing = null
+          onPlayback?.(track, 'ended')
           if (next && current === next) syncScore()
         }
-        source.start()
-        playing = { track, source, amp }
+        let offset = bookmark?.track === track ? bookmark.offset : 0
+        if (offset >= buffer.duration)
+          offset = source.loop
+            ? source.loopStart +
+              ((offset - source.loopStart) % (buffer.duration - source.loopStart))
+            : 0
+        bookmark = null
+        source.start(0, offset)
+        playing = { track, source, amp, started: context.currentTime - offset }
+        onPlayback?.(track, 'playing')
         gain(amp, 1, track === 'flight' ? 0.065 : 0.105)
       } catch {
-        if (id === epoch && live()) report('Music unavailable. Effects are still on.')
+        if (id === epoch && live()) {
+          retire()
+          onPlayback?.(track, 'error')
+          report('Music unavailable. Effects are still on.')
+        }
       }
     }
     function silence() {
@@ -254,6 +289,7 @@
       ++epoch
       dropPending()
       cache.clear()
+      bookmark = null
       if (context) {
         retire(0)
         foley?.dispose()
@@ -261,6 +297,7 @@
         context.close().catch(() => {})
       }
       context = master = buses = foley = air = tone = suspending = null
+      analyser = null
       onChange(false)
     }
     function enable(value) {
@@ -279,6 +316,9 @@
       musicTrim = options.musicTrim ?? 1
       filtered = !!options.filtered
       scene = place
+      if (track !== current) bookmark = null
+      musicPaused = !!options.musicPaused
+      if (musicPaused || (options.retune && track !== current)) dropPending()
       current = track
       if (!active) return
       if (!live()) {
@@ -299,7 +339,7 @@
       if (live() && levels.effects && context?.state === 'running') foley?.play(kind, strength)
     }
     function prepare(track) {
-      if (live() && levels.music && tracks[track] && context?.state === 'running')
+      if (live() && !musicPaused && levels.music && tracks[track] && context?.state === 'running')
         load(track).catch(() => {})
     }
     const hide = () => {
@@ -327,11 +367,25 @@
         dispose()
       },
       enable,
+      duck(on) {
+        if (on === musicGain < 1) return
+        musicGain = on ? 0.58 : 1
+        if (master)
+          gain(
+            buses.music,
+            Math.pow(levels.music / 100, 1.55) * musicTrim * musicGain,
+            on ? 0.045 : 0.16
+          )
+      },
       play,
       update(state) {
         if (live() && context?.state === 'running') foley?.update?.(state)
       },
       prepare,
+      spectrum(bytes) {
+        if (analyser && live() && playing) analyser.getByteFrequencyData(bytes)
+        else bytes.fill(0)
+      },
       setScene,
       setLevel,
       levels,

@@ -1,0 +1,82 @@
+#garage .raceSwitches .density {
+  display: flex;
+  flex: 2.65;
+  gap: 2px;
+}
+#garage .raceSwitches .density button {
+  padding-inline: 2px;
+  border-radius: 0;
+}
+#garage .raceSwitches .density button:first-child {
+  border-radius: 5px 0 0 5px;
+  flex: 1.65;
+  gap: 5px;
+}
+#garage .raceSwitches .density button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+#garage .raceSwitches .density button.on:not(:first-child) {
+  background: var(--lime);
+  color: #101525;
+}
+@media (max-width: 880px) {
+  #garage .raceSwitches button {
+    gap: 4px;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+  #garage .raceSwitches i {
+    width: 21px;
+    height: 14px;
+    padding: 3px;
+  }
+  #garage .raceSwitches i:before {
+    width: 8px;
+    height: 8px;
+  }
+}
+@media (max-width: 370px) {
+  #garage .raceSwitches > button i {
+    display: none;
+  }
+  #garage .raceSwitches button {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  #stage[data-deck='quick'] #garage:has(.density) {
+    padding-block: 0;
+  }
+  #stage[data-deck='quick'] #garage .raceSwitches + .buttons {
+    margin-top: 0;
+  }
+  #garage .timetable {
+    margin-block: 4px;
+  }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  #stage[data-deck='quick'] #garage:has(.density) {
+    width: min(58vw, 402px);
+  }
+  #garage .timetable {
+    font-size: 11px;
+  }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  #stage[data-deck='quick'] #garage:has(.density) {
+    bottom: 24dvh;
+    padding-bottom: 6px;
+  }
+  #stage[data-deck='quick'] #garage:has(.density) .label {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.density) .pick {
+    min-height: 40px;
+    padding-block: 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  #stage[data-deck='quick'] #garage:has(.density) h2 {
+    display: none;
+  }
+}

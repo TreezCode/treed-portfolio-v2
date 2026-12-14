@@ -1,0 +1,451 @@
+#garage .licenseLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  color: var(--driver-ink);
+  min-height: 38px;
+  font: 800 clamp(11px, 0.9vw, 16px)/1.25 Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#garage .licenseLink:hover {
+  color: white;
+}
+#garage .licenseLink svg {
+  width: 1.64em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+#garage .licenseLink strong {
+  color: #f3e6cb;
+  letter-spacing: 0.06em;
+  border-left: 1px solid #fff5;
+  padding-left: 0.76em;
+}
+#garage .driver {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+#garage .driver span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#garage .bar .bank,
+#garage .bar .back {
+  flex-shrink: 0;
+}
+#stage[data-deck='drivers'] #garage .licenseLink {
+  justify-content: center;
+  border: 1px solid #ffffff4a;
+  background: #0b1021c9;
+  padding: 8px;
+  border-radius: 5px;
+  min-height: 46px;
+}
+#stage[data-deck='drivers'] #garage .part span {
+  overflow-wrap: anywhere;
+}
+#license {
+  --padX: clamp(18px, 3vw, 54px);
+  position: fixed;
+  margin: auto;
+  width: min(94vw, 1260px);
+  max-width: none;
+  max-height: 94dvh;
+  text-align: left;
+  border: 1px solid #424a67;
+  border-radius: 16px;
+  padding: clamp(20px, 3.4dvh, 42px) var(--padX);
+  background:
+    radial-gradient(ellipse at 0% 85%, color-mix(in srgb, var(--ink) 8%, #0b1022), transparent 68%),
+    #0b0f20;
+  color: #fff7e8;
+  box-shadow: 0 24px 80px #020210a6;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: #616986 transparent;
+  scrollbar-width: thin;
+}
+#license::backdrop {
+  background: #030513db;
+  backdrop-filter: blur(10px);
+}
+#license:focus {
+  outline: none;
+}
+#license #licenseError a {
+  font-weight: bold;
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+#license #licClose:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#license canvas {
+  position: static;
+  inset: auto;
+  height: auto;
+  width: 100%;
+  pointer-events: none;
+}
+#license .licHead,
+#license .photoActions,
+#license .saveRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#license .licHead {
+  justify-content: space-between;
+  padding-bottom: clamp(16px, 2.8dvh, 32px);
+}
+#license .licHead span {
+  font: 800 11px/1.3 Arial;
+  color: var(--ink);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#license h2 {
+  margin: 0.16em 0 0;
+  font-size: clamp(30px, 3.6vw, 52px);
+  letter-spacing: -0.045em;
+  line-height: 1.07;
+  width: auto;
+  color: #fff6e4;
+}
+#license button {
+  font: 700 14px/1.2 Arial;
+  touch-action: pan-y;
+}
+#license #licClose {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #0a0c1b;
+  border: 1px solid #ffffff40;
+  font: normal 28px/1 Arial;
+}
+#license .licBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(315px, 1fr);
+  align-items: center;
+  gap: clamp(24px, 3.4vw, 62px);
+}
+#license .printArea {
+  min-width: 0;
+}
+#license #licenseFace {
+  width: 100%;
+  display: block;
+  aspect-ratio: 5/3;
+  overflow: hidden;
+  border-radius: 13px;
+  box-shadow:
+    0 14px 45px #03050d86,
+    0 0 0 1px #fff3;
+  position: relative;
+}
+#license #licenseFace:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, #ffffff13 45%, transparent 65%);
+  background-size: 225% 100%;
+  background-position: 130% 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #license #licenseFace:after {
+    transition: background-position 0.85s ease;
+  }
+  #license #licenseFace:hover:after {
+    background-position: -20% 0;
+  }
+}
+#license .licSR {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#license .photoActions {
+  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+#license .photoActions button {
+  min-height: 41px;
+  font-size: clamp(13px, 1.04vw, 16px);
+  color: #e6e8f7;
+}
+#license .photoActions #licPrint {
+  margin-left: auto;
+  color: var(--ink);
+}
+#license #licenseHint,
+#license #licenseError {
+  font: 500 14px/1.42 Arial;
+  color: #b9c4da;
+  margin: 0;
+  letter-spacing: 0;
+}
+#license #licenseError {
+  font-size: 13px;
+  margin-top: 15px;
+  min-height: 1.42em;
+}
+#license #licenseError.invalid {
+  color: #ffab88;
+}
+#license #licenseForm {
+  display: block;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+#license .licFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 89px;
+  gap: 14px;
+}
+#license fieldset,
+#license #favField {
+  margin: 17px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+#license label,
+#license legend {
+  display: block;
+  color: #ede9e6;
+  font: 700 14px/1.35 Arial;
+  padding: 0;
+}
+#license input,
+#license select {
+  border: 1px solid #51576e;
+  background: #060a18;
+  color: #fffcf7;
+  font: 600 16px/1.2 Arial;
+  border-radius: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  margin: 7px 0 0;
+  padding: 10px 12px;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+}
+#license input::placeholder {
+  color: #aaaec3;
+}
+#license input[aria-invalid='true'] {
+  border-color: #ff784b;
+}
+#license input:focus,
+#license select:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+#license #driverNumber {
+  text-align: center;
+  font: italic 900 19px/1.2 Arial;
+  color: var(--ink);
+}
+#license .inks,
+#license .badges {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+}
+#license .inks button,
+#license .badges button {
+  min-width: 0;
+  flex: 1;
+  min-height: 45px;
+  display: grid;
+  place-items: center;
+  background: #151b30;
+  border: 1px solid #fff2;
+  border-radius: 6px;
+}
+#license .inks button:before {
+  content: '';
+  width: 24px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paint);
+  box-shadow: 0 0 0 1px #0006;
+}
+#license .inks [aria-pressed='true']:before {
+  box-shadow:
+    0 0 0 3px #0a0e1c,
+    0 0 0 5px var(--paint);
+}
+#license .badges canvas {
+  width: 40px;
+}
+#license .badges [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, #080e23);
+}
+#license .saveRow {
+  margin-top: 13px;
+}
+#license .saveRow button {
+  min-height: 47px;
+  background: #191f32;
+  border-radius: 5px;
+  border: 1px solid #ffffff36;
+  padding: 0.8em 1.5em;
+}
+#license #licSubmit {
+  background: var(--ink);
+  color: #090a1a;
+  border-color: transparent;
+  flex: 1;
+}
+#license button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+#license button:not(:disabled):hover {
+  border-color: var(--ink);
+  filter: brightness(1.18);
+}
+@media (max-width: 865px) {
+  #license {
+    width: min(97vw, 580px);
+    max-height: 96dvh;
+    border-radius: 12px;
+    --padX: clamp(13px, 4vw, 24px);
+  }
+  #license .licBody {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  #license #licenseHint {
+    font-size: 13px;
+  }
+  #license .licHead span {
+    font-size: 10px;
+    letter-spacing: 0.09em;
+  }
+  #license h2 {
+    font-size: clamp(23px, 7.4vw, 34px);
+  }
+  #license .photoActions {
+    margin-top: 5px;
+    gap: 0 12px;
+  }
+  #license #licenseFace {
+    border-radius: 8px;
+  }
+  #license .licHead {
+    padding-bottom: 14px;
+  }
+  #license .inks,
+  #license .badges {
+    gap: 5px;
+  }
+  #license fieldset,
+  #license #favField {
+    margin-top: 13px;
+  }
+  #license .licFields {
+    grid-template-columns: minmax(0, 1fr) 74px;
+    gap: 10px;
+  }
+  #license input,
+  #license select {
+    padding-inline: 9px;
+  }
+  #license .photoActions button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (min-width: 690px) {
+  #license {
+    width: 97vw;
+    --padX: 18px;
+  }
+  #license .licBody {
+    grid-template-columns: minmax(0, 1.25fr) minmax(292px, 1fr);
+    align-items: start;
+    gap: 19px;
+  }
+  #license .printArea {
+    position: sticky;
+    top: 0;
+  }
+}
+@media (max-width: 420px) {
+  #garage .licenseLink {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    gap: 5px;
+  }
+  #license .photoActions {
+    gap: 0 9px;
+  }
+  #license .photoActions button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 580px) {
+  #license {
+    padding-block: 15px 18px;
+  }
+  #license .licBody {
+    gap: 14px;
+  }
+  #license .licHead {
+    padding-bottom: 11px;
+  }
+  #license .licHead span {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  #license fieldset,
+  #license #favField {
+    margin-top: 11px;
+  }
+  #license #licenseError {
+    margin-top: 10px;
+  }
+  #license .saveRow {
+    margin-top: 10px;
+  }
+  #license #licenseHint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #license h2 {
+    font-size: 21px;
+  }
+  #license .licHead span {
+    font-size: 8px;
+  }
+  #license .photoActions {
+    gap: 0 7px;
+  }
+  #license .photoActions button {
+    font-size: 11px;
+  }
+  #garage .homeLinks {
+    background: linear-gradient(90deg, #090c20e3, #090c2077);
+    padding-inline: 6px;
+    border-radius: 5px;
+  }
+}

@@ -1,0 +1,517 @@
+/* Chapter controls live outside the garage's scrolling list. */
+#stage[data-state='society'] #wash,
+#stage[data-state='society'] #inspect,
+#stage[data-state='society'] #turntable,
+#stage[data-state='society'] #routeMap {
+  display: none;
+}
+#stage[data-state='society'] header {
+  pointer-events: none;
+  top: max(2.6dvh, env(safe-area-inset-top));
+}
+#stage[data-state='society'] .tools {
+  pointer-events: auto;
+}
+#society {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  color: #fff6e4;
+  background: linear-gradient(
+    #040716b8,
+    transparent 18%,
+    transparent 53%,
+    #070a1bc2 76%,
+    #060717 100%
+  );
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--pad) max(5dvh, env(safe-area-inset-bottom));
+  --warm: #ffc37d;
+  font:
+    500 clamp(14px, 1.45vw, 23px)/1.37 Arial,
+    sans-serif;
+}
+#society .place,
+#society .dialogue b,
+#society .overline {
+  font: 900 clamp(11px, 0.94vw, 17px)/1.36 Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+#society .place {
+  position: absolute;
+  left: var(--pad);
+  top: max(4.4dvh, env(safe-area-inset-top));
+  max-width: 54%;
+  color: #fff5da;
+  text-shadow: 0 1px 6px #050725;
+}
+#society .place:before {
+  content: '';
+  display: inline-block;
+  width: 1.6em;
+  height: 0.7em;
+  transform: skew(-28deg);
+  background: repeating-linear-gradient(90deg, #ff774c 0 20%, transparent 21% 31%);
+  margin-right: 12px;
+}
+#society .dialogue {
+  width: min(94%, 1140px);
+  align-self: center;
+  display: flex;
+  gap: 3vw;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 2dvh;
+  border-top: 1px solid #ffecc557;
+  text-shadow: 0 2px 12px #040416;
+}
+#society .dialogue b,
+#society .overline {
+  color: var(--warm);
+}
+#society .dialogue p {
+  margin: 6px 0 0;
+  font-size: clamp(18px, min(1.84vw, 3.45dvh), 34px);
+  font-weight: 600;
+  max-width: 55ch;
+  line-height: 1.28;
+  letter-spacing: -0.024em;
+}
+#society .buttons {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#society .dialogue .buttons {
+  flex-shrink: 0;
+  display: grid;
+}
+#society .buttons button {
+  min-height: 44px;
+  line-height: 1.2;
+  font-size: clamp(14px, 1.14vw, 19px);
+  padding: 0.88em 1.6em;
+}
+#society .presentation button:focus-visible {
+  outline-offset: -5px;
+  outline-color: currentColor;
+}
+#society .depart {
+  position: absolute;
+  top: max(9.9dvh, calc(51px + env(safe-area-inset-top)));
+  right: var(--pad);
+  color: #f5f1fc;
+  border-radius: 24px;
+  padding: 10px 17px;
+  font: 700 13px Arial;
+  background: #0c1227b3;
+}
+#society .depart:hover,
+#society .keyTurn:hover span {
+  color: var(--lime);
+}
+#society[data-beat='photo'] {
+  background: #060616ad;
+}
+#society .print {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  width: min(68dvh, 76vw);
+  margin: 0;
+  padding: clamp(8px, 1.45dvh, 19px);
+  color: #242234;
+  background: linear-gradient(115deg, #e8dec9, #fff1d9 45%, #d9d2c3);
+  box-shadow: 0 13px 45px #080412bb;
+}
+#society .print img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.5;
+  filter: sepia(0.23) contrast(0.91);
+}
+#society .print figcaption {
+  padding: 0.64em 0.3em 0.22em;
+  font:
+    italic 700 clamp(14px, 2.25dvh, 24px)/1.2 Georgia,
+    serif;
+}
+#society:is([data-beat='key'], [data-beat='credits']) {
+  background: linear-gradient(90deg, #080a1aeb, transparent 72%);
+}
+#society .keyTurn {
+  position: absolute;
+  right: 6%;
+  top: 11%;
+  width: 40%;
+  height: 83%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  border-radius: 20px;
+}
+#society .keyTurn span {
+  padding: 9px 20px;
+  border: 1px solid #ffdfa35c;
+  border-radius: 28px;
+  font: bold 14px Arial;
+}
+#society .presentation {
+  position: absolute;
+  left: var(--pad);
+  top: 14%;
+  width: 46%;
+  max-width: 770px;
+  bottom: 5%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  scrollbar-width: thin;
+}
+#society .presentation h2 {
+  font-size: clamp(44px, min(6.35vw, 10dvh), 108px);
+  margin: 0.28em 0 0.32em;
+  line-height: 0.92;
+  letter-spacing: -0.063em;
+}
+#society .presentation em {
+  color: var(--warm);
+}
+#society .presentation p {
+  font-size: clamp(17px, 1.55vw, 27px);
+  max-width: 36ch;
+  margin: 0 0 0.78em;
+  line-height: 1.3;
+}
+#society dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px 14px;
+  margin: 0.1em 0 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+#society dl > div {
+  border-top: 1px solid #fff2;
+  padding-top: 7px;
+}
+#society dt {
+  font: 700 clamp(10px, 0.84vw, 14px) Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #bfc6df;
+}
+#society dd {
+  margin: 4px 0;
+  font: bold italic clamp(14px, 1.28vw, 22px) Arial;
+  color: #ffddad;
+}
+#society .credits,
+#society .presentation .tapeNote {
+  font-size: clamp(14px, 1.08vw, 19px);
+  line-height: 1.45;
+  color: #cdd4ec;
+  margin-bottom: 1em;
+}
+#society .credits b {
+  color: #fff8eb;
+}
+#society .presentation .tapeNote {
+  color: #a8f2ff;
+  max-width: 50ch;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #society .dialogue,
+  #society .presentation {
+    animation: societyEnter 0.38s ease-out both;
+  }
+  #society .print {
+    animation: societyPrint 0.82s cubic-bezier(0.21, 0.83, 0.25, 1) both;
+  }
+  @keyframes societyEnter {
+    from {
+      opacity: 0.13;
+      translate: 0 7px;
+    }
+  }
+  @keyframes societyPrint {
+    from {
+      opacity: 0.05;
+      translate: 0 12%;
+      rotate: 8deg;
+    }
+  }
+}
+@media (max-aspect-ratio: 1.05) {
+  #stage[data-state='society'] #sound span {
+    display: none;
+  }
+  #stage[data-state='society'] #sound {
+    padding: 0;
+    aspect-ratio: 1;
+    justify-content: center;
+  }
+  #society .depart {
+    font-size: 12px;
+    padding: 10px 12px;
+    top: max(8dvh, calc(61px + env(safe-area-inset-top)));
+  }
+  #society {
+    padding-bottom: max(5dvh, env(safe-area-inset-bottom));
+  }
+  #society .dialogue {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+  }
+  #society .dialogue .buttons {
+    display: flex;
+    gap: 8px;
+  }
+  #society .buttons button {
+    flex: 1 0 auto;
+    padding-inline: 12px;
+  }
+  #society .place {
+    font-size: 10px;
+    top: max(3.5dvh, env(safe-area-inset-top));
+    max-width: calc(100% - var(--pad) * 2 - 143px);
+    letter-spacing: 0.12em;
+  }
+  #society .print {
+    top: 22%;
+    width: min(83vw, 46dvh);
+  }
+  #society .presentation {
+    width: auto;
+    max-width: none;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: 2dvh;
+    top: 45.6%;
+    padding-bottom: 16px;
+  }
+  #society .presentation h2 {
+    font-size: clamp(23px, 8.15vw, 54px);
+    line-height: 1;
+    margin: 0.22em 0;
+  }
+  #society .presentation h2 br {
+    display: none;
+  }
+  #society .presentation h2 em {
+    margin-left: 0.21em;
+  }
+  #society .presentation p {
+    font-size: 15px;
+  }
+  #society .keyTurn {
+    right: 5%;
+    width: 90%;
+    top: 9%;
+    height: 34%;
+    justify-content: end;
+  }
+  #society .keyTurn span {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  #society dl {
+    gap: 4px 12px;
+  }
+  #society .credits,
+  #society .presentation .tapeNote {
+    font-size: 13px;
+    line-height: 1.28;
+    margin-bottom: 8px;
+  }
+  #society:is([data-beat='key'], [data-beat='credits']) {
+    background: linear-gradient(0deg, #080a19 42%, transparent 64%);
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  #society .depart {
+    max-width: 89px;
+    padding: 6px 9px;
+  }
+  #society .dialogue p {
+    font-size: 16px;
+  }
+  #society .dialogue {
+    gap: 10px;
+  }
+  #society .presentation {
+    top: 44%;
+    bottom: 1%;
+  }
+  #society .presentation .buttons {
+    gap: 5px;
+  }
+  #society .presentation .buttons button {
+    font-size: 13px;
+    min-height: 38px;
+    padding: 8px;
+  }
+  #society .presentation dl {
+    margin-bottom: 0.4em;
+  }
+  #society .presentation dd {
+    font-size: 13px;
+  }
+  #society .presentation p,
+  #society .presentation .tapeNote,
+  #society .credits {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  #society .presentation .overline {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #society .place {
+    font-size: 10px;
+  }
+  #society .dialogue {
+    width: 100%;
+    gap: 16px;
+  }
+  #society .dialogue p {
+    font-size: 15px;
+    line-height: 1.2;
+    margin-top: 3px;
+  }
+  #society .dialogue .buttons {
+    gap: 5px;
+  }
+  #society .buttons button {
+    min-height: 37px;
+    font-size: 13px;
+    padding: 0.66em 0.95em;
+  }
+  #society .print {
+    top: 9%;
+  }
+  #society .presentation {
+    top: 12%;
+    bottom: 3%;
+    width: 52%;
+  }
+  #society .presentation h2 {
+    font-size: 36px;
+  }
+  #society .presentation p {
+    font-size: 14px;
+  }
+  #society .depart {
+    font-size: 12px;
+  }
+  #society .keyTurn span {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}
+#garage .memberKey {
+  font: 700 14px Arial;
+  color: #ffcc91;
+  padding-block: 10px;
+}
+#garage .tactic {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #adf0ff;
+  margin: 0 0 12px;
+}
+#garage .societyStanding,
+#garage .leg,
+#garage .seasonTop,
+#garage .afterRace {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#garage .afterRace button,
+#garage .societyStanding {
+  padding: 9px 11px;
+  background: #1d213ae3;
+  border: 1px solid #ffc58752;
+  color: #ffddac;
+  border-radius: 5px;
+  font: 700 14px Arial;
+}
+#garage .societyStanding {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#garage .societyStanding b {
+  margin-left: auto;
+  color: #fff;
+}
+#garage .afterRace button:hover,
+#garage .societyStanding:hover,
+#garage .leg:hover {
+  border-color: #ffe0a7;
+  background: #303255;
+}
+#garage .afterRace {
+  margin-block: 9px;
+}
+#garage .seasonTop {
+  justify-content: space-between;
+  font-size: 18px;
+  margin: 1em 0;
+  color: var(--clubTint);
+}
+#garage .seasonTop span:first-child {
+  color: #edff9a;
+}
+#garage .seasonTop b {
+  font: italic 900 24px Arial;
+}
+#garage .leg {
+  width: 100%;
+  border-block-start: 1px solid #bbc1fe45;
+  padding: 14px 7px;
+  font-size: 14px;
+}
+#garage .leg span {
+  color: #cdd3ec;
+  min-width: 46px;
+}
+#garage .leg b {
+  margin-left: auto;
+}
+#garage .leg i {
+  color: #deff62;
+}
+#garage .seasonPerk {
+  padding: 14px;
+  border-left: 3px solid var(--clubTint);
+  background: #151b35d9;
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+#garage .seasonPerk strong {
+  color: #ffd188;
+}
+#garage .seasonBoard p {
+  font-size: 14px;
+  margin-block: 12px;
+}
+#garage .divisions button {
+  padding-inline: 5px;
+}
+#stage[data-deck='career'] #garage > p {
+  margin-bottom: 8px;
+}

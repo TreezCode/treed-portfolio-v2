@@ -1,0 +1,292 @@
+#stage[data-state='promotion'] :is(#wash, #routeMap, #turntable, #inspect) {
+  display: none;
+}
+#stage[data-state='promotion'] header {
+  top: max(env(safe-area-inset-top), 2.7dvh);
+  pointer-events: none;
+}
+#stage[data-state='promotion'] .tools {
+  pointer-events: auto;
+}
+#promotion {
+  --space: max(var(--pad), env(safe-area-inset-right));
+  --face: clamp(15px, min(1.52vw, 2.8dvh), 24px);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 var(--space);
+  font:
+    500 var(--face)/1.45 Arial,
+    sans-serif;
+  background:
+    linear-gradient(90deg, #060816fa 0%, #08091aea 18%, #080a1baa 31%, transparent 53%),
+    linear-gradient(#0a0b1d99, transparent 19%, transparent 76%, #0406128c);
+}
+#promotion[data-beat='bench'] {
+  background:
+    linear-gradient(90deg, #070817fa, #0a0a18cd 22%, transparent 55%),
+    linear-gradient(#090a1a6b, transparent 18%, transparent 79%, #06081990);
+}
+#promotion .moveLabel,
+#promotion .moveEyebrow,
+#promotion .moveSkip {
+  font:
+    900 clamp(11px, 1.02vw, 18px)/1.28 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.154em;
+}
+#promotion .moveLabel {
+  position: absolute;
+  top: max(4.1dvh, calc(env(safe-area-inset-top) + 8px));
+  left: var(--space);
+  max-width: 56%;
+  text-shadow: 1px 2px 8px #050619;
+  white-space: pre-wrap;
+}
+#promotion .moveLabel:before {
+  content: '';
+  display: inline-block;
+  background: repeating-linear-gradient(90deg, var(--bay) 0 22%, transparent 23% 33%);
+  width: 1.7em;
+  height: 0.75em;
+  transform: skew(-27deg);
+  margin-right: 1em;
+}
+#promotion .moveBody {
+  width: min(36vw, 21em);
+  padding-top: 3.2dvh;
+}
+#promotion .moveEyebrow {
+  color: var(--bay);
+  white-space: pre-wrap;
+}
+#promotion h2 {
+  font-size: min(8.2vw, 14dvh);
+  font-weight: 1000;
+  letter-spacing: -0.065em;
+  line-height: 0.89;
+  margin: 0.22em 0 0.24em;
+  -webkit-text-stroke: 0.017em;
+}
+#promotion[data-beat='cups'] h2 {
+  font-size: min(6.55vw, 11.2dvh);
+}
+#promotion em {
+  color: var(--bay);
+}
+#promotion p {
+  font: inherit;
+  line-height: 1.47;
+  margin: 0 0 1.46em;
+  max-width: 20em;
+  text-wrap: pretty;
+  letter-spacing: 0;
+}
+#promotion p b {
+  display: block;
+  text-transform: uppercase;
+  color: var(--bay);
+  font-size: 0.72em;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.32em;
+}
+#promotion .buttons {
+  gap: 0.64em;
+}
+#promotion .buttons button {
+  font-size: max(13px, 0.84em);
+  min-height: 44px;
+  padding: 0.96em 1.36em;
+  touch-action: manipulation;
+}
+#promotion .buttons .go {
+  background: var(--bay);
+  box-shadow: inset 0 -3px #11152645;
+}
+#promotion .buttons .go:hover {
+  background: #fff;
+}
+#promotion .moveLinks {
+  display: flex;
+  gap: 1.42em;
+  margin-top: 0.38em;
+}
+#promotion .moveLinks button {
+  font-weight: 700;
+  min-height: 44px;
+  font-size: max(13px, 0.79em);
+}
+#promotion .moveLinks button:hover,
+#promotion .moveSkip:hover {
+  color: var(--bay);
+}
+#promotion .moveSkip {
+  position: absolute;
+  right: var(--space);
+  bottom: max(3dvh, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 0.6em;
+  text-shadow: 0 2px 4px #030518;
+}
+#promotion .moveKey {
+  position: absolute;
+  top: 15%;
+  right: 12%;
+  height: 70%;
+  width: 35%;
+  cursor: grab;
+}
+#promotion .moveKey:active {
+  cursor: grabbing;
+}
+#promotion .moveSeal {
+  width: min(14vw, 25dvh);
+  aspect-ratio: 600/256;
+  margin: 0 0 1.35em;
+  transform: rotate(-7deg);
+  transform-origin: left center;
+}
+#promotion .moveSeal canvas {
+  position: static;
+}
+#promotion .moveCut {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #060717;
+  opacity: 0;
+}
+@media (max-height: 560px) and (min-aspect-ratio: 21/20) {
+  #promotion {
+    --face: clamp(13px, 3.4dvh, 16px);
+  }
+  #promotion .moveBody {
+    width: 43vw;
+    padding-top: 9dvh;
+    max-height: 95dvh;
+    overflow-y: auto;
+    touch-action: pan-y;
+    padding-left: 6px;
+    margin-left: -6px;
+  }
+  #promotion .moveSeal {
+    position: absolute;
+    top: 15%;
+    left: 33%;
+    width: 13vw;
+  }
+  #promotion h2,
+  #promotion[data-beat='cups'] h2 {
+    font-size: min(7.5vw, 12dvh);
+  }
+  #promotion p {
+    margin-bottom: 0.75em;
+    max-width: 24em;
+    line-height: 1.27;
+  }
+  #promotion .buttons button {
+    padding: 0.6em 1em;
+  }
+  #promotion .moveLinks {
+    margin-top: 0;
+  }
+  #promotion .moveLabel,
+  #promotion .moveEyebrow {
+    font-size: 10px;
+  }
+}
+@media (max-aspect-ratio: 21/20) {
+  #promotion,
+  #promotion[data-beat='bench'] {
+    --face: clamp(14px, min(3.8vw, 2.3dvh), 19px);
+    background: linear-gradient(
+      #050619bf,
+      transparent 16%,
+      transparent 39%,
+      #07091aac 55%,
+      #070917fa 71%
+    );
+    justify-content: flex-end;
+    padding-bottom: max(3dvh, env(safe-area-inset-bottom));
+  }
+  #promotion .moveBody {
+    width: 100%;
+    padding: 0 5px 5px;
+    max-height: 56dvh;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  #promotion .moveLabel {
+    max-width: calc(100% - 2 * var(--space) - 202px);
+    font-size: 10px;
+    white-space: normal;
+    top: max(3.6dvh, env(safe-area-inset-top));
+  }
+  #promotion .moveSeal {
+    position: absolute;
+    right: var(--space);
+    width: min(29vw, 17dvh);
+    margin-top: 1.6em;
+  }
+  #promotion h2,
+  #promotion[data-beat='cups'] h2 {
+    font-size: min(12vw, 7.6dvh);
+    margin: 0.16em 0 0.23em;
+  }
+  #promotion h2 br {
+    display: none;
+  }
+  #promotion[data-beat='cups'] h2 {
+    font-size: min(10.2vw, 7.6dvh);
+  }
+  #promotion h2 em:not(:only-child):before {
+    content: ' ';
+  }
+  #promotion p {
+    margin-bottom: 1em;
+    line-height: 1.32;
+    max-width: 31em;
+  }
+  #promotion p b {
+    display: inline-block;
+    margin-right: 0.42em;
+  }
+  #promotion .moveSkip {
+    bottom: max(3.4dvh, env(safe-area-inset-bottom));
+    font-size: 10px;
+  }
+  #promotion .moveKey {
+    top: 11%;
+    height: 42%;
+    width: 74%;
+    right: 13%;
+  }
+  #promotion .moveLinks {
+    gap: 1em;
+  }
+  #promotion .buttons button {
+    padding: 0.8em 1.14em;
+  }
+}
+@media (max-width: 460px) {
+  #stage[data-state='promotion'] #sound span {
+    display: none;
+  }
+  #stage[data-state='promotion'] #sound {
+    width: 40px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+  }
+  #stage[data-state='promotion'] #sound svg {
+    width: 20px;
+  }
+  #promotion .moveLabel {
+    max-width: calc(100% - 2 * var(--space) - 149px);
+  }
+}

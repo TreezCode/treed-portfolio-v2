@@ -1,0 +1,341 @@
+.ghostLoad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 10px;
+  font-size: clamp(13px, 1vw, 16px);
+  color: #adf6ff;
+  font-weight: bold;
+}
+.ghostLoad span {
+  margin-right: auto;
+}
+#garage .ghostLoad button {
+  padding: 7px 10px;
+  background: #202442;
+  border: 1px solid #91efff75;
+  border-radius: 4px;
+  font-size: 14px;
+  min-height: 38px;
+}
+#garage .ghostLoad button:hover {
+  background: #344964;
+}
+#stage[data-state='result'] #options > button:nth-child(5) {
+  grid-column: span 2;
+  color: #a1f4ff;
+}
+#garage .portals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(480px, 100%);
+  gap: 10px;
+}
+#garage .portals .invite {
+  width: 100%;
+  max-width: none;
+  padding-inline: 12px;
+  gap: 4px;
+  font-size: clamp(15px, 1.4vw, 20px);
+}
+#garage .invite.express {
+  background: linear-gradient(110deg, #2d2349f7, #12182fef);
+  border-color: #cba8ff88;
+  border-left-color: #d5a0ff;
+  color: #f4eafa;
+}
+#garage .invite.express:hover {
+  border-color: #f6c9ff;
+}
+#garage .portals small {
+  font-size: clamp(10px, 0.76vw, 12px);
+  letter-spacing: 0.045em;
+}
+#garage .express small {
+  color: #d2b9ff;
+}
+#garage .portals .dawn {
+  grid-column: span 2;
+  background:
+    radial-gradient(ellipse at 86% 120%, #ec784585, transparent 48%),
+    linear-gradient(104deg, #492539ef, #172442eb);
+  color: #fff4d9;
+  border-color: #ffb06492;
+  border-left-color: #ffc16d;
+  padding-block: 8px;
+}
+#garage .portals .dawn:hover {
+  border-color: #ffe3aa;
+}
+#garage .portals .dawn small {
+  display: inline;
+  color: #ffd09a;
+  padding-left: 12px;
+}
+#garage .portals .dawn ~ .invite {
+  margin-top: 0;
+}
+#garage .raceSwitches {
+  display: flex;
+  gap: 7px;
+  margin: 12px 0;
+}
+#garage .raceSwitches button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  border-radius: 5px;
+  border: 1px solid #ffffff55;
+  background: #0e1322cf;
+  color: #dce3f5;
+  font: 700 15px/1.1 Arial;
+  min-height: 44px;
+}
+#garage .raceSwitches button:hover {
+  border-color: white;
+}
+#garage .raceSwitches i {
+  display: block;
+  width: 27px;
+  height: 16px;
+  background: #8992a8;
+  border-radius: 20px;
+  padding: 3px;
+}
+#garage .raceSwitches i:before {
+  content: '';
+  background: #181a2b;
+  width: 10px;
+  height: 10px;
+  display: block;
+  border-radius: 50%;
+}
+#garage .raceSwitches .on {
+  color: #e0ff84;
+  background: #233125de;
+  border-color: #bdf86786;
+}
+#garage .raceSwitches .on i {
+  background: var(--lime);
+}
+#garage .raceSwitches .on i:before {
+  margin-left: auto;
+}
+.timetable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font: 700 clamp(13px, 1vw, 17px)/1.4 Arial;
+  margin: 14px 0;
+}
+.timetable span {
+  color: #83f8ff;
+}
+.timetable span:last-child {
+  color: #ffd28c;
+}
+.timetable b {
+  margin-right: auto;
+}
+#rook,
+#vale {
+  background: #ffcd4b;
+  width: 9px;
+  height: 9px;
+}
+#vale {
+  background: #d2f15a;
+}
+#lumen,
+#passes {
+  position: absolute;
+  top: calc(6dvh + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.65em;
+  align-items: center;
+  padding: 0.48em 0.8em;
+  font:
+    800 clamp(12px, 1vw, 18px)/1.18 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fffcf3;
+  background: #0e0c26e3;
+  border-radius: 0.32em;
+  white-space: nowrap;
+}
+#lumen {
+  border-bottom: 2px solid #6df6ff;
+}
+#lumen svg {
+  width: 1.36em;
+  height: 1.36em;
+  color: #6df6ff;
+}
+#lumen b {
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#trainGap {
+  border-left: 1px solid #ffffff55;
+  padding-left: 0.7em;
+}
+#lumen.ahead {
+  border-color: var(--lime);
+}
+#lumen.ahead #trainGap,
+#lumen.ahead svg {
+  color: var(--lime);
+}
+#passes {
+  position: static;
+  transform: none;
+  padding: 0.42em 0.65em;
+  color: #d3f7ff;
+  font-size: clamp(11px, 0.91vw, 15px);
+}
+.transitResult {
+  color: #9df3ff;
+  font-weight: 700;
+}
+.gridFinish {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 14px;
+  text-align: left;
+  font-size: 0.92em;
+  margin: 9px auto 0;
+  border-block: 1px solid #ffffff36;
+  padding: 0.5em 0;
+}
+.gridFinish span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.gridFinish small {
+  color: #bdbad6;
+}
+.gridFinish b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.gridFinish .me,
+.gridFinish .me small {
+  color: var(--lime);
+}
+#panel #detail:has(.gridFinish) {
+  font-size: clamp(14px, 1.13vw, 20px);
+}
+#panel #detail:has(.gridFinish) .receipt {
+  display: inline-block;
+  margin-top: 5px;
+}
+@media (orientation: landscape) {
+  #hud:has(#lumen:not([hidden])) #hint.launch {
+    top: 34%;
+  }
+}
+@media (orientation: portrait) {
+  #lumen {
+    top: calc(13dvh + 12px);
+    padding: 0.34em 0.63em;
+  }
+  #hud:has(#lumen:not([hidden])) #hint {
+    top: 23%;
+  }
+  #garage .portals {
+    gap: 5px;
+  }
+  #garage .portals .invite {
+    padding: 9px 8px;
+  }
+  #garage .portals strong {
+    display: none;
+  }
+  #garage .portals small {
+    letter-spacing: 0;
+  }
+  #garage .raceSwitches {
+    margin-block: 7px;
+  }
+  #garage .raceSwitches button {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  #garage .timetable {
+    margin: 8px 0;
+    row-gap: 3px;
+  }
+  .timetable b {
+    width: 100%;
+  }
+  .gridFinish {
+    gap: 3px 8px;
+    font-size: 12px;
+  }
+  .gridFinish small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #stage[data-deck='quick'] #garage:has(.ghostLoad) h2 {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.ghostLoad) .bar {
+    margin-bottom: 2px;
+  }
+  #garage .ghostLoad {
+    padding-block: 5px;
+  }
+  #lumen {
+    top: calc(6dvh + 10px);
+    font-size: 11px;
+    padding: 0.25em 0.58em;
+  }
+  #passes {
+    padding: 0.3em 0.45em;
+  }
+  #garage .raceSwitches {
+    margin-block: 5px;
+  }
+  #garage .raceSwitches button {
+    min-height: 33px;
+    font-size: 13px;
+  }
+  #garage .timetable {
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  #stage[data-deck='quick'] #garage:has(.raceSwitches) .bar {
+    margin: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.raceSwitches) h2 {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.raceSwitches) .pick button {
+    min-height: 32px;
+  }
+  #garage .portals .invite {
+    padding: 6px 8px;
+  }
+  #garage .portals strong {
+    display: none;
+  }
+  #panel #detail:has(.gridFinish) {
+    font-size: 13px;
+    line-height: 1.1;
+  }
+  .gridFinish {
+    padding: 5px 0;
+    gap: 4px 11px;
+  }
+}
