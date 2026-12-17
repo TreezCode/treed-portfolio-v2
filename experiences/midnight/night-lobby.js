@@ -3,7 +3,10 @@
 window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }) {
   const $ = (id) => document.getElementById(id)
   const room = $('liveRoom')
-  const { cars, tracks, getCar } = Club
+  const { tracks, getCar } = Club
+  const catalog = (extended) => Club.cars.filter((c) => Club.raceNightCar(c.id, extended))
+  let models = catalog(false)
+  let extended = false
   const density = { off: false, light: true, busy: 'busy', rush: 'rush' }
   const road = (track, lane) =>
     track === 3
@@ -62,14 +65,14 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
         ${group('Traffic', 'density', Object.keys(density))}
       </div>
       <div id="nightClass" hidden>
-        ${group('Cars', 'rule', ['stock', 'matched', 'tuned'])}
+        ${group('Cars', 'rule', ['balanced', 'stock', 'matched', 'tuned'])}
         <p id="nightHint"></p>
       </div>
       <div class="nightSelect">
         ${picker(
           'nightCar',
           'Stock car',
-          cars.map((c) => [c.id, c.name])
+          models.map((c) => [c.id, c.name])
         )}
         ${picker(
           'nightVote',
@@ -128,7 +131,7 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
         const offset = Number(select === loaner && shared.isConnected)
         const count = select.options.length - offset
         const index = offset
-          ? cars.findIndex((car) => car.id === shared.dataset.model)
+          ? models.findIndex((car) => car.id === shared.dataset.model)
           : select.selectedIndex
         select.selectedIndex = offset + ((index + step + count) % count)
         change(select.value)
@@ -143,14 +146,38 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
     button.onclick = () => choose({ traffic: density[button.dataset.density] })
   for (const button of rules) button.onclick = () => choose({ rule: button.dataset.rule })
 
+  const handling = {
+    tr33z: 'Steady slides',
+    kestrel: 'Late braking',
+    hammer: 'Strong launch',
+    comet: 'Corner grip',
+    vesper: 'Long straights',
+    specter: 'Quick exits',
+    solstice: 'High top speed',
+    rookery: 'Loose rear end',
+    tern: 'Quick turn-in',
+    relay: 'Long gears',
+    meridian: 'High-speed grip',
+  }
   function garage(state, seat) {
     const { byo, rule, kits, cars } = state
+    // Only rebuild the native picker on a grid change, never on a heartbeat.
+    const expanded = state.grid === 2
+    if (extended !== expanded) {
+      extended = expanded
+      models = catalog(extended)
+      loaner.replaceChildren(...models.map((car) => new Option(car.name, car.id)))
+    }
     room.classList.toggle('nightClub', !!byo)
     $('nightGarage').hidden = $('nightClass').hidden = !byo
     if (byo) {
       $('nightClass').firstElementChild.hidden = seat !== 0
-      for (const b of rules) b.setAttribute('aria-pressed', String(b.dataset.rule === rule))
+      for (const b of rules) {
+        b.hidden = b.dataset.rule === 'balanced' && !extended
+        b.setAttribute('aria-pressed', String(b.dataset.rule === rule))
+      }
       const text = {
+        balanced: 'Even pace · Upgrades off · ' + handling[cars[seat]],
         stock: 'Any car, stock performance. Keep your look.',
         matched: 'Same stock ' + getCar(cars[0]).name + ', your own colors.',
         tuned: 'Garage upgrades count. Loaners stay stock.',
@@ -159,15 +186,23 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
     }
     const entry = byo && kits[seat]
     const matched = byo && rule === 'matched' && seat !== 0
-    const label = !byo ? 'Stock car' : matched ? 'Host’s car' : entry ? 'Stock cars' : 'Loaner'
+    const label = !byo ? 'Stock car' : matched ? 'Host’s car' : entry ? 'Your car' : 'Loaner'
     put(loaner.previousElementSibling, label)
     loaner.disabled = $('nightCarPrev').disabled = $('nightCarNext').disabled = matched
     loaner.setAttribute('aria-label', entry && !matched ? 'Switch to a loaner' : label)
     if (entry && !matched) {
       shared.dataset.model = entry.id
-      put(shared, 'Use loaner')
-      if (!shared.isConnected) loaner.prepend(shared)
-    } else shared.remove()
+      put(shared, getCar(entry.id).name)
+      if (!shared.isConnected) {
+        const group = document.createElement('optgroup')
+        group.label = 'Switch to a loaner'
+        group.append(...loaner.options)
+        loaner.replaceChildren(shared, group)
+      }
+    } else if (shared.isConnected) {
+      shared.remove()
+      loaner.replaceChildren(...loaner.options)
+    }
     const selected = matched ? cars[seat] : entry ? '' : (state.picks || cars)[seat]
     if (loaner.value !== selected) loaner.value = selected
   }
@@ -180,7 +215,12 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
       const kit = kits[i]
       const driver = CrewKit.driver(i, id, kit, rule)
       const upgrades = rule === 'tuned' ? kit?.parts.length : 0
-      const setup = upgrades ? upgrades + (upgrades === 1 ? ' part' : ' parts') : 'Stock'
+      const setup =
+        rule === 'balanced'
+          ? 'Balanced'
+          : upgrades
+            ? upgrades + (upgrades === 1 ? ' part' : ' parts')
+            : 'Stock'
       return { ...driver, setup: getCar(id).name + ' · ' + setup }
     })
   }

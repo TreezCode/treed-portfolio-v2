@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, Pause, Play, Users, X } from 'lucide-react'
 import ChamberVista from '@/components/portal-keeper/ChamberVista'
-import { clubhouse, clubPath, openInvitations, raceNight } from '@/lib/midnight'
+import { clubhouse, clubPath, keeperEnabled, openInvitations, raceNight } from '@/lib/midnight'
 import { readShelf, empty, chambers } from './keepsakes'
 import { illuminate } from './light'
 import Keyring from './Keyring'
@@ -337,6 +337,11 @@ export default function Room() {
                           {driver ? 'Edit driver’s license' : 'Create driver’s license'}{' '}
                           <ArrowUpRight size={14} aria-hidden="true" />
                         </a>
+                        {keeperEnabled && (
+                          <a href={clubPath + '#account'}>
+                            Treehouse account <ArrowUpRight size={14} aria-hidden="true" />
+                          </a>
+                        )}
                         <a href={clubPath + '#drivers'}>
                           {starter ? 'Save or load a driver' : 'Bring a driver file'}{' '}
                           <ArrowUpRight size={14} aria-hidden="true" />

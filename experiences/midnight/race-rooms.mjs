@@ -22,8 +22,14 @@ function selectedRoad(room) {
 // reserved seat keeps both its garage entry and client version on disconnect.
 const selectedCars = (room) =>
   room.rule === 'matched' ? Array(room.size).fill(room.cars[0]) : [...room.cars]
-const supportsKits = (room) => room.tokens.every((token, i) => !token || room.byo[i])
-const customGrid = (room) => room.rule !== 'stock' || room.kits.some(Boolean)
+// Negotiate against reserved seats, including drivers between sockets. Grid 2
+// adds four cars and Balanced handling to the Bring Your Own protocol.
+const gridVersion = (m) => (m.byo === 1 ? (m.grid === 2 ? 2 : 1) : 0)
+const supportsKits = (room) => room.tokens.every((token, i) => !token || room.grid[i] >= 1)
+const supportsGrid = (room) => room.tokens.every((token, i) => !token || room.grid[i] === 2)
+const newCar = (id) => !Club.raceNightCar(id)
+const customGrid = (room) =>
+  room.rule !== 'stock' || room.kits.some(Boolean) || room.cars.some(newCar)
 
 function resetSeries(room, cup = !!room.cup) {
   room.race = referee(room.size)
@@ -57,7 +63,7 @@ function resize(room, size) {
   room.away = indexes.map((i) => room.away?.[i] ?? 0)
   room.cars = indexes.map((i) => room.cars?.[i] ?? 'vesper')
   room.kits = indexes.map((i) => room.kits?.[i] ?? null)
-  room.byo = indexes.map((i) => room.byo?.[i] ?? false)
+  room.grid = indexes.map((i) => room.grid?.[i] ?? 0)
   room.votes = indexes.map((i) => room.votes?.[i] ?? room.votes?.[0] ?? 3)
   resetSeries(room)
 }
@@ -84,6 +90,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
       occupied: room.tokens.map(Boolean),
       cars: selectedCars(room),
       byo: supportsKits(room),
+      grid: supportsGrid(room) ? 2 : 1,
       revision: room.revision,
       rule: room.rule,
       votes: [...room.votes],
@@ -133,7 +140,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
     room.away[seat] = 0
     room.cars[seat] = 'vesper'
     room.kits[seat] = null
-    room.byo[seat] = false
+    room.grid[seat] = 0
     room.votes[seat] = room.votes[0]
   }
   function choose(room, seat, m, now) {
@@ -155,16 +162,22 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
     else if (m.kit !== undefined) {
       if (!supportsKits(room)) return
       const kit = CrewKit.read(m.kit)
-      if (m.kit !== null && !kit) return
+      if ((m.kit !== null && !kit) || (kit && !Club.raceNightCar(kit.id, supportsGrid(room))))
+        return
       if (JSON.stringify(kit) === JSON.stringify(room.kits[seat])) return
       room.kits[seat] = kit
       if (kit) room.cars[seat] = kit.id
     } else if (m.rule !== undefined && !seat) {
-      if (!supportsKits(room) || !['matched', 'stock', 'tuned'].includes(m.rule)) return
+      if (!supportsKits(room) || !['matched', 'stock', 'tuned', 'balanced'].includes(m.rule)) return
+      if (m.rule === 'balanced' && !supportsGrid(room)) return
       if (room.rule === m.rule) return
       room.rule = m.rule
     } else if (m.car !== undefined) {
-      if (!Club.getCar(m.car) || (m.car === room.cars[seat] && !room.kits[seat])) return
+      if (
+        !Club.raceNightCar(m.car, supportsGrid(room)) ||
+        (m.car === room.cars[seat] && !room.kits[seat])
+      )
+        return
       room.cars[seat] = m.car
       room.kits[seat] = null
     } else if (m.vote !== undefined) {
@@ -221,7 +234,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
           room = {
             code,
             traffic: false,
-            rule: 'stock',
+            rule: gridVersion(m) === 2 ? 'balanced' : 'stock',
             revision: 0,
             nextRoster: 0,
             created: now,
@@ -234,21 +247,39 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
           const found = rooms.get(m.code)
           if (!found || m.type !== 'join' || (allowedRoom && m.code !== allowedRoom))
             return reject('This invite has expired. Scan a fresh code.')
+          let state
           if (m.token) {
             seat = found.tokens.indexOf(m.token)
             if (seat < 0 || (seat === 0 && !local))
               return reject('This seat has expired. Open the latest invite.')
-            const state = snapshot(found, now)
+            state = snapshot(found, now)
             if (state.phase === 'running' && state.raceTrack === 1 && m.blackpine !== blackpine)
               return reject('Blackpine handling changed. Reload the game before rejoining.')
           } else {
             seat = found.tokens.indexOf(null)
             if (seat < 1) return reject('All seats are taken. Ask the host to open another seat.')
-            const state = snapshot(found, now)
+            state = snapshot(found, now)
             if (state.phase === 'running')
               return reject('A race is still running. Join after the finish.')
             if (found.cup && state.round)
               return reject('The Invitational has started. Ask the host to start a new series.')
+          }
+          // Let an older browser join a fresh default lobby. Never silently
+          // replace a driver's pick, change a race in progress or hand an
+          // incompatible finish sheet to a returning driver.
+          if (gridVersion(m) < 2) {
+            const fresh =
+              !state.round && !found.kits.some(Boolean) && found.cars.every((id) => id === 'vesper')
+            if (found.rule === 'balanced' && fresh) found.rule = 'stock'
+            else if (
+              found.rule === 'balanced' ||
+              found.cars.some(newCar) ||
+              (m.token &&
+                (state.raceRule === 'balanced' ||
+                  state.raceCars.some(newCar) ||
+                  state.raceKits.some((kit) => kit && newCar(kit.id))))
+            )
+              return reject('This grid needs the latest Race Night. Reload the game to join.')
           }
           if (m.byo !== 1 && customGrid(found))
             return reject('This room uses Bring Your Own. Reload the latest Race Night invitation.')
@@ -259,7 +290,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
         }
         if (m.blackpine === blackpine) compatible.add(ws)
         room.tokens[seat] ||= token()
-        room.byo[seat] = m.byo === 1
+        room.grid[seat] = gridVersion(m)
         const old = room.peers[seat]
         room.peers[seat] = ws
         room.away[seat] = 0

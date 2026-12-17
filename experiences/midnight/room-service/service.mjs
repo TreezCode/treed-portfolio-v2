@@ -13,13 +13,24 @@ const response = (status, body) =>
 const unavailable = () => response(403, { error: 'unavailable' })
 const full = () => response(503, { error: 'capacity' })
 
-export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
+export function createRaceService({ siteOrigin, secondaryOrigin = '', clock = Date.now, budget }) {
   const site = new URL(siteOrigin)
   if (
     site.origin !== siteOrigin ||
     !(site.protocol === 'https:' || (site.protocol === 'http:' && site.hostname === '127.0.0.1'))
   )
     throw new Error('Expected a canonical HTTPS site origin or loopback')
+  const origins = new Set([siteOrigin])
+  if (secondaryOrigin) {
+    const other = new URL(secondaryOrigin)
+    if (
+      other.origin !== secondaryOrigin ||
+      other.protocol !== 'https:' ||
+      site.protocol !== 'https:'
+    )
+      throw new Error('Expected a canonical HTTPS secondary origin')
+    origins.add(secondaryOrigin)
+  }
 
   const rooms = new Set()
   const passes = new Map()
@@ -65,10 +76,11 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
   // client is a bounded, trusted rate-limit key supplied by the transport.
   // Never read it from user-controlled request headers or the request body.
   function issue(request, client, verified = '') {
+    const origin = request.headers.get('Origin')
     if (
       request.method !== 'POST' ||
-      request.url !== siteOrigin + '/api/race-night/ticket' ||
-      request.headers.get('Origin') !== siteOrigin ||
+      !origins.has(origin) ||
+      request.url !== origin + '/api/race-night/ticket' ||
       typeof client !== 'string' ||
       !client.length ||
       client.length > 128
@@ -79,7 +91,8 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
     // Only the Worker can attach a verified one-use challenge digest. Keep
     // owner and public cooldowns independent even on a shared home network.
     const kind = request.headers.get('X-Race-Action')
-    if (verified && (kind !== 'host' || !budget || redeemed.has(verified))) return unavailable()
+    if (verified && (origin !== siteOrigin || kind !== 'host' || !budget || redeemed.has(verified)))
+      return unavailable()
     if (verified) client = 'public/' + client
     const use = clients.get(client) ?? { until: now + minute, attempts: 0, hosts: 0 }
     if (!clients.has(client) && clients.size >= 256) return full()
@@ -97,6 +110,7 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
       kind,
       until: now + 15000,
       byo: request.headers.get('X-Race-BYO') === '1' ? 1 : null,
+      grid: request.headers.get('X-Race-Grid') === '2' ? 2 : null,
       blackpine:
         request.headers.get('X-Blackpine-Version') === String(GhostTape.version(1))
           ? GhostTape.version(1)
@@ -106,7 +120,7 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
       const pending = [...passes.values()].filter((item) => item.kind === 'host').length
       if (rooms.size + pending >= 6) return full()
       // Reserve a unique new room, but start no timer or engine until redeemed.
-      grant.room = { id: secret(), seats: [], isPublic: !!verified }
+      grant.room = { id: secret(), origin, seats: [], isPublic: !!verified }
       if (verified) {
         const error = budget.admit(grant.room)
         if (error) return response(503, { error })
@@ -115,13 +129,16 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
       const key = /^Bearer ([0-9a-f]{48})$/.exec(request.headers.get('Authorization'))?.[1]
       if (!key) return unavailable()
       if (kind === 'join') {
-        grant.room = [...rooms].find((r) => r.invite === key && now < r.inviteUntil)
+        grant.room = [...rooms].find(
+          (r) => r.origin === origin && r.invite === key && now < r.inviteUntil
+        )
         if (!grant.room) return unavailable()
         grant.invite = key
         grant.until = Math.min(grant.until, grant.room.inviteUntil)
       } else if (kind === 'resume') {
-        grant.room = [...rooms].find((r) =>
-          r.seats.some((s) => s?.proof === key && !s.peer && now < s.until)
+        grant.room = [...rooms].find(
+          (r) =>
+            r.origin === origin && r.seats.some((s) => s?.proof === key && !s.peer && now < s.until)
         )
         if (!grant.room) return unavailable()
         grant.seat = grant.room.seats.findIndex((s) => s?.proof === key)
@@ -134,7 +151,7 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
     return response(200, { ticket, expiresAt: grant.until })
   }
 
-  const address = (room) => siteOrigin + '/play/midnight-motor-club#join=' + room.invite
+  const address = (room) => room.origin + '/play/midnight-motor-club#join=' + room.invite
   function rotate(room, now) {
     room.invite = secret()
     room.inviteUntil = now + 5 * minute
@@ -183,7 +200,9 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
 
   function redeem(peer, ticket) {
     const grant = valid(ticket) && passes.get(ticket)
-    if (!grant) return peer.close(1008)
+    // A ticket belongs to the same origin as the room. A socket from the
+    // other preview can neither redeem nor consume it.
+    if (!grant || grant.room.origin !== peer.origin) return peer.close(1008)
     // No async work between lookup and removal, including on a failed seat claim.
     passes.delete(ticket)
     const { room, kind, seat, saved, until } = grant
@@ -205,7 +224,7 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
     const entry =
       kind === 'host' ? { type: 'create' } : { type: 'join', code: room.id, token: saved?.token }
     peer.link.message(
-      JSON.stringify({ ...entry, blackpine: grant.blackpine, byo: grant.byo }),
+      JSON.stringify({ ...entry, blackpine: grant.blackpine, byo: grant.byo, grid: grant.grid }),
       false
     )
   }
@@ -213,8 +232,9 @@ export function createRaceService({ siteOrigin, clock = Date.now, budget }) {
   // origin is the actual WebSocket upgrade Origin. Authenticate in the first
   // frame so no credential appears in request URLs, logs or subprotocols.
   function connect({ origin, send, close }) {
-    if (origin !== siteOrigin || peers.size >= 18) return null
+    if (!origins.has(origin) || peers.size >= 18) return null
     const peer = {
+      origin,
       send,
       last: clock(),
       close(code) {

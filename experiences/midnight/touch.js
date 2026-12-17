@@ -3,6 +3,7 @@
 window.TouchSteering = function (releaseControls) {
   const $ = (id) => document.getElementById(id)
   const key = 'treehouse:midnight:steering:v1'
+  const pedalKey = 'treehouse:midnight:pedals:v1'
   const arrows = $('left').parentElement
   const wheel =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M2.6 10Q11 7 21.4 10M2.6 12Q11 13 10 21.3M21.4 12Q13 13 14 21.3"/></svg>'
@@ -49,14 +50,41 @@ window.TouchSteering = function (releaseControls) {
         <span id="steerReadout">Center</span>
       </div>
       <p id="steerGuide"></p>
-      <p>In a turn, slide from GAS to DRIFT. Return to GAS on green for a boost.</p>
+      <div id="pedalModes" role="group" aria-label="Acceleration">
+        <button type="button" id="useAuto">Auto gas</button>
+        <button type="button" id="useManual">Manual gas</button>
+      </div>
+      <p id="pedalGuide"></p>
     </dialog>`
   )
   const dialog = $('steerSheet')
   let chosen = false
+  let auto = true
   try {
     chosen = localStorage.getItem(key) === 'stick'
+    auto = localStorage.getItem(pedalKey) !== 'manual'
   } catch {}
+  function setPedals(enabled) {
+    auto = enabled
+    $('stage').classList.toggle('autoGas', auto)
+    document.querySelector('.gas').hidden = auto
+    $('useAuto').setAttribute('aria-pressed', auto)
+    $('useManual').setAttribute('aria-pressed', !auto)
+    $('pedalGuide').textContent = auto
+      ? 'Tap GO once to accelerate. Hold DRIFT in a turn, then lift on green. BRAKE slows you down.'
+      : 'Hold GAS to drive. Slide to DRIFT and back on green. Lift to coast.'
+    const guide = $('touchGuide')
+    if (guide) guide.textContent = $('pedalGuide').textContent
+  }
+  for (const id of ['useAuto', 'useManual']) {
+    $(id).onclick = () => {
+      setPedals(id === 'useAuto')
+      try {
+        localStorage.setItem(pedalKey, auto ? 'auto' : 'manual')
+      } catch {}
+    }
+  }
+  setPedals(auto)
   function readout(value) {
     $('steerReadout').textContent = value
       ? (value < 0 ? 'Left ' : 'Right ') + Math.round(Math.abs(value) * 100) + '%'
@@ -176,6 +204,12 @@ window.TouchSteering = function (releaseControls) {
   })
   setMode(chosen)
   return {
+    get auto() {
+      return auto
+    },
+    get guide() {
+      return $('pedalGuide').textContent
+    },
     get active() {
       return command !== 0
     },

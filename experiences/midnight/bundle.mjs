@@ -10,6 +10,7 @@ export async function bundleMidnight({
   online = false,
   rooms = '',
   turnstileKey = '',
+  keeper = /** @type {{ origin: string, sitekey: string } | null} */ (null),
   release = false,
   music = online ? 'off' : offline ? 'inline' : 'linked',
 } = {}) {
@@ -18,12 +19,24 @@ export async function bundleMidnight({
     throw Error('Invalid room service')
   }
   validateSitekey(rooms, turnstileKey)
+  if (keeper) {
+    const local = /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(keeper.origin)
+    const hosted = release
+      ? 'https://treehouse-saves.treezcode.workers.dev'
+      : 'https://treehouse-saves-staging.treezcode.workers.dev'
+    if (offline || online || !keeper.sitekey || (keeper.origin !== hosted && (!local || release))) {
+      throw Error('Invalid Treehouse account service')
+    }
+    validateSitekey(keeper.origin, keeper.sitekey)
+  }
   const game = (file) => readFile(join(process.cwd(), 'experiences/midnight', file), 'utf8')
   const vendor = (file) => readFile(join(process.cwd(), 'node_modules/three', file), 'utf8')
   const modules = [
     'drive.js',
     'racing.js',
     'traffic.js',
+    'close-pass.js',
+    'afterburn.js',
     'club.js',
     'crew-kit.js',
     'society.js',
@@ -38,10 +51,15 @@ export async function bundleMidnight({
     'dyno.js',
     'first-night.js',
     'pine-run.js',
+    'second-runs.js',
+    'second-keys.js',
+    'long-runs.js',
+    'long-way.js',
     'mill-report.js',
     'driver-card.js',
     'identity.js',
     'mastery.js',
+    'portable.js',
     'desk.js',
     'textures.js',
     'harbor.js',
@@ -55,6 +73,10 @@ export async function bundleMidnight({
     'coupe.js',
     'motorcade.js',
     'workshop.js',
+    'second-bay.js',
+    'long-stage.js',
+    'garage-print.js',
+    'road-print.js',
     'society-key.js',
     'workbench.js',
     'moving-up.js',
@@ -69,6 +91,8 @@ export async function bundleMidnight({
     'highlights.js',
     'touch.js',
     'race-camera.js',
+    ...(keeper ? ['keeper-sync.js', 'keeper.js'] : []),
+    'menu-fit.js',
     'main.js',
   ]
   const [template, css, license, three, ...parts] = await Promise.all([
@@ -76,6 +100,8 @@ export async function bundleMidnight({
     Promise.all([
       game('style.css'),
       game('desk.css'),
+      game('portable.css'),
+      ...(keeper ? [game('keeper.css')] : []),
       game('first-night.css'),
       game('pine-run.css'),
       game('expressway.css'),
@@ -91,9 +117,13 @@ export async function bundleMidnight({
       ...(rooms ? [game('clubhouse.css')] : []),
       game('mastery.css'),
       game('touch.css'),
+      game('afterburn.css'),
       game('race-camera.css'),
       game('cup-tour.css'),
       game('cup-podium.css'),
+      game('second-keys.css'),
+      game('long-way.css'),
+      game('menu-fit.css'),
     ]).then((files) => files.join('\n')),
     vendor('LICENSE'),
     vendor('build/three.cjs'),
@@ -117,6 +147,11 @@ export async function bundleMidnight({
           .replace('/*clubhouse-service*/', JSON.stringify(rooms))
           .replace('/*clubhouse-key*/', JSON.stringify(turnstileKey)) + ';\n'
       : '') +
+    (keeper
+      ? 'window.keeperConfig=' +
+        JSON.stringify({ origin: keeper.origin, sitekey: keeper.sitekey }) +
+        ';\n'
+      : '') +
     parts.join(';\n')
   let html = template
     .replace('/*style*/', () => css)
@@ -124,7 +159,7 @@ export async function bundleMidnight({
   if (release && !offline && !online) {
     const title = 'Midnight Motor Club | Free browser racing game'
     const description =
-      'Start with a used car, build your garage and race five roads. Try all seven cars in Quick Play.' +
+      'Start with a used car, build your garage and race five roads. Try all eleven cars in Quick Play.' +
       (turnstileKey
         ? ' Host or join a private Race Night for 2–4 drivers.'
         : rooms

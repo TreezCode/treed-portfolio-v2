@@ -33,3 +33,19 @@ export function midnightRelease(env: Record<string, string | undefined>) {
   validateSitekey(rooms, turnstileKey)
   return { published, preview, rooms, turnstileKey }
 }
+
+// Independent of Race Night. Never send a preview driver's key to production.
+export function keeperRelease(env: Record<string, string | undefined>) {
+  const { published, preview } = midnightRelease(env)
+  const sitekey = published
+    ? env.MIDNIGHT_KEEPER_SITEKEY
+    : preview
+      ? env.CLUBHOUSE_KEEPER_SITEKEY
+      : ''
+  if (!sitekey) return null
+  const origin = published
+    ? 'https://treehouse-saves.treezcode.workers.dev'
+    : 'https://treehouse-saves-staging.treezcode.workers.dev'
+  validateSitekey(origin, sitekey)
+  return { origin, sitekey }
+}

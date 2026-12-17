@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
-test('garage models keep their identity, render the seven shells, and release GPU assets', async (t) => {
+test('garage models keep their identity, render all eleven shells, and release GPU assets', async (t) => {
   const browser = await chromium.launch({ channel: 'chrome' })
   t.after(() => browser.close())
   const page = await browser.newPage()
@@ -127,6 +127,19 @@ test('garage models keep their identity, render the seven shells, and release GP
       return pixels.reduce((sum, v) => Math.imul(sum ^ v, 16777619), 2166136261)
     }
     const plain = view()
+    const stages = [0, 1, 2, 3].map((projectStage) => view({ projectStage }, 'rookery', '#ed872e'))
+    if (new Set(stages).size !== 4) throw Error('Each restoration needs a distinct appearance')
+    if (stages[3] !== view({}, 'rookery', '#ed872e')) throw Error('Missing finished Rookery')
+    const factory = view({}, 'rookery')
+    for (const model of ['tern', 'relay', 'meridian']) {
+      const options = [0, 1, 2, 3].map((livery) => view({ livery }, model))
+      if (new Set(options).size !== 4)
+        throw Error(model + ' wraps must differ from the factory livery')
+      if (options[0] === view({}, model, '#ffa922')) throw Error(model + ' cannot be repainted')
+      if (options[0] !== view({}, model)) throw Error(model + ' lost its factory finish')
+    }
+    if (factory === view({ livery: 1 }, 'rookery'))
+      throw Error('The Rookery did not accept custom vinyl')
     const counts = { finish: 3, livery: 4, wheels: 4, rim: 5, aero: 3, glow: 6, accent: 5 }
     for (const [key, count] of Object.entries(counts)) {
       const variations = new Set()
@@ -170,8 +183,8 @@ test('garage models keep their identity, render the seven shells, and release GP
     return { shellSizes, fog, memory, factoryFaces: faces.size }
   })
   assert.deepEqual(errors, [])
-  assert.equal(new Set(result.shellSizes).size, 7)
-  assert.equal(result.factoryFaces, 7)
+  assert.equal(new Set(result.shellSizes).size, 11)
+  assert.equal(result.factoryFaces, 11)
   assert.equal(new Set(result.fog).size, 5)
   assert.equal(result.memory.geometries, 0)
   assert.equal(result.memory.textures, 0)

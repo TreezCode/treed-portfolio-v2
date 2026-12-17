@@ -15,6 +15,8 @@ import { cfRuntime, simulate } from './room-service/preview.mjs'
 
 const siteOrigin = 'https://arcade.example'
 const publicOrigin = 'https://buildwithtreez.com'
+const clubhouse = 'https://clubhouse-012abc--buildwithtreez.netlify.app'
+const keeper = 'https://safekeeping-345def--buildwithtreez.netlify.app'
 const stagingProof = randomBytes(24).toString('hex')
 const hostDigest = createHash('sha256').update(stagingProof).digest('hex')
 const localRuntime = {
@@ -23,6 +25,7 @@ const localRuntime = {
 }
 const ticketHeaders = {
   'X-Race-BYO': '1',
+  'X-Race-Grid': '2',
   'X-Blackpine-Version': '2',
 }
 const hostHeaders = { ...ticketHeaders, 'X-Race-Action': 'host', 'X-Clubhouse-Host': stagingProof }
@@ -51,6 +54,10 @@ test('Production rooms require the public game origin and their own binding', as
   t.after(() => rm(root, { recursive: true, force: true }))
   const options = { production: true, siteOrigin: publicOrigin, root }
   await assert.rejects(
+    stageClubhouse({ ...options, hostDigest, secondaryOrigin: keeper }),
+    /staging/
+  )
+  await assert.rejects(
     stageClubhouse({ ...options, closed: true, siteOrigin }),
     /public game origin/
   )
@@ -76,14 +83,43 @@ test('Production rooms require the public game origin and their own binding', as
   }
 })
 
+test('Only a canonical Clubhouse and Safe Keeping staging pair can share a meter', async () => {
+  for (const [primary, secondaryOrigin] of [
+    [publicOrigin, keeper],
+    [clubhouse, publicOrigin],
+    [clubhouse, clubhouse],
+    [keeper, clubhouse],
+    [siteOrigin, keeper],
+    [clubhouse, keeper + '/'],
+    [clubhouse, keeper + '.example'],
+    [clubhouse, keeper.replace('https:', 'http:')],
+    [clubhouse, keeper.replace('345def', '*')],
+  ])
+    await assert.rejects(
+      buildClubhouse({ siteOrigin: primary, secondaryOrigin, hostDigest }),
+      /staging/
+    )
+})
+
 // Use ephemeral loopback HTTPS with the cf simulator's local certificate.
 // No external addresses or real credentials are involved.
 async function worker(
   t,
-  { closed = false, trustedOrigin = siteOrigin, proof = stagingProof } = {}
+  {
+    closed = false,
+    trustedOrigin = siteOrigin,
+    proof = stagingProof,
+    secondaryOrigin,
+    controlDigest,
+    verification,
+  } = {}
 ) {
   const runtime = await simulate({
     siteOrigin: trustedOrigin,
+    secondaryOrigin,
+    controlDigest,
+    openInvitations: !!verification,
+    verification,
     hostDigest: closed ? '' : createHash('sha256').update(proof).digest('hex'),
     closed,
   })
@@ -119,7 +155,7 @@ async function worker(
   const issue = async (headers) => {
     const result = await http(headers)
     assert.equal(result.status, 200)
-    assert.equal(result.headers['access-control-allow-origin'], trustedOrigin)
+    assert.equal(result.headers['access-control-allow-origin'], headers.Origin || trustedOrigin)
     assert.match(result.headers['cache-control'], /no-store/)
     const data = JSON.parse(result.body)
     assert.deepEqual(Object.keys(data).sort(), ['expiresAt', 'ticket'])
@@ -134,8 +170,8 @@ async function worker(
     peers.push(ws)
     return ws
   }
-  async function join(ticket) {
-    const ws = socket()
+  async function join(ticket, origin = trustedOrigin) {
+    const ws = socket('/live', origin)
     await once(ws, 'open')
     const first = waitFor(ws, 'seat')
     ws.send(ticket)
@@ -143,7 +179,7 @@ async function worker(
     assert.ok(!JSON.stringify(seat).includes(proof))
     return { ws, seat }
   }
-  return { http, socket, join, issue }
+  return { http, socket, join, issue, root }
 }
 
 function waitFor(ws, type, match = () => true) {
@@ -168,6 +204,94 @@ const visitor = (action, key) => ({
 const send = (ws, message) => ws.send(JSON.stringify(message))
 
 test(
+  'Safe Keeping is owner-only and shares Race Control without sharing tickets, invitations or seats',
+  localRuntime,
+  async (t) => {
+    const admin = randomBytes(24).toString('hex')
+    const verified = []
+    const { http, issue, socket, join, root } = await worker(t, {
+      trustedOrigin: clubhouse,
+      secondaryOrigin: keeper,
+      controlDigest: createHash('sha256').update(admin).digest('hex'),
+      verification: async (request) => {
+        const { response } = await request.json()
+        verified.push(response)
+        return cfRuntime().Response.json({
+          success: true,
+          hostname: new URL(response === 'primary' ? clubhouse : keeper).hostname,
+          action: 'host_race',
+        })
+      },
+    })
+    const control = async (action) => {
+      const result = await http(
+        { Origin: root, 'X-Clubhouse-Control': admin, 'X-Control-Action': action },
+        '/control'
+      )
+      assert.equal(result.status, 200)
+      assert.equal(result.headers['access-control-allow-origin'], undefined)
+      return JSON.parse(result.body)
+    }
+    const preflight = {
+      Origin: keeper,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'x-race-action,x-race-byo,x-race-grid,x-clubhouse-host',
+    }
+    const accepted = await http(preflight, '/ticket', 'OPTIONS')
+    assert.equal(accepted.status, 204)
+    assert.equal(accepted.headers['access-control-allow-origin'], keeper)
+    for (const Origin of [publicOrigin, keeper + '.example', keeper.replace('345def', '345de0')]) {
+      const refused = await http({ ...preflight, Origin }, '/ticket', 'OPTIONS')
+      assert.equal(refused.status, 403)
+      assert.equal(refused.headers['access-control-allow-origin'], undefined)
+    }
+    const publicHost = { 'X-Race-Action': 'host', 'X-Clubhouse-Turnstile': 'secondary' }
+    assert.equal((await http({ Origin: keeper, 'X-Race-Action': 'host' })).status, 403)
+    assert.equal((await http({ Origin: keeper, ...publicHost })).status, 403)
+    assert.deepEqual(verified, [])
+    assert.equal((await http(publicHost)).status, 403)
+    const primary = await join(await issue({ ...publicHost, 'X-Clubhouse-Turnstile': 'primary' }))
+    assert.equal(new URL(primary.seat.url).origin, clubhouse)
+    assert.deepEqual(verified, ['secondary', 'primary'])
+    assert.equal((await control('pause')).paused, true)
+
+    const pass = await issue({ ...hostHeaders, Origin: keeper })
+    const wrongSocket = socket()
+    await once(wrongSocket, 'open')
+    const rejected = once(wrongSocket, 'close')
+    wrongSocket.send(pass)
+    assert.equal((await rejected)[0], 1008)
+    const host = await join(pass, keeper)
+    assert.equal(new URL(host.seat.url).origin, keeper)
+    const secondaryInvite = visitor('join', new URL(host.seat.url).hash.slice(6))
+    const primaryInvite = visitor('join', new URL(primary.seat.url).hash.slice(6))
+    assert.equal((await http(secondaryInvite)).status, 403)
+    assert.equal((await http({ ...primaryInvite, Origin: keeper })).status, 403)
+    const guest = await join(await issue({ ...secondaryInvite, Origin: keeper }), keeper)
+    const status = await control('status')
+    assert.equal(status.paused, true)
+    assert.equal(status.publicRooms, 1)
+    assert.equal(status.ownerRooms, 1)
+    assert.equal(status.drivers, 3)
+    const gone = waitFor(host.ws, 'state', (state) => !state.online[1])
+    guest.ws.close()
+    await gone
+    const resume = visitor('resume', guest.seat.token)
+    assert.equal((await http(resume)).status, 403)
+    const returned = await join(await issue({ ...resume, Origin: keeper }), keeper)
+    assert.equal(returned.seat.seat, 1)
+    assert.notEqual(guest.seat.token, returned.seat.token)
+    const closed = once(returned.ws, 'close')
+    send(host.ws, { type: 'leave' })
+    await closed
+    assert.equal((await control('status')).publicRooms, 1)
+    assert.equal((await control('resume')).paused, false)
+    assert.equal((await http({ Origin: keeper, ...publicHost })).status, 403)
+    send(primary.ws, { type: 'leave' })
+  }
+)
+
+test(
   'Clubhouse checks the exact origin, allowed headers, request paths and admission limits',
   localRuntime,
   async (t) => {
@@ -175,11 +299,12 @@ test(
     const preflight = {
       'Access-Control-Request-Method': 'POST',
       'Access-Control-Request-Headers':
-        'x-race-action, x-blackpine-version, x-race-byo, authorization, x-clubhouse-host',
+        'x-race-action, x-blackpine-version, x-race-byo, x-race-grid, authorization, x-clubhouse-host',
     }
     const approved = await http(preflight, '/ticket', 'OPTIONS')
     assert.equal(approved.status, 204)
     assert.equal(approved.headers['access-control-allow-origin'], siteOrigin)
+    assert.match(approved.headers['access-control-allow-headers'], /x-race-grid/i)
     assert.ok(!approved.headers['access-control-allow-credentials'])
     const wrong = await http(
       { ...preflight, 'Access-Control-Request-Headers': 'x-invented' },
@@ -254,6 +379,7 @@ test(
     const c = await join(await issue(invite))
     const grid = await full
     assert.ok(grid.byo)
+    assert.equal(grid.grid, 2)
     assert.equal(grid.blackpine, 2)
     assert.equal(b.seat.url, '')
     assert.equal(c.seat.url, '')
@@ -321,10 +447,17 @@ test(
     const [a, b] = await Promise.all(chosen)
     assert.deepEqual(a.cup, b.cup)
     assert.deepEqual(a.cup.points, [0, 0])
+    assert.equal(a.grid, 2)
+    assert.equal(a.rule, 'balanced')
+    const picked = grid.map((ws) => waitFor(ws, 'state', (s) => s.cars[0] === 'tern'))
+    send(host.ws, { type: 'choose', car: 'tern', round: a.round, revision: a.revision })
+    const [next] = await Promise.all(picked)
     const start = grid.map((ws) => waitFor(ws, 'state', (s) => s.phase === 'running'))
-    for (const ws of grid) send(ws, { type: 'ready', round: a.round, revision: a.revision })
+    for (const ws of grid) send(ws, { type: 'ready', round: next.round, revision: next.revision })
     const [first, second] = await Promise.all(start)
     assert.equal(first.raceTrack, 3)
+    assert.equal(first.raceRule, 'balanced')
+    assert.deepEqual(second.raceCars, ['tern', 'vesper'])
     assert.equal(first.startAt, second.startAt)
     const exits = grid.map((ws) => once(ws, 'close'))
     send(host.ws, { type: 'leave' })

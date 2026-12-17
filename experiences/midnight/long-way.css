@@ -1,0 +1,660 @@
+#garagePrint.lwPrint {
+  width: min(94vw, calc(100dvh - 76px), 840px);
+}
+#garage .lwPriceNote {
+  color: #bfcadb;
+  font: 650 13px/1.35 Arial;
+  margin: 0 0 16px;
+}
+#garage .lwShell[data-page='book'] nav {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 455px) {
+  #garage .lwShell .lwPriceNote {
+    font-size: 11px;
+    margin-bottom: 9px;
+  }
+  #garage .lwShell .lwInvoice {
+    padding: 4px 9px;
+    margin-block: 4px;
+    font-size: 13px;
+  }
+  #garage .lwShell .lwInvoice > div {
+    min-height: 22px;
+  }
+  #garage .lwShell .lwInvoice > div:last-child {
+    margin-top: 1px;
+    padding-top: 1px;
+  }
+  #garage .lwShell .lwInvoice + p {
+    font-size: 12px;
+    line-height: 1.2;
+    margin: 5px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 375px) {
+  #stage[data-deck='way'][data-state='garage'] #garage .lwShell .lwBrief {
+    padding: 5px;
+    margin: 6px 0;
+  }
+  #stage[data-deck='way'][data-state='garage'] #garage .lwShell .lwBrief p {
+    margin: 3px 0;
+  }
+  #stage[data-deck='way'] #garage .lwShell .lwBrief div {
+    font-size: 9px;
+  }
+  #stage[data-deck='way'] #garage .lwShell nav {
+    margin-top: 7px;
+    padding-top: 4px;
+  }
+  #stage[data-deck='way'] #garage .lwShell nav button {
+    min-height: 32px;
+  }
+  #stage[data-deck='way'] #garage .lwShell .lwTabs button {
+    min-height: 36px;
+    padding: 2px;
+  }
+  #stage[data-deck='way'] #garage .lwShell .lwTabs strong {
+    font-size: 14px;
+  }
+  #stage[data-deck='way'] #garage .lwShell .lwTabs small {
+    font-size: 10px;
+  }
+  #stage[data-deck='way'] #garage .lwBody h2 {
+    margin-block: 3px 6px;
+  }
+}
+/* The manifest, night train ticket and lighthouse permit share a perforated stub. */
+#garage .lwPair {
+  display: grid;
+  grid-template-columns: 0.92fr 1.18fr;
+  gap: 7px;
+}
+#garage .lwPair .skInvite {
+  min-width: 0;
+  gap: 7px;
+  padding: 9px 11px;
+}
+#garage .lwPair .skInvite span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+#garage .lwPair .skInvite b {
+  font: 950 italic clamp(13px, 1.17vw, 17px)/1.08 Arial;
+}
+#garage .lwPair .skInvite small {
+  font: 650 11px/1.2 Arial;
+}
+#garage .lwPair .skInvite svg {
+  width: 23px;
+  flex-shrink: 0;
+}
+#garage .lwPair .lwInvite {
+  color: #72ffe0;
+  border-color: #5cfbda80;
+  background: linear-gradient(106deg, #13645682, #10455749);
+}
+#stage[data-deck='way'][data-state='garage'] #wash {
+  background:
+    linear-gradient(90deg, #060819fa 0%, #080b21ef 23%, #090d25b8 36%, transparent 54%),
+    linear-gradient(180deg, #08091f99, transparent 25%, transparent 76%, #060b22a0);
+  transition: opacity 0.36s;
+}
+#stage[data-deck='way'][data-state='garage'] #garage {
+  left: var(--pad);
+  top: max(10.5dvh, 74px);
+  bottom: max(2dvh, env(safe-area-inset-bottom));
+  width: min(39vw, 480px);
+  padding: 7px 11px 9px 4px;
+}
+#garage .lwShell {
+  --spot: #5af7d2;
+  --tone: #133d43;
+  --paper: #ffeac5;
+  --line: #e4e7f536;
+  font: 600 15px/1.45 Arial;
+  color: #d7dcec;
+  text-align: left;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+#garage .lwShell[data-id='relay'] {
+  --spot: #c7b5ff;
+  --tone: #332952;
+  --paper: #dfdbff;
+}
+#garage .lwShell[data-id='meridian'] {
+  --spot: #ffb26f;
+  --tone: #513334;
+  --paper: #fff0cf;
+}
+#garage .lwBar,
+#garage .lwActions,
+#garage .lwStub,
+#garage .lwBidRow,
+#garage .lwBrief div,
+#garage .lwInvoice > div,
+#garage .lwGo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+#garage .lwBar {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: clamp(15px, 3.5dvh, 40px);
+}
+#garage .lwBar b {
+  font: 900 italic clamp(18px, 1.7vw, 26px)/1 Arial;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+#garage .lwBar button:nth-child(2) {
+  margin-right: auto;
+  color: var(--spot);
+  padding-inline: 10px;
+  border-left: 1px solid #ffffff24;
+}
+#garage .lwSmall {
+  font: 700 14px/1.2 Arial;
+  min-height: 44px;
+  padding: 6px 0;
+  color: #e1e5f2;
+}
+#garage .lwSmall:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#garage .lwTag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 900 11px/1.2 Arial;
+  letter-spacing: 0.15em;
+  color: var(--spot);
+  text-transform: uppercase;
+}
+#garage .lwTag svg {
+  width: 32px;
+  height: 24px;
+  flex-shrink: 0;
+}
+#stage[data-deck='way'] #garage .lwBody h2 {
+  font: 1000 italic clamp(32px, min(4.45vw, 7.8dvh), 68px)/0.97 Arial;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  color: #fff8e5;
+  margin: 0.16em 0 0.36em;
+  outline: none;
+}
+#garage .lwBody h2 i {
+  color: var(--spot);
+}
+#garage .lwBody p {
+  font: 600 clamp(15px, 1.18vw, 19px)/1.42 Arial;
+  text-wrap: pretty;
+  margin: 1em 0;
+  color: #e6eaf5;
+}
+#garage .lwLine b {
+  font: bold italic 0.96em Arial;
+  color: var(--spot);
+  white-space: nowrap;
+}
+#garage .lwLine b:before {
+  content: ' /  ';
+  white-space: pre;
+}
+#garage .lwStub {
+  position: relative;
+  isolation: isolate;
+  transform: rotate(-1.5deg);
+  width: 98%;
+  margin: 3% 0 4% 1%;
+  font:
+    700 13px/1.38 'Courier New',
+    monospace;
+  background: repeating-linear-gradient(0deg, #39210309 0 1px, transparent 1px 4px), var(--paper);
+  border-radius: 3px;
+  color: #1b2131;
+  text-transform: uppercase;
+  mask:
+    radial-gradient(circle 7px at 71% 0, transparent 97%, #000),
+    radial-gradient(circle 7px at 71% 100%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+#garage .lwStub > div:first-child {
+  padding: 4.2%;
+  white-space: nowrap;
+}
+#garage .lwStub strong {
+  display: block;
+  font: 1000 italic clamp(16px, 1.45vw, 24px)/1.2 Arial;
+  letter-spacing: -0.045em;
+}
+#garage .lwStub b {
+  display: block;
+  letter-spacing: 0.14em;
+  margin-top: 9px;
+  font: 900 13px 'Courier New';
+  color: #9e3e23;
+}
+#garage .lwTear {
+  border-left: 2px dashed #3d2b2859;
+  width: 29%;
+  padding: 4%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.09em;
+}
+#garage .lwTear div {
+  height: 40px;
+  background: repeating-linear-gradient(
+    90deg,
+    #202232 0 3px,
+    transparent 3px 5px,
+    #202232 5px 6px,
+    transparent 6px 8px,
+    #202232 8px 13px,
+    transparent 13px 15px,
+    #202232 15px 17px,
+    transparent 17px 21px
+  );
+}
+#garage .lwGo,
+#garage .lwSkip {
+  font: 900 18px/1.12 Arial;
+  color: #070c16;
+  min-height: 52px;
+  padding: 12px 5%;
+  background: var(--spot);
+  border-radius: 5px;
+  width: 100%;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--spot) 55%, #121525);
+}
+#garage .lwGo:hover:not(:disabled) {
+  filter: brightness(1.11);
+}
+#garage .lwGo:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+#garage .lwGo:disabled {
+  opacity: 0.57;
+}
+#garage .lwInfo {
+  display: block;
+  color: #c0c7d9;
+  margin-top: 15px;
+  font: 600 13px/1.35 Arial;
+}
+#garage .lwShell nav,
+#garage .lwTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#garage .lwShell nav {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: clamp(13px, 3.6dvh, 40px);
+}
+#garage .lwShell nav button,
+#garage .lwTabs button {
+  min-height: 44px;
+  padding: 6px 2px;
+  color: #ccd3ea;
+  font: 750 14px/1 Arial;
+  border-radius: 4px;
+  border: 1px solid #c3c9ee40;
+  background: #0c1122d6;
+}
+#garage .lwShell nav i {
+  font: 900 11px Arial;
+  margin-right: 6px;
+  opacity: 0.8;
+}
+#garage .lwShell button.lwCurrent {
+  background: var(--tone);
+  border-color: var(--spot);
+  color: var(--spot);
+}
+#garage .lwShell nav button:hover,
+#garage .lwTabs button:hover:not(:disabled) {
+  border-color: #fff;
+}
+#garage .lwTabs button {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  padding: 9px 2px;
+}
+#garage .lwTabs strong {
+  font: 900 italic 18px/1 Arial;
+}
+#garage .lwTabs button:disabled {
+  opacity: 0.63;
+}
+#garage .lwTabs small {
+  font: 650 12px/1.2 Arial;
+  font-variant-numeric: tabular-nums;
+}
+#garage .lwBidRow,
+#garage .lwInvoice,
+#garage .lwBrief,
+#garage .lwBoard {
+  border-block: 1px solid var(--line);
+  background: linear-gradient(100deg, #26283e91, #0c0d2088);
+  margin: 16px 0;
+  padding: 15px;
+}
+#garage .lwInvoice > div {
+  min-height: 34px;
+}
+#garage .lwInvoice > div:last-child {
+  border-top: 1px dashed #ffffff48;
+  color: var(--spot);
+  padding-top: 5px;
+  margin-top: 5px;
+}
+#garage .lwBrief div,
+#garage .lwBoard small,
+#garage .lwBoard span {
+  font: 900 11px/1.3 Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--spot);
+}
+#garage .lwBrief p {
+  margin: 6px 0 0;
+  font-weight: bold;
+}
+#garage .lwBoard b {
+  display: block;
+  color: var(--spot);
+  font: 1000 italic 48px/0.99 Arial;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0;
+}
+#garage .lwTicks {
+  margin: 10px 0;
+  background: #080b16;
+  height: 8px;
+}
+#garage .lwTicks i {
+  display: block;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--spot) 0 calc(100% / 9 - 3px),
+    transparent calc(100% / 9 - 3px) calc(100% / 9)
+  );
+  width: 100%;
+  height: 100%;
+}
+#garage .lwActions {
+  margin: 6px 0 0;
+}
+#garage .lwStops {
+  margin-bottom: 16px;
+}
+#garage .lwStops button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  padding: 9px 4px;
+  font: bold 16px/1.05 Arial;
+}
+#garage .lwStops button small {
+  display: block;
+  color: #cad3e7;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#garage .lwStops button:disabled {
+  opacity: 0.58;
+}
+#garage .lwStops button b {
+  padding: 7px;
+  font: 900 italic 13px Arial;
+  border: 1px solid;
+  border-radius: 3px;
+  transform: rotate(-4deg);
+}
+#garage .lwStops button strong {
+  margin-left: auto;
+  color: var(--spot);
+  font-variant-numeric: tabular-nums;
+}
+#garage .lwStops button:hover:not(:disabled) {
+  background: var(--tone);
+}
+#garage .lwSkip {
+  background: #0b1126cd;
+  color: white;
+  width: auto;
+  position: fixed;
+  bottom: var(--pad);
+  right: var(--pad);
+  padding: 10px 19px;
+  min-height: 43px;
+  box-shadow: none;
+  border: 1px solid #eef4ff6b;
+}
+#stage[data-state='garage'][data-deck='way'][data-way-cut] :is(.lwShell, #wash) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 1040px) {
+  #stage[data-deck='way'][data-state='garage'] #garage {
+    width: 42vw;
+  }
+  #garage .lwShell nav i,
+  #garage .lwPair .skInvite i {
+    display: none;
+  }
+  #garage .lwStub {
+    font-size: 11px;
+  }
+  #garage .lwTag {
+    font-size: 10px;
+  }
+  #garage .lwSmall {
+    font-size: 13px;
+  }
+  #garage .lwPair .skInvite {
+    padding: 8px;
+  }
+  #garage .lwPair .skInvite svg {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  #stage[data-state='garage'][data-deck='way'] #wash {
+    background: linear-gradient(0deg, #060916 0%, #07091bf7 52%, #090b21ce 59%, transparent 68%);
+  }
+  #stage[data-state='garage'][data-deck='way'] #garage {
+    inset: 38dvh var(--pad) max(1.6dvh, env(safe-area-inset-bottom));
+    width: auto;
+    padding: 5px 3px;
+    justify-content: safe center;
+  }
+  #garage .lwBar {
+    margin-bottom: 10px;
+  }
+  #garage .lwShell nav {
+    margin-top: 16px;
+    padding-top: 8px;
+  }
+  #stage[data-deck='way'] #garage .lwBody h2 {
+    font-size: clamp(30px, 4.7dvh, 53px);
+  }
+  #garage .lwStub {
+    font-size: 12px;
+  }
+  #garage .lwBody p {
+    margin: 0.7em 0;
+  }
+  #garage .lwInfo {
+    font-size: 12px;
+  }
+  #garage .lwGo {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  #garage .lwInvoice,
+  #garage .lwBidRow,
+  #garage .lwBrief,
+  #garage .lwBoard {
+    padding: 11px;
+    margin: 10px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 655px),
+  (orientation: portrait) and (max-height: 750px) {
+  #garage .lwShell .lwBar {
+    margin-bottom: 6px;
+  }
+  #garage .lwShell .lwBody p {
+    font-size: 14px;
+    margin: 9px 0;
+    line-height: 1.3;
+  }
+  #garage .lwStub {
+    margin-block: 5px 9px;
+    font-size: 11px;
+  }
+  #garage .lwStub > div:first-child {
+    padding: 3%;
+  }
+  #garage .lwStub b {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  #garage .lwShell .lwGo {
+    min-height: 42px;
+    font-size: 16px;
+    padding: 8px 12px;
+  }
+  #garage .lwShell nav {
+    margin-top: 11px;
+    padding-top: 7px;
+  }
+  #garage .lwShell nav button {
+    min-height: 39px;
+    font-size: 13px;
+  }
+  #garage .lwShell .lwSmall {
+    min-height: 37px;
+    font-size: 13px;
+  }
+  #garage .lwInfo {
+    font-size: 12px;
+    margin-top: 10px;
+  }
+  #garage .lwBrief,
+  #garage .lwInvoice,
+  #garage .lwBidRow,
+  #garage .lwBoard {
+    margin: 9px 0;
+    padding: 9px;
+    font-size: 14px;
+  }
+  #garage .lwStops button {
+    padding: 6px;
+    font-size: 14px;
+  }
+  #garage .lwStops button span small {
+    display: inline;
+    margin-left: 8px;
+  }
+  #stage[data-deck='way'] #garage .lwBody h2 {
+    font-size: clamp(24px, 5dvh, 34px);
+    margin: 5px 0 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #stage[data-deck='way'][data-state='garage'] #garage {
+    top: 50px;
+    bottom: max(1.5dvh, env(safe-area-inset-bottom));
+    width: 43vw;
+    padding-block: 3px;
+  }
+  #garage .lwTag,
+  #garage .lwInfo {
+    display: none;
+  }
+  #garage .lwStub {
+    font-size: 10px;
+  }
+  #garage .lwStub strong {
+    font-size: 14px;
+  }
+  #garage .lwTear div {
+    height: 26px;
+  }
+  #garage .lwShell .lwActions .lwSmall,
+  #garage .lwShell .lwBar .lwSmall {
+    min-height: 32px;
+    font-size: 12px;
+  }
+  #garage .lwBar b {
+    font-size: 16px;
+  }
+  #garage .lwInvoice > div {
+    min-height: 25px;
+  }
+  #garage .lwStops button {
+    padding: 4px;
+  }
+  #garage .lwBoard b {
+    font-size: 31px;
+  }
+  #garage .lwTabs button {
+    padding: 4px 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 375px) {
+  #stage[data-deck='way'][data-state='garage'] #garage {
+    top: 42px;
+    width: 45vw;
+  }
+  #garage .lwShell .lwBody p {
+    font-size: 12px;
+    margin-block: 6px;
+  }
+  #garage .lwShell nav button {
+    font-size: 11px;
+  }
+  #garage .lwBar button:nth-child(2) {
+    padding-inline: 4px;
+  }
+  #garage .lwShell .lwBar .lwSmall {
+    font-size: 11px;
+  }
+  #garage .lwShell .lwStub b,
+  #garage .lwShell .lwStops small {
+    display: none;
+  }
+  #garage .lwShell .lwStub {
+    margin-block: 4px;
+  }
+  #garage .lwShell .lwStub strong {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #garage .lwShell,
+  #stage[data-deck='way'] #wash {
+    transition: none !important;
+  }
+}

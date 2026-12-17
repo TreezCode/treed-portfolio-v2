@@ -159,6 +159,7 @@ test('License edits, PNGs, career transfer, slot separation and stale tabs', asy
   await act('drivers')
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), act('import')])
   await chooser.setFiles({ name: 'test.json', mimeType: 'application/json', buffer: backup })
+  await page.click('#confirmRestore')
   await page.waitForFunction((k) => !!localStorage.getItem(k), key + '2')
   assert.deepEqual(await read(2), first)
   assert.equal((await read(1)).identity.name, 'Next Up')

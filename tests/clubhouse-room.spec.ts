@@ -73,6 +73,27 @@ test('the shelf opens Race Night by keyboard without creating a room', () =>
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }))
 
+test('Keepsakes opens the optional account directly without signing a guest in', () =>
+  room(async (page) => {
+    await page.getByRole('button', { name: /Keepsakes/ }).click()
+    const account = page.getByRole('link', { name: 'Treehouse account' })
+    if (process.env.TEST_KEEPER !== '1') {
+      await expect(account).toHaveCount(0)
+      return
+    }
+    await expect(account).toHaveAttribute('href', game + '#account')
+    await account.click()
+    await expect(page.locator('#keeper')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'I have a garage key' })).toBeVisible()
+    expect(
+      await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .some((entry) => /challenges\.cloudflare\.com|\/v1\/driver/.test(entry.name))
+      )
+    ).toBe(false)
+  }, true))
+
 test('a career exported on a different origin engraves the keys after import', () =>
   room(async (page) => {
     const source = new URL(game + '#license', baseURL)
@@ -117,6 +138,7 @@ test('a career exported on a different origin engraves the keys after import', (
       mimeType: 'application/json',
       buffer,
     })
+    await page.locator('#confirmRestore').click()
     await expect(page.getByText('Restored in Cinder.')).toBeVisible()
     const imported = await page.evaluate(
       (key) => JSON.parse(localStorage.getItem(key)!),

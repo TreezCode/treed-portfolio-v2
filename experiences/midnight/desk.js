@@ -1,5 +1,17 @@
 // Garage menus. The career wallet belongs to a driver, never to a preview car.
-window.Pit = function ({ preview, launch, help, rev, sound, connect, society, portrait, promote }) {
+window.Pit = function ({
+  preview,
+  launch,
+  help,
+  rev,
+  sound,
+  connect,
+  society,
+  portrait,
+  printBay,
+  promote,
+  afterburnBest,
+}) {
   const { cars, tracks, parts, levels, cups, rank, cash, getCar, spec, career, shifts } = Club
   const $ = (id) => document.getElementById(id),
     root = $('garage'),
@@ -16,17 +28,44 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       return null
     }
   }
+  // A car still on the road in another tab must never settle into a newly
+  // restored garage, even if both drivers occupy the same slot number.
+  const generations = [0, 1, 2].map((i) => read('records:' + i))
+  // Older tabs already treat newer local envelopes as read-only. Keep normal
+  // garages on v1, but never let those tabs strip a restoration from a save.
+  const localSave = (profile) =>
+    JSON.stringify({ version: profile.journey ? 3 : profile.second ? 2 : 1, profile })
+  const readable = (raw) =>
+    raw?.version === 1 ||
+    (raw?.version === 2 && raw.profile?.second?.version === 1) ||
+    (raw?.version === 3 && raw.profile?.journey?.version === 1)
+  function restoreLocal(raw) {
+    const driver = Club.restore({ version: 1, profile: raw.profile })
+    if ((raw.version === 2 && !driver.second) || (raw.version === 3 && !driver.journey))
+      throw Error('Invalid restoration')
+    return driver
+  }
+  function currentSlot(i) {
+    if (generations[i] !== read('records:' + i)) protectedSlots.add(i)
+    return !protectedSlots.has(i)
+  }
   const write = (id, value) => {
+    const event = String(id).match(/^(?:night|mill|lumen|mastery|afterburn):\d+:(\d)(?::|$)/)
+    if (event && !currentSlot(Number(event[1]))) return
     try {
       if (Number.isInteger(id)) {
-        if (protectedSlots.has(id)) return
+        if (!currentSlot(id)) return
         // Preserve one last readable copy. A backup must never crowd out
         // the real save on a device running low on storage.
         const previous = read(id)
         if (previous && !recovered.has(id) && previous !== value) {
           try {
             const raw = JSON.parse(previous)
-            if (raw.version !== 1) {
+            if (
+              !readable(raw) ||
+              (raw.version === 2 && !profiles[id].second) ||
+              (raw.version === 3 && !profiles[id].journey)
+            ) {
               protectedSlots.add(id)
               return
             }
@@ -41,33 +80,36 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
           localStorage.setItem(key + id, value)
         }
         recovered.delete(id)
+        changed('save', id)
         return
       }
       localStorage.setItem(key + id, value)
+      if (id === 'slot') changed('slot', Number(value))
+      if (event) changed('save', Number(event[1]))
     } catch {
       temporary = true
     }
   }
   const readProfile = (i) => {
     const saved = read(i)
-    if (!saved) return Club.defaultProfile()
     protectedSlots.delete(i)
     recovered.delete(i)
+    if (!saved) return Club.defaultProfile()
     try {
       const raw = JSON.parse(saved)
-      if (raw?.version > 1) {
+      if (raw?.version > 1 && !readable(raw)) {
         protectedSlots.add(i)
         return Club.defaultProfile()
       }
-      if (raw?.version === 1 && raw.profile && typeof raw.profile === 'object') {
-        const restored = Club.restore(raw)
+      if (readable(raw) && raw.profile && typeof raw.profile === 'object') {
+        const restored = restoreLocal(raw)
         if (restored.starter === raw.profile.starter) return restored
       }
     } catch {}
     try {
       const prior = JSON.parse(read('previous:' + i))
-      if (prior?.version !== 1 || !prior.profile) throw Error()
-      const restored = Club.restore(prior)
+      if (!readable(prior) || !prior.profile) throw Error()
+      const restored = restoreLocal(prior)
       if (!restored.starter && !restored.identity) throw Error()
       recovered.add(i)
       return restored
@@ -79,15 +121,16 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
   const profiles = [0, 1, 2].map(readProfile)
   let slot = Math.max(0, [0, 1, 2].indexOf(Number(read('slot')))),
     p = profiles[slot]
-  const save = () => write(slot, JSON.stringify({ version: 1, profile: p }))
+  const save = () => write(slot, localSave(p))
   // Loaner medals are local like ghosts, even before buying a first car.
-  const medals = profiles.map((_, i) => {
+  function loadNight(i) {
     let data
     try {
       data = JSON.parse(read('night:1:' + i))
     } catch {}
     return shifts.map((_, j) => (Number.isInteger(data?.[j]) ? data[j] & 7 : 0))
-  })
+  }
+  const medals = profiles.map((_, i) => loadNight(i))
   const countMarks = (n) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1)
   const total = () => medals[slot].reduce((a, v) => a + countMarks(v), 0)
   let shift = 0,
@@ -106,6 +149,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     mode = 'race',
     round = p.round,
     rotation = 0
+  let heat = 0
   const modes = {
     race: 'Race',
     trial: 'Time trial',
@@ -176,24 +220,75 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
   const milestone = () =>
     [p.starter, Math.floor(p.round / 3), Number(p.medal), Math.floor(p.races / 10)].join('/')
   const reminder = () => p.starter && read('exported:' + slot) !== milestone()
+  function changed(type, index) {
+    window.dispatchEvent(new CustomEvent('midnight:' + type, { detail: { slot: index } }))
+  }
+  const occupied = (d) => !!(d.starter || d.identity)
+  function recordKey(address, index) {
+    const generation = generations[index]
+    return generation ? address + ':restore:' + generation : address
+  }
+  function eventKey(index, event) {
+    return 'afterburn:1:' + index + ':' + event.id
+  }
+  function eventBest(index, event) {
+    const saved = Number(read(eventKey(index, event)))
+    if (Number.isFinite(saved) && saved > 0) return saved
+    return afterburnBest(recordKey(Afterburn.key(index, event), index))
+  }
+  // All side records are keyed by stable car or event IDs. The v1 on-device
+  // array stays readable by the previous edition, in its original order.
+  function records(index) {
+    const night = Object.fromEntries(shifts.map(({ id }, i) => [id, medals[index][i]]))
+    const lumen = {},
+      mill = {},
+      afterburn = {}
+    for (const { id } of cars) {
+      const mark = Number(read('lumen:1:' + index + ':' + id)) & 3
+      if (mark) lumen[id] = mark
+      for (const i of PineRun.builds.keys()) {
+        const time = record(id, i, index)
+        if (time) mill[id + '/' + i + '/' + GhostTape.version(1)] = time
+      }
+    }
+    for (const event of Afterburn.events) {
+      const time = eventBest(index, event)
+      if (time) afterburn[event.id] = time
+    }
+    const data = {
+      game: PortableDriver.game,
+      profile: profiles[index],
+      night,
+      lumen,
+      mill,
+      afterburn,
+      mastery: mastery.exportSlot(index) || {},
+    }
+    return { ...data, version: PortableDriver.format(data) }
+  }
+  function snapshot(index = slot) {
+    if (!profiles[index] || !currentSlot(index)) return null
+    const data = records(index)
+    return PortableDriver.hasData(data) ? PortableDriver.validate(data) : null
+  }
+  function hasProgress() {
+    return !protectedSlots.has(slot) && PortableDriver.hasData(records(slot))
+  }
+  function listSlots() {
+    return profiles.map((driver, index) => ({
+      name: Club.driverName(driver, index),
+      money: driver.money,
+      occupied: PortableDriver.hasData(records(index)),
+      protected: !currentSlot(index),
+    }))
+  }
   function exportDriver() {
-    if (!hasProgress()) return
-    const file = new Blob(
-      [
-        JSON.stringify(
-          {
-            game: 'Midnight Motor Club',
-            version: 1,
-            profile: p,
-            mastery: mastery.exportSlot(slot),
-            night: medals[slot],
-          },
-          null,
-          2
-        ),
-      ],
-      { type: 'application/json' }
-    )
+    const data = snapshot()
+    if (!data) return
+    const exportedAt = Date.now()
+    const file = new Blob([JSON.stringify({ ...data, exportedAt }, null, 2)], {
+      type: 'application/json',
+    })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(file)
     a.download = 'midnight-driver-0' + (slot + 1) + '.json'
@@ -202,20 +297,103 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     a.remove()
     setTimeout(() => URL.revokeObjectURL(a.href), 10000)
     write('exported:' + slot, milestone())
+    write('download:' + slot, String(exportedAt))
     message = 'Download requested. Keep the JSON file private. Ghosts stay on this device.'
     render('drivers', true)
   }
-  const occupied = (d) => !!(d.starter || d.identity)
-  const hasProgress = () => occupied(p) || medals[slot].some(Boolean) || mastery.hasRecords(slot)
-  const freeSlot = (driver, index) => !occupied(driver) && !protectedSlots.has(index)
-  const nightRecord = (raw) =>
-    Array.isArray(raw) &&
-    raw.length === shifts.length &&
-    raw.every((n) => Number.isInteger(n) && n >= 0 && n < 8)
+  const storedNight = (data) => shifts.map(({ id }) => data.night[id] || 0)
+  function slotValues(data, index) {
+    const values = new Map()
+    values.set('undo:' + index, null)
+    values.set('previous:' + index, null)
+    values.set('records:' + index, null)
+    values.set('download:' + index, null)
+    values.set('exported:' + index, null)
+    values.set(
+      'mastery:1:' + index,
+      Object.keys(data.mastery).length ? JSON.stringify(data.mastery) : null
+    )
+    values.set(
+      'night:1:' + index,
+      Object.values(data.night).some(Boolean) ? JSON.stringify(storedNight(data)) : null
+    )
+    for (const { id } of cars) {
+      values.set('lumen:1:' + index + ':' + id, data.lumen[id] ? String(data.lumen[id]) : null)
+      for (const i of PineRun.builds.keys()) {
+        const value = data.mill[id + '/' + i + '/' + GhostTape.version(1)]
+        values.set(millKey(id, i, index), value ? String(value) : null)
+      }
+    }
+    for (const event of Afterburn.events)
+      values.set(
+        eventKey(index, event),
+        data.afterburn[event.id] ? String(data.afterburn[event.id]) : null
+      )
+    values.set(index, occupied(data.profile) ? localSave(data.profile) : null)
+    values.set('slot', String(index))
+    return values
+  }
+  // A restore is a deliberate replacement. No combining two wallets, retaining
+  // someone else's stars or replaying a time trial from a previous driver.
+  async function restorePreview(raw, index, beforeApply, source = 'cloud') {
+    const data = PortableDriver.validate(raw)
+    const local = source !== 'cloud'
+    const slots = listSlots()
+    const initial = profiles.map(
+      (_, i) => new Map([...slotValues(data, i).keys()].map((id) => [id, read(id)]))
+    )
+    if (temporary) throw Error('Storage unavailable. Free up space and try again.')
+    const destination = await PortableDriver.choose(data, slots, index, local)
+    if (destination === null) return null
+    if (beforeApply && (await beforeApply(destination)) === false) return null
+    if (stage.dataset.state !== 'garage' || !currentSlot(destination))
+      throw Error('This slot changed in another tab. Reload before restoring.')
+    const old = initial[destination]
+    const previous = snapshot(destination)
+    const values = slotValues(data, destination)
+    if (previous)
+      values.set(
+        'undo:' + destination,
+        JSON.stringify({ data: previous, generation: old.get('records:' + destination) })
+      )
+    const generation =
+      source === 'undo'
+        ? JSON.parse(old.get('undo:' + destination)).generation
+        : crypto.getRandomValues(new Uint32Array(2)).join('-')
+    values.set('records:' + destination, generation)
+    PortableDriver.apply(values, old, key)
+    generations[destination] = generation
+    resetRecords(destination)
+    slot = destination
+    p = profiles[slot] = data.profile
+    round = p.round
+    medals[slot] = storedNight(data)
+    recovered.delete(slot)
+    if (local) changed('replaced', slot)
+    changed('slot', slot)
+    if (source === 'file') write('exported:' + slot, milestone())
+    message = 'Restored in ' + name() + '.'
+    render('drivers')
+    return slot
+  }
+  function resetRecords(index) {
+    mastery.reset(index)
+    for (const { id } of cars)
+      for (const i of PineRun.builds.keys()) millRecords.delete(millKey(id, i, index))
+    MillReport.reset(index)
+    trials.clear()
+  }
+  function importError(error) {
+    message =
+      error?.message &&
+      /^(This file needs|Storage unavailable|This slot changed|No writable slot)/.test(
+        error.message
+      )
+        ? error.message
+        : 'Could not open this career. Choose a Driver’s Edition save file.'
+    if (stage.dataset.state === 'garage' && screen === 'drivers') render('drivers')
+  }
   function importDriver() {
-    const empty = profiles.findIndex(freeSlot)
-    if (empty < 0) return
-    const initial = read(empty)
     const picker = document.createElement('input')
     picker.type = 'file'
     picker.accept = '.json,application/json'
@@ -223,45 +401,23 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       const file = picker.files[0]
       if (!file) return
       try {
-        // The first run adds at most 64,000 base64 characters to a driver.
-        if (file.size > 88000) throw Error()
+        if (file.size > PortableDriver.limit) throw Error()
         const raw = JSON.parse(await file.text())
-        if (raw.game !== 'Midnight Motor Club') throw Error()
-        if (raw.version !== 1) {
-          message = 'This file needs another game version. Your drivers are unchanged.'
-          return render('drivers', true)
-        }
-        const restored = Club.restore(raw)
-        if (
-          (!occupied(restored) &&
-            !mastery.validImport(raw.mastery) &&
-            !(nightRecord(raw.night) && raw.night.some(Boolean))) ||
-          raw.profile.starter !== restored.starter ||
-          !freeSlot(profiles[empty], empty) ||
-          read(empty) !== initial ||
-          !Number.isSafeInteger(raw.profile.money) ||
-          raw.profile.money !== restored.money ||
-          raw.profile.round !== restored.round
-        )
-          throw Error()
-        slot = empty
-        p = profiles[slot] = restored
-        round = p.round
-        if (occupied(restored)) save()
-        mastery.importSlot(slot, raw.mastery)
-        if (nightRecord(raw.night)) {
-          medals[slot] = medals[slot].map((n, j) => n | raw.night[j])
-          write('night:1:' + slot, JSON.stringify(medals[slot]))
-        }
-        write('exported:' + slot, milestone())
-        write('slot', String(slot))
-        message = 'Restored in ' + name() + '.'
-      } catch {
-        message = 'Could not open this career. Choose a Driver’s Edition save file.'
+        if (stage.dataset.state === 'garage' && screen === 'drivers')
+          await restorePreview(raw, undefined, null, 'file')
+      } catch (error) {
+        importError(error)
       }
-      render('drivers')
     }
     picker.click()
+  }
+  function undoDriver() {
+    try {
+      const prior = JSON.parse(read('undo:' + slot))
+      return restorePreview(prior.data, slot, null, 'undo').catch(importError)
+    } catch (error) {
+      importError(error)
+    }
   }
   const name = () => Club.driverName(p, slot)
   function openLicense() {
@@ -280,7 +436,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
           if (originalSlot === slot) round = p.round
         }
         target.identity = Club.identity(target, identity, originalSlot)
-        write(originalSlot, JSON.stringify({ version: 1, profile: target }))
+        write(originalSlot, localSave(target))
         if (originalSlot === slot) render(screen, true)
         return !temporary
       },
@@ -292,19 +448,34 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     })
   }
   window.addEventListener('storage', (event) => {
-    const index = [0, 1, 2].find((i) => event.key === key + i)
-    if (index === undefined || !event.newValue || temporary) return
-    const latest = readProfile(index)
+    if (temporary || !event.key?.startsWith(key)) return
+    const id = event.key.slice(key.length)
+    const recordsChanged = id.match(/^(?:night|mill|lumen|mastery|afterburn):\d+:(\d)(?::|$)/)
+    const index = [0, 1, 2].find(
+      (i) => id === String(i) || id === 'records:' + i || recordsChanged?.[1] === String(i)
+    )
+    if (index === undefined) return
     const idle =
       stage.dataset.state === 'garage' && ['drivers', 'home'].includes(screen) && !$('license').open
-    if (index !== slot || idle) Object.assign(profiles[index], latest)
-    else if (latest.identity) profiles[index].identity = latest.identity
+    if (index !== slot || idle) {
+      const latest = readProfile(index)
+      profiles[index] = latest
+      if (index === slot) p = latest
+      generations[index] = read('records:' + index)
+      if (recordsChanged || id === 'records:' + index) {
+        medals[index] = loadNight(index)
+        resetRecords(index)
+      }
+    } else if (currentSlot(index) && !recordsChanged) {
+      const latest = readProfile(index)
+      if (latest.identity) profiles[index].identity = latest.identity
+    }
     if (idle) {
       round = p.round
       render(screen, true)
     }
   })
-  const mastery = TrackMastery.create(read, write)
+  const mastery = TrackMastery.create(read, write, recordKey)
   const btn = (id, label, cl = '', disabled = false) =>
     '<button data-action="' +
     id +
@@ -386,7 +557,9 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     btn('back', '‹ Back', 'back') +
     (screen === 'quick' ? btn('mastery', 'Track mastery ↗', 'masterLink') : '') +
     driver() +
-    (!['quick', 'drivers', 'night', 'mill', 'mastery'].includes(screen) ? bank() : '') +
+    (!['quick', 'drivers', 'night', 'mill', 'mastery', 'afterburn'].includes(screen)
+      ? bank()
+      : '') +
     '</div>'
   function main() {
     const running = p.starter
@@ -400,7 +573,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
           getCar(p.selected).name +
           ' &nbsp; · &nbsp; ' +
           cash(p.money)
-        : 'Five roads. Seven cars.<br>One invitation to the club.') +
+        : 'Five roads. Eleven cars.<br>One invitation to the club.') +
       '</p>' +
       '<div class="buttons">' +
       btn('career', running ? 'Continue career' : 'Career', 'go') +
@@ -574,6 +747,44 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       mastery.board(slot, car.id)
     )
   }
+  function afterburn() {
+    const selected = Afterburn.events[heat]
+    return (
+      bar() +
+      heading('Afterburn', 'Quick Play &nbsp; / &nbsp; Loaner series') +
+      '<div class="heatList" role="group" aria-label="Choose a race">' +
+      Afterburn.events
+        .map((event, i) => {
+          const best = eventBest(slot, event)
+          return btn(
+            'heat-' + i,
+            '<span>0' +
+              (i + 1) +
+              '</span><b>' +
+              event.title +
+              '<small>' +
+              tracks[event.track].name +
+              '</small></b><em>' +
+              (best
+                ? '✓ ' + TrackMastery.format(Math.floor(best * 100))
+                : Club.getCar(event.car).name) +
+              '</em>',
+            i === heat ? 'on' : ''
+          )
+        })
+        .join('') +
+      '</div><div class="heatBrief"><small>' +
+      Club.getCar(selected.car).name +
+      ' / ' +
+      selected.setup +
+      '</small><b>Win · ' +
+      Afterburn.objective(selected) +
+      '</b><p>' +
+      selected.tip +
+      '</p></div>' +
+      price('race', 'Start ' + selected.title)
+    )
+  }
   function quick() {
     const r = practice(),
       car = getCar(r.car.id),
@@ -638,6 +849,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
         'go'
       ) +
       (r.track === 1 && !d ? btn('mill', 'Mill Run') : '') +
+      (mode === 'race' ? btn('afterburn', 'Afterburn') : '') +
       '</div>'
     )
   }
@@ -655,12 +867,12 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       title: (descent ? 'Full descent · ' : 'Mill Run · ') + PineRun.builds[millBuild][0],
     }
   }
-  function millKey(id, build) {
-    return 'mill:' + GhostTape.version(1) + ':' + slot + ':' + id + ':' + build
+  function millKey(id, build, index = slot) {
+    return 'mill:' + GhostTape.version(1) + ':' + index + ':' + id + ':' + build
   }
   const millRecords = new Map()
-  function record(id, build) {
-    const k = millKey(id, build)
+  function record(id, build, index = slot) {
+    const k = millKey(id, build, index)
     const n = Number(millRecords.get(k) ?? read(k))
     return Number.isFinite(n) && n > 0 ? n : null
   }
@@ -742,7 +954,16 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       '<div class="contract">' +
       (owned ? 'In your garage' : cash(car.price) + ' &nbsp; / &nbsp; ' + cups[car.division].name) +
       '</div>' +
-      price('buy', next, 'go', locked || (!owned && p.money < car.price) || p.selected === car.id)
+      (Club.isTrip(car.id) && !owned && !locked
+        ? price('way-' + car.id, 'Find in The Long Way Home')
+        : car.id === 'rookery' && !owned && !locked
+          ? price('second', 'Restore in Second Keys')
+          : price(
+              'buy',
+              next,
+              'go',
+              locked || (!owned && p.money < car.price) || p.selected === car.id
+            ))
     )
   }
   const nightUI = FirstNight({ btn, bar, heading })
@@ -766,6 +987,19 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     nextPhase('arrival')
   }
   function tick(dt, calm) {
+    if (screen === 'way') return journey.tick(dt, calm)
+    if (screen === 'second' && bay.cut) {
+      bay.age += dt
+      if (calm || bay.age >= (bay.shot === 'fit' ? 1.63 : bay.shot === 'handover' ? 2.35 : 1.84)) {
+        bay.cut = false
+        delete stage.dataset.bayCut
+        const skip = root.querySelector('.skSkip')
+        const wrap = root.querySelector('.skWrap')
+        wrap.inert = false
+        if (document.activeElement === skip) wrap.querySelector('h2').focus({ preventScroll: true })
+        skip.remove()
+      }
+    }
     if (!first()) return
     seconds += dt
     if (phase === 'arrival' && seconds >= (calm ? 1.65 : 3.55)) nextPhase('astra')
@@ -779,7 +1013,12 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     }
   }
   function spare(id) {
-    const backup = id !== p.starter ? p.starter : Object.keys(p.garage).find((c) => c !== id)
+    const backup =
+      id !== p.starter
+        ? p.starter
+        : p.garage.rookery
+          ? 'rookery'
+          : Object.keys(p.garage).find((c) => c !== id)
     if (!backup || !p.garage[backup]) return null
     const model = spec(backup, p.garage[backup])
     model.style.number = p.identity?.number
@@ -875,6 +1114,113 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       btn('shop', 'Back to workshop', 'featured')
     )
   }
+  let bay
+  function openBay() {
+    if (!p.starter || rank(p) < 1) return go('career')
+    const done = Club.buildStage(p)
+    bay = {
+      page: p.garage.rookery
+        ? 'home'
+        : !p.second
+          ? 'covered'
+          : done === 3
+            ? 'claim'
+            : done
+              ? 'road'
+              : 'offer',
+      shot: p.garage.rookery ? 'display' : p.second ? 'open' : 'covered',
+      index: Math.min(2, done),
+      part: p.second?.part || 'brake',
+      own: false,
+      tests: {},
+    }
+    render('second')
+  }
+  function bayAction(id) {
+    if (id === 'visit') return openBay()
+    if (screen !== 'second' || !bay || !p.starter || rank(p) < 1) return
+    if (id === 'back') {
+      if (bay.page === 'road') return bayAction(Club.buildStage(p) === 3 ? 'finish' : 'offer')
+      return go('career')
+    }
+    if (id === 'career') return go('career')
+    if (id === 'print') return printBay(p, slot)
+    const model =
+      id === 'drive' ? 'rookery' : id === 'starter' ? p.starter : id === 'comet' ? 'comet' : null
+    if (model) {
+      if (model === 'comet' && !p.garage.comet) {
+        choice = cars.findIndex((c) => c.id === 'comet')
+        return render('lot')
+      }
+      if (!p.garage[model]) return
+      p.selected = model
+      save()
+      return go(id === 'starter' && bay.page === 'offer' ? 'shop' : 'career')
+    }
+    if (id === 'skip') {
+      bay.shot = p.garage.rookery ? 'display' : 'skip'
+      return render('second')
+    }
+    bay.shot = p.garage.rookery ? 'display' : 'open'
+    if (id === 'reveal' && bay.page === 'covered') {
+      if (!Club.discover(p)) return
+      save()
+      bay.page = 'offer'
+      bay.shot = 'reveal'
+      sound('shutter')
+    } else if (id === 'offer') bay.page = 'offer'
+    else if (id === 'project') {
+      bay.index = Math.min(2, Club.buildStage(p))
+      bay.page = 'road'
+    } else if (id === 'finish' && Club.buildStage(p) === 3) {
+      bay.page = p.garage.rookery ? 'home' : 'claim'
+      if (p.garage.rookery) bay.shot = 'display'
+    } else if (id === 'claim' && bay.page === 'claim') {
+      if (!currentSlot(slot) || !Club.takeKeys(p, bay.part)) return
+      save()
+      sound('purchase')
+      bay.shot = 'handover'
+      bay.page = 'home'
+    } else if (id.startsWith('event-')) {
+      const n = Number(id.slice(6))
+      if (!SecondRuns.events[n] || n > Club.buildStage(p)) return
+      bay.index = n
+      bay.page = 'road'
+    } else if (id === 'brake' || id === 'grip') bay.part = id
+    else if (id === 'own' || id === 'loan') bay.own = id === 'own'
+    else if (id === 'start' && bay.page === 'road') return run()
+    else return
+    render('second', ['brake', 'grip', 'own', 'loan'].includes(id))
+    if (id === 'reveal' || id === 'claim') rev(false)
+  }
+  function settleSecond(race, data) {
+    const n = race.second
+    const previous = bay.tests[race.part === 'brake' ? 'grip' : 'brake']
+    if (n === 0) bay.tests[race.part] = data
+    const receipt =
+      race.slot === slot && currentSlot(slot) ? Club.recordProject(p, race, data) : null
+    if (receipt) {
+      if (receipt.best) save()
+      bay.index = Math.min(2, n + 1)
+      bay.page = n === 2 ? (p.garage.rookery ? 'home' : 'claim') : 'road'
+      race.returnToBuild = true
+      race.fit = receipt.first
+    }
+    return SecondKeys.result(race, data, receipt, previous)
+  }
+  const journey = LongWay({
+    root,
+    stage,
+    save,
+    sound,
+    printBay,
+    profile: () => p,
+    slot: () => slot,
+    writable: () => currentSlot(slot),
+    show: (keep = false) => render('way', keep),
+    go,
+    run,
+  })
   function campaign() {
     const r = career(p, round),
       { cup, d, leg, rematch, car } = r
@@ -901,6 +1247,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
               Math.floor(p.round / 3) +
               (Math.floor(p.round / 3) === 1 ? ' cup' : ' cups')
       ) +
+      (p.round >= 6 ? journey.invitation() : p.round >= 3 ? SecondKeys.invitation(p) : '') +
       '<p>' +
       message +
       '</p>' +
@@ -947,6 +1294,18 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
           (p.pier.length === 2 ? 'Paint earned' : '$1,200 each') +
           '</div>'
         : '') +
+      price(
+        r.eligible ? 'race' : round === 14 ? 'lot' : 'shop',
+        r.eligible
+          ? rematch
+            ? 'Race Astra'
+            : r.final
+              ? 'Race final'
+              : 'Start heat'
+          : round === 14
+            ? 'Solstice required · Dealership'
+            : 'Raise your rating'
+      ) +
       (rematch
         ? '<div class="afterRace">' +
           btn('invitation', 'Astra’s call') +
@@ -964,18 +1323,6 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
           '</b> &nbsp; ' +
           perks +
           '</div>') +
-      price(
-        r.eligible ? 'race' : round === 14 ? 'lot' : 'shop',
-        r.eligible
-          ? rematch
-            ? 'Race Astra'
-            : r.final
-              ? 'Race final'
-              : 'Start heat'
-          : round === 14
-            ? 'Solstice required · Dealership'
-            : 'Raise your rating'
-      ) +
       tabs([
         ['shop', 'Workshop'],
         ['lot', 'Dealership'],
@@ -1049,11 +1396,13 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     )
   }
   function drivers() {
+    const date = PortableDriver.date(Number(read('download:' + slot)))
+    const full = !listSlots().some((s) => !s.occupied && !s.protected)
     return (
       heading('Drivers', 'Local profiles &nbsp; / &nbsp; ' + name()) +
       licenseLink() +
-      (window.Clubhouse
-        ? '<p>Moving your career? Choose Save to file in your old garage, then Load from file here. Keep the file private.</p>'
+      (window.Keeper
+        ? btn('keeper', 'Treehouse account <span data-keeper-status></span>', 'keeperEntry')
         : '<p>Each driver has a separate wallet, collection and records on this browser.</p>') +
       '<div class="parts">' +
       profiles
@@ -1075,21 +1424,22 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       '</div>' +
       '<div class="buttons transfer">' +
       btn('export', 'Save to file', '', !hasProgress()) +
-      btn('import', 'Load from file', '', !profiles.some(freeSlot)) +
-      '</div><p class="fine" role="status">' +
+      btn('import', 'Load from file') +
+      '</div>' +
+      (read('undo:' + slot) ? btn('undo-driver', 'Restore previous driver', 'undoDriver') : '') +
+      (date ? '<p class="fine">Last file requested · ' + date + '</p>' : '') +
+      '<p class="fine" role="status">' +
       (message ||
-        (!profiles.some(freeSlot)
-          ? 'All three slots are in use.'
-          : reminder()
-            ? 'Save a backup before switching devices. Imports use a free slot.'
-            : 'Imports use an empty slot. Ghosts stay on this device.')) +
+        (full
+          ? 'All three slots are in use. Preview a file before choosing a driver to replace.'
+          : 'Keep your file private. Ghosts stay on this device.')) +
       '</p>' +
       price('home', 'Back to title')
     )
   }
 
   function back() {
-    if (screen === 'mastery') return 'quick'
+    if (screen === 'mastery' || screen === 'afterburn') return 'quick'
     if (screen === 'standings') return 'events'
     if (first()) return 'career'
     if (['studio', 'collection'].includes(screen)) return 'shop'
@@ -1098,13 +1448,38 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       ? 'career'
       : 'home'
   }
+  // Borrow the existing hint line so a receipt never covers a control or the car.
+  let receiptTimer
+  function garageReceipt(action, before) {
+    const line = root.querySelector(screen === 'career' ? '.label' : '.balance')
+    if (!line) return
+    const hint = [...line.childNodes]
+    const receipt = document.createElement('span')
+    const title = document.createElement('strong')
+    title.textContent = action
+    receipt.className = 'garageReceipt'
+    receipt.append(title)
+    if (before !== undefined) {
+      receipt.append(' −' + cash(before - p.money) + ' · ' + cash(p.money) + ' left')
+    } else if (screen === 'studio' && !root.querySelector('[data-action="apply"]').disabled) {
+      receipt.append(' · Look still in preview')
+    }
+    line.setAttribute('role', 'status')
+    line.replaceChildren(receipt)
+    receiptTimer = setTimeout(() => {
+      if (line.isConnected) line.replaceChildren(...hint)
+    }, 4500)
+  }
   function render(target = screen, keep = false) {
+    clearTimeout(receiptTimer)
     const focus = document.activeElement?.dataset.action
     const y = keep ? root.scrollTop : 0
     screen = target
     if (screen === 'career' && !p.starter) screen = 'lot'
     if (screen === 'lot' && !p.starter) choice = cycle(choice, 3)
     stage.dataset.deck = screen
+    delete stage.dataset.bayCut
+    delete stage.dataset.wayCut
     stage.style.setProperty('--driver-ink', p.identity?.color || '#9defff')
     stage.dataset.phase = firstNight().phase
     root.innerHTML =
@@ -1112,6 +1487,9 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
         home: main,
         quick,
         mastery: trackLedger,
+        afterburn,
+        second: () => SecondKeys.sheet(p, bay),
+        way: journey.sheet,
         mill,
         lot,
         shop: () => nightUI.tuning(p, fit, message),
@@ -1132,25 +1510,56 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
           : recovered.has(slot)
             ? '<div class="warn">Recovered the previous save. Open Drivers to save a copy.</div>'
             : '')
+    if (screen === 'second') {
+      bay.cut =
+        ['reveal', 'handover', 'fit'].includes(bay.shot) &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      bay.age = 0
+      if (bay.cut) {
+        stage.dataset.bayCut = bay.shot
+        root.querySelector('.skWrap').inert = true
+        root.querySelector('h2').tabIndex = -1
+        root.insertAdjacentHTML('afterbegin', btn('bay-skip', 'Skip »', 'skSkip'))
+        root.firstElementChild.focus({ preventScroll: true })
+      }
+    }
+    if (screen === 'way') journey.mount()
     $('turntable').hidden =
-      screen === 'home' || screen === 'drivers' || screen === 'standings' || first()
+      screen === 'way' ||
+      screen === 'home' ||
+      screen === 'drivers' ||
+      screen === 'standings' ||
+      screen === 'second' ||
+      first()
     const r =
-      screen === 'night'
-        ? shiftRace()
-        : screen === 'mill'
-          ? millRace()
-          : screen === 'test'
-            ? testRace(true)
-            : screen === 'quick' || screen === 'mastery'
-              ? practice()
-              : screen === 'career'
-                ? career(p, round)
-                : null
-    const id = first() ? p.starter : screen === 'lot' ? current().id : p.selected || 'tr33z'
+      screen === 'afterburn'
+        ? Afterburn.race(Afterburn.events[heat])
+        : screen === 'night'
+          ? shiftRace()
+          : screen === 'mill'
+            ? millRace()
+            : screen === 'test'
+              ? testRace(true)
+              : screen === 'quick' || screen === 'mastery'
+                ? practice()
+                : screen === 'career'
+                  ? career(p, round)
+                  : null
+    const id =
+      screen === 'way'
+        ? journey.id
+        : screen === 'second'
+          ? 'rookery'
+          : first()
+            ? p.starter
+            : screen === 'lot'
+              ? current().id
+              : p.selected || 'tr33z'
     const model = r
       ? r.car
       : spec(id, screen === 'studio' ? { ...p.garage[id], ...draft } : p.garage[id])
-    if (model.style) model.style.number = p.identity?.number
+    if (model.style && !r?.event) model.style.number = p.identity?.number
+    if (screen === 'second') model.style.projectStage = Club.buildStage(p)
     preview(
       model,
       screen === 'home' ? 3 : (r?.track ?? rank(p)),
@@ -1158,7 +1567,8 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       first() ? 0 : rank(p),
       first() ? 0 : Math.floor(p.round / 3),
       first() ? [] : p.contracts,
-      first() ? null : spare(id)
+      first() ? null : spare(id),
+      screen === 'way' ? journey.shot : screen === 'second' ? bay.shot : null
     )
     if (screen === 'mill') {
       const { approach, speed } = PineRun.preview(model.tune)
@@ -1190,7 +1600,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
         .forEach((b) => b.setAttribute('aria-pressed', String(b.classList.contains('on'))))
     root
       .querySelectorAll(
-        '.pineGrid button, .pineRoute button, .pineCompare button, [data-action^="bench-"], .raceSwitches button'
+        '.pineGrid button, .pineRoute button, .pineCompare button, [data-action^="bench-"], .raceSwitches button, .heatList button'
       )
       .forEach((b) => b.setAttribute('aria-pressed', String(b.classList.contains('on'))))
     if (first()) {
@@ -1204,11 +1614,13 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     root
       .querySelectorAll('[data-action^="mode-"]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.classList.contains('on'))))
+    if (screen === 'drivers' || screen === 'home') window.Keeper?.refresh()
     root.scrollTop = y
   }
   function go(next) {
     message = ''
     challenge = null
+    if (next === 'second') return openBay()
     if (next === 'test') benchTrack = fit >= 2 ? 1 : 2
     if (next === 'mill') {
       millBuild = 0
@@ -1225,7 +1637,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
         parts.findIndex((part) => !p.garage[p.selected].parts.includes(part.id))
       )
     }
-    if (next === 'quick' && screen !== 'mastery') {
+    if (next === 'quick' && !['mastery', 'afterburn'].includes(screen)) {
       grid = false
       traffic = preferredTraffic()
       choice = 0
@@ -1240,18 +1652,31 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     render(next)
   }
   function run(fitted = false) {
+    if (screen === 'way') {
+      const config = journey.race()
+      if (config) launch({ ...config, screen, slot, player: 1 })
+      return
+    }
+    if (screen === 'second') {
+      if (!bay || bay.page !== 'road' || bay.index > Club.buildStage(p)) return
+      const starter = bay.own ? spec(p.starter, p.garage[p.starter]) : null
+      const config = SecondRuns.config(bay.index, bay.part, starter)
+      return launch({ ...config, screen, slot, player: 1 })
+    }
     const race =
-      screen === 'test'
-        ? testRace(fitted)
-        : screen === 'mill'
-          ? millRace()
-          : screen === 'night'
-            ? shiftRace()
-            : screen === 'career'
-              ? career(p, round)
-              : screen === 'quick'
-                ? practice()
-                : { mode: 'race', level: 1, track: 0, car: spec('tr33z'), title: 'Quick Play' }
+      screen === 'afterburn'
+        ? Afterburn.race(Afterburn.events[heat])
+        : screen === 'test'
+          ? testRace(fitted)
+          : screen === 'mill'
+            ? millRace()
+            : screen === 'night'
+              ? shiftRace()
+              : screen === 'career'
+                ? career(p, round)
+                : screen === 'quick'
+                  ? practice()
+                  : { mode: 'race', level: 1, track: 0, car: spec('tr33z'), title: 'Quick Play' }
     if (!race || race.eligible === false) return
     if (race.mode === 'daily' && daily !== day()) {
       daily = day()
@@ -1271,7 +1696,12 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     if (!button || button.disabled) return
     const act = button.dataset.action
     message = ''
+    if (act.startsWith('way-')) return journey.action(act.slice(4), screen)
+    if (act === 'second') return openBay()
+    if (act.startsWith('bay-')) return bayAction(act.slice(4))
     if (act === 'import') return importDriver()
+    if (act === 'keeper') return window.Keeper?.open()
+    if (act === 'undo-driver') return undoDriver()
     if (act === 'license') return openLicense()
     if (act === 'handoff') return promote(division + 1)
     if (act === 'trophies') return promote(Math.floor(p.round / 3), true)
@@ -1293,6 +1723,10 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       mode = 'trial'
       challenge = null
       return render('quick')
+    }
+    if (act.startsWith('heat-')) {
+      heat = Number(act.slice(5))
+      return render('afterburn', true)
     }
     if (act === 'mill') return go('mill')
     if (act === 'sprint' || act === 'descent') {
@@ -1346,11 +1780,12 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       return
     }
     if (act === 'install') {
+      const before = p.money
       if (Club.install(p, parts[fit].id)) {
         sound('purchase')
-        message = parts[fit].name + ' fitted · ' + cash(p.money) + ' left'
         save()
         render(screen, true)
+        garageReceipt(parts[fit].name + ' fitted', before)
         root
           .querySelector('[data-action="part-' + parts[fit].id + '"]')
           .focus({ preventScroll: true })
@@ -1365,11 +1800,14 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       field.placeholder = p.selected.slice(0, 7).toUpperCase()
       field.value = item.plate || ''
       dialog.onclose = () => {
-        if (dialog.returnValue !== 'save') return
-        if (field.value) item.plate = field.value.toUpperCase()
+        if (dialog.returnValue !== 'save' || item !== p.garage[p.selected]) return
+        const plate = field.value.toUpperCase()
+        if (plate === (item.plate || '')) return
+        if (plate) item.plate = plate
         else delete item.plate
         save()
         render(screen, true)
+        garageReceipt(plate ? 'Plate ' + plate + ' fitted' : 'Factory plate restored')
       }
       dialog.showModal()
       field.select()
@@ -1384,12 +1822,16 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     if (act === 'buy') {
       const id = current().id
       const start = !p.starter
-      if (p.garage[id]) p.selected = id
+      const owned = p.garage[id]
+      const before = p.money
+      if (owned) p.selected = id
       else if (!Club.purchase(p, id)) return
       else if (!start) sound('purchase')
       save()
       if (start) return introduction(false)
-      return go('career')
+      go('career')
+      if (!owned) garageReceipt(getCar(id).name + ' purchased', before)
+      return
     }
     const [field, value] = act.split('-')
     if (field === 'slot') {
@@ -1452,6 +1894,7 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       if (act.startsWith('fit')) fit = cycle(fit + n, parts.length)
     } else return go(act)
     render(screen, true)
+    if (act === 'apply') garageReceipt('Look applied to ' + getCar(p.selected).name)
   }
   $('angle').onclick = () => inspect(true)
   $('closeInspect').onclick = () => inspect(false)
@@ -1480,6 +1923,15 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     return receipt
   }
   function returnToMenu(race) {
+    if (race?.mode === 'way') return journey.afterRace(race)
+    if (race?.mode === 'second') {
+      if (!race.settled || !race.returnToBuild) {
+        bay.page = 'road'
+        bay.index = race.second
+      }
+      bay.shot = p.garage.rookery ? 'display' : race.fit ? 'fit' : 'open'
+      if (race.fit) sound(race.second === 0 ? 'purchase' : 'lights')
+    }
     if (race?.mode === 'career')
       round = race.round < p.round && race.repeated ? race.round : p.round
     render(race?.screen || 'home')
@@ -1524,10 +1976,30 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     rotation = 0
     render('quick')
   }
+  window.DriverFiles = {
+    get slot() {
+      return slot
+    },
+    get slots() {
+      return listSlots()
+    },
+    snapshot,
+    validate: PortableDriver.validate,
+    describe: PortableDriver.describe,
+    preview: restorePreview,
+  }
   return {
     blackpine,
     daybreak,
     glass,
+    recordKey,
+    eventBest,
+    matchGhost(index, event, time) {
+      return eventBest(index, event) === time
+    },
+    saveEvent(index, event, time) {
+      write(eventKey(index, event), String(time))
+    },
     trialBest(race) {
       return mastery.personal(race.slot, race.car.id, race.track)
     },
@@ -1555,6 +2027,16 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     tick,
     firstNight,
     openLicense,
+    settleSecond,
+    openWay: journey.open,
+    settleWay: journey.settle,
+    swapSetup(race) {
+      if (race?.mode !== 'second' || race.second !== 0 || screen !== 'second') return
+      bay.part = race.part === 'brake' ? 'grip' : 'brake'
+      bay.index = 0
+      bay.page = 'road'
+      run()
+    },
     get inspecting() {
       return inspecting
     },
@@ -1570,6 +2052,10 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       previous[Number(race.fitted)] = result
       trials.set(race.trialKey, previous)
       return previous[Number(!race.fitted)]
+    },
+    nextHeat() {
+      heat = cycle(heat + 1, Afterburn.events.length)
+      render('afterburn')
     },
     nextShift() {
       shift = cycle(shift + 1, shifts.length)
@@ -1615,9 +2101,9 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
       return slot
     },
     // The race picker only needs the local driver and their eligible entries.
-    raceEntries() {
+    raceEntries(extended = false) {
       return profiles.flatMap((driver, i) =>
-        i === slot || occupied(driver) ? [RaceEntry.source(driver, i, i === slot)] : []
+        i === slot || occupied(driver) ? [RaceEntry.source(driver, i, i === slot, extended)] : []
       )
     },
     get screen() {
@@ -1628,7 +2114,9 @@ window.Pit = function ({ preview, launch, help, rev, sound, connect, society, po
     },
     escape() {
       if (inspecting) return inspect(false)
+      if (screen === 'way') return journey.escape()
       if (screen === 'mill') return blackpine(choice)
+      if (screen === 'second') return bayAction(bay.cut ? 'skip' : 'back')
       go(back())
     },
   }

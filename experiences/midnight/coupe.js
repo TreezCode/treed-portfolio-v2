@@ -86,6 +86,82 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       outlets: [-0.71],
       bore: [0.093, 0.093],
     },
+    rookery: {
+      base: '#ed872e',
+      nose: -2.29,
+      tail: 2.1,
+      w: 0.978,
+      axles: [-1.4, 1.34],
+      r: 0.35,
+      peaks: [0.681, 0.729, 0.818, 0.8, 0.818, 0.9, 0.865, 0.858],
+      roof: [
+        [-0.76, 0.815, 0.809],
+        [-0.062, 0.634, 1.225],
+        [0.648, 0.636, 1.254],
+        [1.827, 0.76, 0.86],
+      ],
+      rim: '#deb372',
+      spokes: 12,
+      outlets: [-0.72, -0.55],
+      bore: [0.081, 0.076],
+    },
+    tern: {
+      base: '#23e8c2',
+      nose: -1.818,
+      tail: 1.707,
+      w: 0.955,
+      axles: [-1.133, 1.111],
+      r: 0.334,
+      peaks: [0.76, 0.799, 0.854, 0.879, 0.904, 0.943, 0.902, 0.911],
+      roof: [
+        [-1.046, 0.82, 0.848],
+        [-0.422, 0.734, 1.393],
+        [1.195, 0.739, 1.412],
+        [1.562, 0.812, 0.893],
+      ],
+      rim: '#ffedcd',
+      spokes: 6,
+      outlets: [-0.727],
+      bore: [0.089, 0.082],
+    },
+    relay: {
+      base: '#9577ff',
+      nose: -2.519,
+      tail: 2.41,
+      w: 1.039,
+      axles: [-1.533, 1.51],
+      r: 0.37,
+      peaks: [0.631, 0.731, 0.858, 0.782, 0.806, 0.901, 0.881, 0.824],
+      roof: [
+        [-0.907, 0.876, 0.759],
+        [-0.061, 0.703, 1.163],
+        [0.719, 0.675, 1.208],
+        [1.864, 0.735, 0.875],
+      ],
+      rim: '#b9ceeb',
+      spokes: 15,
+      outlets: [-0.767, 0.767],
+      bore: [0.126, 0.071],
+    },
+    meridian: {
+      base: '#fff2cf',
+      nose: -2.237,
+      tail: 2.184,
+      w: 1.066,
+      axles: [-1.379, 1.344],
+      r: 0.358,
+      peaks: [0.329, 0.511, 0.82, 0.644, 0.683, 0.83, 0.854, 0.791],
+      roof: [
+        [-1.449, 0.731, 0.756],
+        [-0.582, 0.522, 1.083],
+        [-0.118, 0.526, 1.09],
+        [0.565, 0.584, 0.685],
+      ],
+      rim: '#f5a346',
+      spokes: 5,
+      outlets: [-0.318, 0.318],
+      bore: [0.085, 0.085],
+    },
     vesper: {
       base: '#8151ff',
       nose: -2.36,
@@ -164,8 +240,11 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     }
     // Color changes are live edits, including finish, wheel metal, vinyl and LEDs.
     options.number = options.livery === 3 && /^[0-9]{2}$/.test(style?.number) ? style.number : '33'
+    const stage = style?.projectStage
+    options.projectStage = id === 'rookery' && driver && [0, 1, 2].includes(stage) ? stage : 3
     const layout = [
       id,
+      options.projectStage,
       options.livery,
       options.wheels,
       options.aero,
@@ -190,13 +269,18 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         r: radius,
         roof,
       } = car
-    const hatch = id === 'kestrel',
+    const tern = id === 'tern',
+      relay = id === 'relay',
+      meridian = id === 'meridian',
+      hatch = id === 'kestrel' || tern,
+      rook = id === 'rookery',
       muscle = id === 'hammer',
       rally = id === 'comet',
       electric = id === 'specter',
       wedge = id === 'vesper',
       hyper = id === 'solstice',
       retro = id === 'tr33z'
+    const stage = style.projectStage
     const root = new T.Group(),
       body = new T.Group(),
       wheels = [],
@@ -248,7 +332,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     }
     // Project in shell space before lighting. Graphics cross stamped panels,
     // fold over the shoulder, and end naturally at ducts, scoops and panel gaps.
-    // No offset decal meshes or extra draw calls. Only the number uses a map.
+    // No offset decals or extra draws. The bib and Rookery use painted maps.
     const roundel =
       style.livery === 3 &&
       surface(256, 256, (c) => {
@@ -270,15 +354,176 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         c.fillText(style.number, 123, 181, 185)
       })
     if (roundel) owned.add(roundel)
-    const graphics = [
-      '',
-      `
+    // Side glass and shut lines sit over the printed body. Project the bird
+    // straight onto both doors, including the creases of the rear shoulders.
+    const factory = (tern || relay || meridian) && !ghost && !style.livery
+    const project = (rook && !ghost && !style.livery && stage !== 2) || factory
+    const panelsMap =
+      project &&
+      surface(1024, tern ? 512 : 256, (ctx) => {
+        if (factory) {
+          const navy = '#0a1126',
+            shell = '#fff3da',
+            signal = '#ff5018',
+            gold = '#ffac26'
+          function decal(color, path) {
+            ctx.fillStyle = color
+            ctx.fill(new Path2D(path))
+          }
+          if (tern) {
+            // Breakwater. The swept white fork becomes the tail of a diving
+            // seabird. The door wears the number from the auction manifest.
+            decal(navy, 'M0 197H200L569 112L754 121L908 68H1024V156L642 178L458 218H0Z')
+            decal(shell, 'M0 178L479 149L659 103L776 74L693 115L626 142L490 171H0Z')
+            decal(signal, 'M0 181L501 176L626 148L807 91L732 135L583 180L504 203H0Z')
+            decal(navy, 'M350 90H599L532 206H283Z')
+            decal(shell, 'M361 90H588L525 199H299Z')
+            ctx.fillStyle = navy
+            for (let i = 0; i < 5; i++) ctx.fillRect(577 + i * 8, 182, 3 + (i % 2) * 2, 12)
+            // Both liveries sweep back, but the numerals read left to right
+            // on either door. Pack the two sides into a single texture.
+            ctx.drawImage(ctx.canvas, 0, 0, 1024, 256, 0, 256, 1024, 256)
+            for (const side of [1, -1]) {
+              ctx.save()
+              ctx.translate(445, side > 0 ? 181 : 437)
+              ctx.transform(1.37 * side, 0, side > 0 ? 0 : -1.05, 1, 0, 0)
+              ctx.font = 'italic 1000 112px Arial, sans-serif'
+              ctx.textAlign = 'center'
+              ctx.fillText('23', 0, 0)
+              ctx.restore()
+            }
+          } else if (relay) {
+            // Express. Two light trails fall together behind the front wheel.
+            decal(navy, 'M0 115H296L396 170H1024V216H0Z')
+            decal('#f4f8ff', 'M0 98H304L404 151H1024V165H396L296 112H0Z')
+            decal('#f4f8ff', 'M0 132H294L389 181H1024V188H385L290 139H0Z')
+            for (const d of [0, 24, 48, 72]) {
+              ctx.save()
+              ctx.translate(d, 0)
+              decal(shell, 'M545 142L594 95H607L558 142Z')
+              ctx.restore()
+            }
+          } else {
+            // Sunrise. A rising sun and split scarlet wake on a pearl shell.
+            decal(navy, 'M0 159H365L764 107L1024 103V219H0Z')
+            decal('#df1719', 'M0 172H357L740 114L462 181L0 193Z')
+            decal(gold, 'M0 201L402 190L544 170L406 206H0Z')
+            ctx.fillStyle = '#e32328'
+            ctx.beginPath()
+            ctx.arc(447, 134, 41, Math.PI, Math.PI * 2)
+            ctx.fill()
+            ctx.fillStyle = gold
+            ctx.fillRect(393, 135, 108, 6)
+          }
+          return
+        }
+        if (stage < 2) {
+          // The donor panels have different histories. Keep the oxide pattern
+          // deterministic so the same chips survive every camera cut.
+          let seed = 1981
+          const rand = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296
+          ctx.fillStyle = stage ? '#878b94' : '#475363'
+          ctx.fillRect(0, 0, 328, 256)
+          if (stage) {
+            ctx.fillRect(713, 0, 311, 256)
+            return
+          }
+          ctx.fillStyle = '#792f22'
+          ctx.fillRect(328, 0, 370, 256)
+          for (let i = 0; i < 330; i++) {
+            const x = rand() * 1024,
+              y = rand() > 0.6 ? rand() * 250 : 192 + rand() * 36
+            for (let j = 0; j < 26; j++) {
+              ctx.fillStyle = ['#89432b', '#36191a', '#5f3326', '#a46b40', '#b38255'][j % 5]
+              const d = 1 + 4 * rand()
+              ctx.fillRect(x + rand() * 31, y + rand() * 12, d, d * rand())
+            }
+          }
+          return
+        }
+        // The upper wing tips clear the brightwork along the base of the windows.
+        const navy = '#181825',
+          shell = '#ffe8b9',
+          poppy = '#b32621'
+        const shape = (color, path) => {
+          ctx.fillStyle = color
+          ctx.fill(new Path2D(path))
+        }
+        shape(navy, 'M 0 160 H 527 L 772 69 H 1024 V 102 H 786 L 551 204 H 0 Z')
+        shape(poppy, 'M 0 183 H 548 L 774 93 H 1024 V 103 H 784 L 552 198 H 0 Z')
+        shape(shell, 'M 0 150 H 524 L 763 59 H 1024 V 65 H 774 L 524 156 H 0 Z')
+        shape(
+          shell,
+          'M 344 158 L 378 142 L 429 143 L 576 85 L 543 106 L 608 84 L 540 136 L 601 106 L 524 161 L 658 145 L 536 182 L 601 183 L 504 207 L 389 163 Z'
+        )
+        shape(
+          navy,
+          'M 355 156 L 394 140 L 428 149 L 550 98 L 513 122 L 576 101 L 504 153 L 570 126 L 488 174 L 603 156 L 494 190 L 562 188 L 497 201 L 389 158 Z'
+        )
+        shape(poppy, 'M 426 155 L 507 123 L 464 153 L 522 126 L 452 173 Z')
+        shape(shell, 'M 385 148 L 414 149 L 393 154 Z')
+        // Hand-lettered Pip monogram beneath the front edge of the feather.
+        ctx.strokeStyle = shell
+        ctx.lineWidth = 4
+        ctx.lineCap = 'round'
+        ctx.stroke(
+          new Path2D(
+            'M364 187 Q384 160 375 172 L359 198 M364 182 C392 159 404 179 369 184 M389 183 Q379 203 400 183 L389 203 M400 185 C427 161 410 201 400 192 L435 183 M393 175 h1'
+          )
+        )
+      })
+    if (panelsMap) owned.add(panelsMap)
+    const graphics = factory
+      ? `
+      if (side>.85 && q.y<.84 && q.z>${F + 0.003} && q.z<${R - 0.003}) {
+        vec2 uv = vec2((q.z+${-F})/${R - F},q.y/1.12);
+        ${tern ? 'uv.y = .5*(uv.y + step(q.x, 0.));' : ''}
+        vec4 stamp = texture2D(coachwork,uv);
+        diffuseColor.rgb = mix(diffuseColor.rgb,stamp.rgb,stamp.a);
+        printedArea = stamp.a;
+      } else if (q.y>.33 && side<.8) {
+        ${
+          tern
+            ? `
+          float block = stripe(q.x,-.343,.144) + stripe(q.x,-.54,.024);
+          ink = block;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(1.,.085,.013),stripe(q.x,-.343,.088));
+          ink *= (1.-stripe(q.x,-.343,.088));
+        `
+            : relay
+              ? `
+          ink = stripe(abs(q.x),.14,.107)+stripe(abs(q.x),.286,.014);
+        `
+              : `
+          float width = .055+.032*abs(q.z);
+          float red = stripe(q.x,0.,width);
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.78,.009,.018),red);
+          printedArea = red;
+          ink = stripe(abs(q.x),width+.036,.015);
+        `
+        }
+      }
+    `
+      : project
+        ? `
+      if(side>.85 && q.y<.85 && q.z> -2.288 && q.z<2.097) {
+        vec2 uv = vec2((q.z+2.29)/4.39,q.y/1.12);
+        // Keep Pip's signature legible on both sides.
+        if(q.x>0. && uv.x>.341 && uv.x<.427 && uv.y<.341) uv.x=.768-uv.x;
+        vec4 stamp = texture2D(coachwork,clamp(uv,0.001,0.999));
+        diffuseColor.rgb = mix(diffuseColor.rgb,stamp.rgb,stamp.a);
+        printedArea = stamp.a;
+      }
+    `
+        : [
+            '',
+            `
         float dx = abs(q.x);
         float band = stripe(dx,.185,.131) + stripe(dx,.355,.012);
         float waist = stripe(q.y,.327,.037) + stripe(q.y,.393,.008);
         ink = max(band,waist*step(.87,side));
       `,
-      `
+            `
         // Broad diagonal blocks sweep up the rear haunch. Keep the offset
         // roof sash on one side so the pattern is legible in chase view.
         float slash = q.z - q.y * 1.42;
@@ -290,7 +535,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         ink = mix(sash,max(sweep,sill),flank);
         ink = max(ink,flank*step(.64,q.z)*step(.49,q.y)*stripe(q.y-.145*q.z,.459,.037));
       `,
-      `
+            `
         bool door = side>.84;
         vec2 printed = door ? vec2(-sign(q.x)*(q.z+.251), q.y-.49)/.404 :
           (q.y>1.02 ? vec2(q.x,panels.z-q.z)/.606 : vec2(-q.x,q.z-panels.y)/.486);
@@ -304,7 +549,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         float rail = stripe(q.y,.48,.033)+stripe(q.y,.548,.008);
         ink = mix(shoulder,rail,step(.85,side)) * (1.-stripe(radius,0.,.53));
       `,
-    ][style.livery]
+          ][style.livery]
     const wrap = `
       vec3 q = shellPos;
       float side = abs(q.x)/panels.x;
@@ -320,9 +565,10 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     if (!ghost)
       for (const material of [paint, glass]) {
         const glazing = material === glass
-        const wrapped = style.livery && (!glazing || electric || wedge || hyper)
+        const wrapped =
+          (style.livery || project) && (!glazing || electric || wedge || hyper || meridian)
         material.customProgramCacheKey = () =>
-          (glazing ? 'mc-glass' : 'mc-paint') + (wrapped ? style.livery : 0)
+          (glazing ? 'mc-glass' : 'mc-paint') + (wrapped ? (project ? id : style.livery) : 0)
         material.onBeforeCompile = (shader) => {
           shader.uniforms.street = roadLight
           shader.uniforms.daybreak = coastLight
@@ -331,12 +577,14 @@ window.buildCoupe = function buildCoupe(scene, kind) {
             shader.uniforms.pigment = pigment
             shader.uniforms.panels = panels
             if (roundel) shader.uniforms.raceNumber = { value: roundel }
+            if (project) shader.uniforms.coachwork = { value: panelsMap }
             // Panoramic roofs get the vinyl too, but never the windscreen.
             shader.fragmentShader =
               `
               uniform vec3 pigment;
               uniform vec4 panels;
               ${roundel ? 'uniform sampler2D raceNumber;' : ''}
+              ${project ? 'uniform sampler2D coachwork;' : ''}
               float stripe(float p,float center,float halfWidth) {
                 float aa=max(.001, fwidth(p)*.55);
                 return 1.-smoothstep(halfWidth-aa,halfWidth+aa,abs(p-center));
@@ -538,7 +786,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     // showing through the arches when the suspension rolls over the tyres.
     const stations = [F, front - 0.47, front, front + 0.55, rear - 0.66, rear, rear + 0.43, R]
     const widths = [
-      hyper ? 0.875 : muscle ? 0.947 : 0.821,
+      hyper || meridian ? 0.875 : muscle ? 0.947 : rook || tern || relay ? 0.906 : 0.821,
       0.967,
       1,
       0.956,
@@ -637,7 +885,65 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         0.018,
         0.122
       )
-      if (rally || hatch || muscle) {
+      if (rook) {
+        // Rolled flares follow the cutouts, with lips and exposed fasteners.
+        for (const axle of car.axles) {
+          const point = (theta, offset, h) => {
+            const z = axle + (radiusArch + offset) * cos(theta)
+            return [k * (profile(z).wide + h), radius + (radiusArch + offset) * sin(theta), z]
+          }
+          for (let j = 0; j < 16; j++) {
+            const a = (j * PI) / 16,
+              b = ((j + 1) * PI) / 16
+            const lip = (angle) => point(angle, 0, 0.067)
+            const flange = (angle) => point(angle, 0.055, 0.012)
+            sheet(satin, point(a, 0, -0.021), lip(a), lip(b), point(b, 0, -0.021))
+            sheet(stage >= 2 ? paint : satin, lip(a), flange(a), flange(b), lip(b))
+            rod(carbon, flange(a), flange(b), 0.017)
+            if (j % 2) box(bright, ...point(a, 0.027, 0.042), 0.014, 0.016, 0.016)
+          }
+        }
+        box(bright, k * 0.981, 0.219, -0.019, 0.018, 0.018, 1.835)
+        // Wing mirrors are tucked onto the front fenders, clear of the long doors.
+        const x = k * 0.932,
+          y = 0.991,
+          z = front + 0.051
+        rod(bright, [k * 0.862, 0.743, z], [x, y, z], 0.037)
+        box(satin, x, y, z, 0.193, 0.102, 0.131)
+        box(satin, x, y, z - 0.073, 0.151, 0.082, 0.028)
+        box(bright, x, y - 0.014, z - 0.087, 0.142, 0.009, 0.005)
+        box(bright, x, y, z + 0.068, 0.187, 0.104, 0.016)
+        box(glass, x, y, z + 0.078, 0.155, 0.078, 0.013)
+      }
+      if (tern) {
+        // Bolt-on rally tubs, splash guards and a seam along the top of
+        // each extension. Straight sections run all the way down to the sill.
+        for (const axle of car.axles) {
+          const arch = (t, r, depth) => {
+            const a = PI * min(1, max(0, t / 12))
+            const z = axle + cos(a) * (radiusArch + r)
+            return [
+              k * (profile(z).wide + depth),
+              t < 0 || t > 12 ? ride : radius + sin(a) * (radiusArch + r),
+              z,
+            ]
+          }
+          for (let i = -1; i < 13; i++) {
+            const lip = (t) => arch(t, -0.002, 0.073)
+            const collar = (t) => arch(t, 0.057, 0.013)
+            sheet(satin, arch(i, 0, -0.019), lip(i), lip(i + 1), arch(i + 1, 0, -0.019))
+            sheet(carbon, lip(i), collar(i), collar(i + 1), lip(i + 1))
+            rod(satin, collar(i), collar(i + 1), 0.016)
+            if (i > 0 && i % 2) box(bright, ...arch(i, 0.028, 0.045), 0.012, 0.013, 0.013)
+          }
+          box(carbon, k * (W - 0.018), 0.202, axle + 0.416, 0.222, 0.272, 0.023)
+          box(accent, k * (W - 0.018), 0.091, axle + 0.43, 0.205, 0.024, 0.006)
+        }
+        box(carbon, k * W * 0.975, 0.742, 0.312, 0.05, 0.045, 0.175)
+        box(accent, k * W * 1.004, 0.751, 0.312, 0.012, 0.013, 0.14)
+        rod(carbon, [k * 0.745, 1.391, 0.37], [k * 0.845, 0.859, 0.411], 0.067)
+        rod(satin, [k * 0.74, 1.385, 0.46], [k * 0.841, 0.859, 0.482], 0.016)
+      } else if (rally || hatch || muscle) {
         for (const axle of car.axles) {
           const flange = (j) => {
             const theta = (j * PI) / 15
@@ -670,7 +976,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       }
       // Brake cooling cuts, door reveal and handle.
       const flank = [k * W * 0.973, 0.576, rear - 0.68]
-      if (wedge || hyper || electric) {
+      if (wedge || hyper || electric || meridian) {
         sheet(
           carbon,
           [k * W * 0.982, 0.29, -0.19],
@@ -679,16 +985,25 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           [k * W * 0.977, 0.6, rear - 1.03]
         )
         rod(
-          hyper ? accent : paint,
+          hyper || meridian ? accent : paint,
           [k * W * 0.99, 0.277, -0.26],
           [k * W * 1.004, 0.68, rear - 0.521],
           0.052
         )
       } else {
-        const pos = front + 0.549
+        const pos = front + (tern ? 0.48 : 0.549)
         rod(satin, [k * W * 0.96, ride + 0.089, pos], [k * W * 0.967, 0.675, pos], 0.013)
         rod(satin, [k * W * 0.966, ride + 0.095, rear - 0.556], flank, 0.012)
-        box(muscle ? bright : satin, k * W * 0.968, 0.661, rear - 0.819, 0.022, 0.039, 0.175)
+        if (!tern)
+          box(
+            muscle || rook ? bright : satin,
+            k * W * 0.968,
+            0.661,
+            rear - 0.819,
+            0.022,
+            0.039,
+            0.175
+          )
         if ((muscle || rally) && !style.livery)
           box(muscle ? carbon : accent, k * W * 0.974, 0.353, rocker + span / 2, 0.02, 0.088, span)
       }
@@ -702,21 +1017,33 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           b = [k * w1, h1, z1],
           c = [k * W * 0.868, profile(z1).edge, z1],
           d = [k * W * 0.868, profile(z0).edge, z0]
-        const m = cabin && !(electric || wedge || hyper) ? paint : glass
+        const m = cabin && !(electric || wedge || hyper || meridian) ? paint : glass
         sheet(m, [0, h0 + (cabin ? 0.037 : 0.019), z0], a, b, [0, h1 + (cabin ? 0.037 : 0.019), z1])
         sheet(glass, a, b, c, d)
         rod(paint, a, b, cabin ? 0.052 : i === 3 ? 0.084 : 0.054)
         rod(satin, d, c, 0.043)
+        if (rook) {
+          const up = ([x, y, z]) => [x + k * 0.026, y + 0.02, z]
+          const trimPoint = (z) => [k * W * 0.915, profile(z).top - 0.044, z]
+          rod(bright, trimPoint(z0), trimPoint(z1), 0.018)
+          rod(bright, up(a), up(b), 0.018)
+          if (i === 3) {
+            // Swept rear quarter window narrows into a thick C pillar.
+            const divide = [k * 0.866, profile(1.108).top - 0.043, 1.108]
+            sheet(paint, [k * (w0 + 0.017), h0 - 0.006, z0], b, c, divide)
+            rod(bright, [k * (w0 + 0.022), h0, z0], divide, 0.015)
+          }
+        }
         if (cabin) {
           const aZ = z1 - (z1 - z0) * 0.2
           rod(
             satin,
             [k * (w1 + 0.013), h1 - 0.01, aZ],
-            [k * W * 0.88, profile(aZ + 0.12).top - 0.015, aZ + 0.12],
+            [k * W * 0.88, profile(aZ + 0.12).top - (rook ? 0.058 : 0.015), aZ + 0.12],
             0.049
           )
         }
-        if (i === 3) {
+        if (i === 3 && !rook) {
           rod(
             paint,
             a,
@@ -738,7 +1065,124 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       }
       if (hyper) rod(paint, [0, roof[2][2] + 0.044, roof[2][0]], [0, P[6] + 0.046, R - 0.47], 0.082)
     }
-    if (hatch && !style.aero) {
+    if (tern) {
+      // Fresh air vent on the roof, two bonnet latches and a vent bank
+      // immediately before the windscreen. The wing shades the rear glass.
+      const z = roof[1][0] + 0.213,
+        y = roof[1][2] + 0.044
+      box(carbon, 0, y + 0.028, z, 0.492, 0.081, 0.27)
+      box(paint, 0, y + 0.071, z - 0.022, 0.536, 0.028, 0.262)
+      box(satin, 0, y + 0.027, z - 0.141, 0.39, 0.016, 0.021)
+      box(carbon, 0, 0.631, F - 0.045, 1.551, 0.211, 0.094)
+      for (const k of [-1, 1]) {
+        const crest = [0, 0.596, F - 0.11]
+        rod(accent, crest, [k * 0.159, 0.673, F - 0.11], 0.038)
+        rod(light, [k * 0.071, 0.618, F - 0.119], [k * 0.158, 0.617, F - 0.119], 0.012)
+        for (let i = 0; i < 4; i++) {
+          const vz = F + 0.353 + i * 0.068
+          box(carbon, k * 0.325, profile(vz).top + 0.004, vz, 0.23, 0.018, 0.048)
+          box(satin, k * 0.325, profile(vz).top + 0.018, vz - 0.025, 0.232, 0.01, 0.013)
+        }
+        box(satin, k * 0.527, profile(F + 0.16).top, F + 0.16, 0.066, 0.013, 0.098)
+        box(bright, k * 0.527, profile(F + 0.16).top + 0.011, F + 0.16, 0.021, 0.015, 0.071)
+        if (!style.aero) {
+          rod(carbon, [k * 0.64, 1.419, 1.061], [k * 0.64, 1.533, 1.384], 0.049)
+          box(satin, k * 0.783, 1.523, 1.419, 0.035, 0.144, 0.286)
+          box(accent, k * 0.806, 1.55, 1.406, 0.017, 0.032, 0.229)
+        }
+      }
+      if (!style.aero) {
+        box(carbon, 0, 1.515, 1.428, 1.602, 0.048, 0.277)
+        box(paint, 0, 1.547, 1.417, 1.575, 0.029, 0.242)
+        box(red, 0, 1.503, 1.573, 0.51, 0.024, 0.016)
+      }
+      // Windscreen banner, rear strut braces and wiper.
+      rod(carbon, [-0.745, 1.363, -0.47], [0.745, 1.363, -0.47], 0.058)
+      rod(carbon, [-0.37, 0.952, 1.546], [0.318, 1.075, 1.463], 0.024)
+      for (const k of [-1, 1])
+        rod(trim, [k * 0.664, 1.351, 1.274], [-k * 0.642, 0.948, 1.56], 0.019)
+    } else if (relay) {
+      // The long, smooth bonnet has twin banks of heat extractors.
+      for (const k of [-1, 1]) {
+        const vent = (u, z) => [k * u, profile(z).top + 0.006, z]
+        sheet(
+          carbon,
+          vent(0.35, -1.849),
+          vent(0.574, -1.897),
+          vent(0.552, -1.512),
+          vent(0.392, -1.528)
+        )
+        for (let i = 0; i < 5; i++) {
+          const z = -1.82 + 0.064 * i
+          rod(satin, vent(0.37, z), vent(0.567, z - 0.039), 0.025)
+        }
+        for (let i = 0; i < 3; i++) {
+          const z = front + 0.594 + i * 0.09
+          rod(carbon, [k * W * 0.984, 0.49, z], [k * W * 0.982, 0.671, z + 0.07], 0.041)
+          rod(trim, [k * W * 1.004, 0.494, z], [k * W * 1.002, 0.667, z + 0.07], 0.011)
+        }
+        const edge = [k * 0.691, 1.208, 0.718]
+        rod(bright, [k * 0.718, 1.18, -0.048], edge, 0.024)
+        rod(bright, edge, [k * 0.843, 0.872, 1.575], 0.024)
+        if (!style.aero) {
+          rod(paint, [0, 0.937, R - 0.021], [k * 0.978, 0.893, R - 0.043], 0.069)
+          rod(satin, [0, 0.897, R - 0.037], [k * 0.977, 0.852, R - 0.043], 0.038)
+          sheet(
+            paint,
+            [k * 0.978, 0.89, R - 0.044],
+            [0, 0.924, R - 0.021],
+            [0, 0.838, R - 0.162],
+            [k * 0.964, 0.76, R - 0.172]
+          )
+          sheet(
+            paint,
+            [0, 0.935, R + 0.018],
+            [k * 0.982, 0.891, R - 0.009],
+            [k * 0.976, 0.73, R - 0.012],
+            [0, 0.766, R + 0.007]
+          )
+          tri(
+            paint,
+            [k * 0.966, 0.76, R - 0.17],
+            [k * 0.982, 0.891, R - 0.009],
+            [k * 0.976, 0.73, R - 0.012]
+          )
+        }
+      }
+    } else if (meridian) {
+      // Twin buttresses leave a tunnel under each shoulder. The faceted
+      // engine cover runs right down the middle, clear of the sail panels.
+      for (const k of [-1, 1]) {
+        const a = [k * 0.526, 1.103, -0.118],
+          b = [k * 0.754, 0.905, R - 0.393]
+        const c = [k * 0.936, 0.773, R - 0.356],
+          d = [k * 0.736, 0.937, 0.194]
+        sheet(paint, a, b, c, d)
+        rod(paint, a, b, 0.056)
+        rod(carbon, b, c, 0.043)
+        rod(accent, a, b, 0.018)
+        for (let i = 0; i < 6; i++) {
+          const z = 0.695 + 0.161 * i
+          const inner = [k * 0.103, profile(z).top + 0.099, z]
+          const outer = [k * 0.488, profile(z + 0.064).top + 0.039, z + 0.064]
+          rod(satin, inner, outer, 0.046)
+          rod(carbon, [inner[0], inner[1] - 0.046, z], outer, 0.052)
+        }
+        for (let i = 0; i < 3; i++) {
+          const x = k * (0.491 + 0.148 * i)
+          rod(carbon, [x, 0.246, R + 0.087], [x, 0.128, R + 0.204], 0.034)
+          rod(accent, [x, 0.236, R + 0.116], [x, 0.137, R + 0.233], 0.012)
+        }
+        if (!style.aero) {
+          rod(carbon, [k * 0.646, 0.813, R - 0.384], [k * 0.879, 0.968, R - 0.138], 0.058)
+          rod(paint, [k * 1.09, 0.961, R - 0.166], [k * 0.229, 0.91, R - 0.084], 0.066)
+          rod(accent, [k * 1.094, 0.979, R - 0.128], [k * 0.225, 0.924, R - 0.049], 0.019)
+        }
+      }
+      for (const i of [4, 5, 6])
+        rod(satin, [0, P[i] + 0.056, stations[i]], [0, P[i + 1] + 0.048, stations[i + 1]], 0.112)
+    }
+    if (id === 'kestrel' && !style.aero) {
       for (const k of [-1, 1]) {
         rod(
           satin,
@@ -790,12 +1234,79 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           }
     }
     const tail = P[7] - 0.201
+    if (rook) {
+      // A shallow power bulge, recessed extractor slots and a long shut line.
+      for (const k of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const surfaceAt = (f, i, dy) => [k * f, P[i] + dy, stations[i]]
+          const rise = [0.008, 0.051, 0.065, 0.011]
+          const ridge = (i) => surfaceAt(0.166, i, rise[i])
+          const ridgeMaterial = stage < 2 || !style.livery ? satin : paint
+          sheet(
+            ridgeMaterial,
+            surfaceAt(0, j, rise[j]),
+            ridge(j),
+            ridge(j + 1),
+            surfaceAt(0, j + 1, rise[j + 1])
+          )
+          sheet(
+            ridgeMaterial,
+            ridge(j),
+            surfaceAt(0.285, j, 0.002),
+            surfaceAt(0.285, j + 1, 0.002),
+            ridge(j + 1)
+          )
+          if (!style.livery && stage === 3) rod(bright, ridge(j), ridge(j + 1), 0.009)
+          rod(carbon, surfaceAt(0.493, j, 0), surfaceAt(0.493, j + 1, 0), 0.012)
+        }
+        for (let j = 0; j < 6; j++) {
+          const z = front + 0.031 + j * 0.066
+          const y = profile(z).top
+          box(carbon, k * 0.389, y + 0.002, z, 0.141, 0.018, 0.031)
+          box(satin, k * 0.389, y + 0.01, z - 0.015, 0.142, 0.014, 0.018)
+        }
+        for (let j = 0; j < 3; j++) {
+          const z = front + 0.515 + j * 0.049
+          rod(satin, [k * 0.963, 0.56, z], [k * 0.964, 0.686, z - 0.04], 0.02)
+        }
+      }
+      // Heated glass lines and parked wiper.
+      if (!ghost) {
+        for (let i = 1; i < 7; i++) {
+          const t = i / 7
+          const z = roof[2][0] + (roof[3][0] - roof[2][0]) * t
+          const y = roof[2][2] + (roof[3][2] - roof[2][2]) * t
+          for (const k of [-1, 1])
+            rod(trim, [0, y + 0.023, z], [k * (0.59 + t * 0.136), y + 0.006, z], 0.005)
+        }
+      }
+      rod(carbon, [0.44, 0.89, 1.785], [-0.37, 0.963, 1.62], 0.025)
+      if (stage === 0) {
+        // Ragged strips holding a damaged backlight together.
+        for (const x of [-0.53, -0.42])
+          rod(trim, [x, 0.901, 1.785], [x - 0.021, 1.026, 1.414], 0.037)
+      }
+      box(carbon, 0, 0.524, F - 0.037, 1.659, 0.244, 0.074)
+      for (let j = -2; j <= 2; j++) box(trim, 0, 0.529 + j * 0.038, F - 0.078, 0.827, 0.008, 0.017)
+      box(bright, 0, 0.409, F - 0.115, 1.631, 0.048, 0.077)
+      box(carbon, 0, 0.399, F - 0.148, 1.55, 0.022, 0.031)
+      box(carbon, 0, 0.532, F - 0.085, 0.193, 0.118, 0.025)
+      // Tiny wing emblem, repeated on the rear deck.
+      for (const k of [-1, 1]) {
+        rod(accent, [0, 0.49, F - 0.11], [k * 0.092, 0.571, F - 0.11], 0.022)
+        rod(light, [k * 0.014, 0.546, F - 0.118], [k * 0.067, 0.569, F - 0.118], 0.008)
+        box(bright, k * 0.866, 0.409, F + 0.013, 0.079, 0.048, 0.292)
+        box(satin, k * 0.652, 0.406, F - 0.125, 0.066, 0.096, 0.107)
+      }
+      box(bright, 0, tail - 0.14, R + 0.064, 1.836, 0.047, 0.079)
+      box(carbon, 0, tail - 0.146, R + 0.101, 1.801, 0.018, 0.017)
+    }
     box(carbon, 0, tail, R + 0.016, W * 1.843, 0.267, 0.053)
     box(satin, 0, tail - 0.211, R + 0.021, W * 1.779, 0.127, 0.056)
     box(carbon, 0, 0.218, R + 0.01, W * 1.842, 0.171, 0.155)
     // Bespoke fascia profiles. Set the lower grille into a chamfered splitter,
     // leaving the painted nose continuous below the lamps.
-    const blade = wedge || hyper
+    const blade = wedge || hyper || meridian
     const apron = W * widths[0]
     const mouth = blade ? 0.217 : muscle ? 0.404 : hatch ? 0.355 : 0.304
     box(carbon, 0, mouth, F - 0.036, apron * 1.36, blade ? 0.134 : 0.194, 0.086)
@@ -854,6 +1365,18 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         rod(light, [p[0], p[1] + 0.009, p[2]], [q[0], q[1] + 0.011, q[2]], 0.032)
         rod(light, [q[0], q[1] + 0.011, q[2]], tip, 0.035)
         if (hyper) rod(light, led(0.656, 0.225), led(0.873, 0.302), 0.021)
+        if (meridian) {
+          // Vertical projector steps in the black pocket and a warm edge
+          // tell the pair apart from the Solstice at the starting line.
+          for (let j = 0; j < 3; j++) {
+            const d = 0.175 + j * 0.071
+            const y = profile(F + d).top + 0.047
+            const x = m * (0.722 + j * 0.051)
+            box(satin, x, y - 0.008, F + d, 0.151, 0.042, 0.068)
+            box(light, x, y + 0.007, F + d - 0.027, 0.108, 0.022, 0.042)
+          }
+          rod(accent, [m * 0.872, q[1] + 0.026, q[2]], [tip[0], tip[1] + 0.039, tip[2]], 0.016)
+        }
         for (let j = 0; j < 3; j++) {
           const z = front - 0.159 + j * 0.103
           rod(
@@ -941,7 +1464,20 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           )
         }
       }
-    } else if (!style.aero && !hatch && !muscle && !electric) {
+    } else if (!style.aero && rook) {
+      // Rising ducktail grown out of the rear deck, short enough to keep the lights visible.
+      for (const k of [-1, 1]) {
+        const frontEdge = [k * 0.915, 0.818, R - 0.174],
+          tip = [k * 0.964, 0.926, R + 0.019],
+          back = [k * 0.92, 0.784, R + 0.009]
+        const face = stage < 2 ? satin : paint
+        sheet(face, [0, 0.854, R - 0.199], frontEdge, tip, [0, 0.963, R + 0.052])
+        sheet(face, [0, 0.963, R + 0.052], tip, back, [0, 0.79, R + 0.017])
+        tri(face, frontEdge, tip, back)
+        rod(satin, [0, 0.958, R + 0.052], tip, 0.023)
+        rod(bright, [0, 0.793, R + 0.019], [k * 0.889, 0.794, R + 0.014], 0.014)
+      }
+    } else if (!style.aero && !hatch && !muscle && !electric && !relay && !meridian) {
       const y = P[6] + (rally ? 0.324 : hyper ? 0.227 : wedge ? 0.041 : 0.145)
       const width = W * (rally || hyper ? 2.14 : 2.03)
       box(satin, 0, y - 0.023, R - 0.112, width - 0.025, 0.035, 0.213)
@@ -971,7 +1507,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     // diffuser sealed, with two flush charge indicators instead.
     if (!ghost && !electric) {
       const [width, height] = car.bore
-      const points = hyper ? 6 : 16
+      const points = hyper || meridian ? 6 : 16
       const z = R + 0.209
       const flame = [],
         colors = []
@@ -1043,11 +1579,58 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       plume = add(shape, heat, 0, 0, z)
       plume.name = 'Exhaust'
     }
+    // Rolled lamp rings are revolved in the same batches as the chrome.
+    function roundLamp(mat, x, y, z, outer, inner, depth = 0) {
+      const point = (r, i, offset) => [
+        x + r * cos((i * PI) / 10),
+        y + r * sin((i * PI) / 10),
+        z + offset,
+      ]
+      for (let j = 0; j < 20; j++) {
+        const a = point(outer, j, 0),
+          b = point(outer, j + 1, 0)
+        if (inner) sheet(mat, a, b, point(inner, j + 1, depth), point(inner, j, depth))
+        else tri(mat, a, b, [x, y, z + depth])
+      }
+    }
     for (const k of [-1, 1]) {
       const x = k * W,
         y = tail,
         z = R + 0.056
-      if (muscle) {
+      if (rook) {
+        for (const u of [0.431, 0.725]) {
+          const cx = k * u
+          roundLamp(bright, cx, y, z, 0.129, 0.114, 0.017)
+          roundLamp(red, cx, y, z + 0.013, 0.111, 0.071, 0.015)
+          roundLamp(hot, cx, y, z + 0.02, 0.091, 0.077, 0.012)
+          roundLamp(carbon, cx, y, z + 0.017, 0.069, 0)
+          roundLamp(u > 0.5 ? accent : red, cx, y, z + 0.023, 0.037, 0, 0.005)
+        }
+        box(satin, k * 0.689, tail - 0.196, R + 0.07, 0.058, 0.087, 0.115)
+      } else if (tern) {
+        for (const cx of [k * 0.491, k * 0.735]) {
+          const r = 0.089
+          for (const side of [-1, 1]) {
+            box(red, cx + side * r, y, z, 0.034, r * 2, 0.03)
+            box(red, cx, y + side * r, z, 0.21, 0.033, 0.03)
+          }
+          box(hot, cx, y + 0.036, z, 0.082, 0.022, 0.023)
+        }
+        box(hot, k * 0.495, y - 0.193, z, 0.244, 0.032, 0.02)
+      } else if (relay) {
+        for (const height of [0.067, -0.038]) {
+          box(red, k * 0.586, y + height, z, 0.714, 0.042, 0.018)
+          box(hot, k * 0.704, y + height + 0.012, z + 0.012, 0.428, 0.011, 0.008)
+        }
+        rod(red, [k * 0.959, y + 0.069, z], [k * 0.841, y - 0.038, z], 0.042)
+      } else if (meridian) {
+        for (let i = 0; i < 3; i++) {
+          const to = k * (0.929 - i * 0.176)
+          rod(red, [to, y + 0.112, z], [to - k * 0.094, y - 0.092, z], 0.05)
+          rod(hot, [to, y + 0.101, z + 0.026], [to - k * 0.068, y - 0.051, z + 0.026], 0.019)
+        }
+        box(red, k * 0.235, y - 0.087, z, 0.481, 0.025, 0.029)
+      } else if (muscle) {
         for (let j = 0; j < 3; j++) {
           box(red, k * (0.452 + j * 0.172), y, z, 0.126, 0.183, 0.035)
           box(hot, k * (0.454 + j * 0.172), y + 0.048, z + 0.019, 0.069, 0.052, 0.017)
@@ -1089,8 +1672,44 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           box(accent, k * (0.497 + i * 0.057), 0.267, R + 0.168, 0.041, 0.026, 0.011)
       }
       // Front light signatures, from hidden lamps to a thin blade.
-      const a = retro ? 0.663 : blade ? P[0] + 0.063 : P[0] - 0.102
-      if (retro) {
+      const a = tern ? 0.633 : rook ? 0.56 : retro ? 0.663 : blade ? P[0] + 0.063 : P[0] - 0.102
+      if (tern) {
+        for (const u of [0.365, 0.645]) {
+          const cx = k * u
+          const size = u > 0.5 ? 0.132 : 0.104
+          roundLamp(satin, cx, a, F - 0.089, size + 0.011, size, -0.036)
+          roundLamp(bright, cx, a, F - 0.126, size, size * 0.87, -0.014)
+          roundLamp(light, cx, a, F - 0.14, size * 0.865, size * 0.659, -0.009)
+          roundLamp(satin, cx, a, F - 0.125, size * 0.654, 0)
+          roundLamp(u > 0.5 ? light : accent, cx, a, F - 0.135, size * 0.51, 0, -0.018)
+        }
+      } else if (relay) {
+        box(carbon, k * 0.537, a - 0.012, F - 0.051, 0.666, 0.141, 0.036)
+        for (const h of [0.032, -0.024]) {
+          box(light, k * 0.536, a + h, F - 0.079, 0.545, 0.022, 0.022)
+          rod(light, [k * 0.806, a + h, F - 0.079], [k * 0.896, a + h + 0.028, F + 0.01], 0.023)
+        }
+        rod(accent, [k * 0.068, a + 0.057, F - 0.065], [k * 0.13, a - 0.049, F - 0.065], 0.018)
+      } else if (rook) {
+        const cx = k * 0.625
+        roundLamp(satin, cx, a, F - 0.029, 0.19, 0.174, -0.067)
+        roundLamp(bright, cx, a, F - 0.096, 0.174, 0.154, -0.018)
+        roundLamp(carbon, cx, a, F - 0.09, 0.154, 0.145, -0.022)
+        roundLamp(light, cx, a, F - 0.111, 0.145, 0.112, -0.009)
+        roundLamp(accent, cx, a, F - 0.102, 0.108, 0.094, -0.011)
+        roundLamp(light, cx, a, F - 0.101, 0.094, 0, -0.018)
+        if (stage === 0 && k === 1) {
+          for (const d of [-1, 1])
+            rod(
+              carbon,
+              [cx - 0.117, a - d * 0.117, F - 0.136],
+              [cx + 0.117, a + d * 0.117, F - 0.136],
+              0.044
+            )
+        }
+        box(satin, k * 0.721, 0.29, F - 0.05, 0.241, 0.119, 0.071)
+        box(accent, k * 0.72, 0.288, F - 0.091, 0.178, 0.071, 0.014)
+      } else if (retro) {
         box(carbon, k * 0.676, 0.653, -1.887, 0.412, 0.206, 0.31)
         box(paint, k * 0.674, 0.762, -1.882, 0.423, 0.042, 0.327)
         box(light, k * 0.67, 0.671, -2.05, 0.334, 0.119, 0.025)
@@ -1113,8 +1732,16 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           box(light, k * (0.11 + j * 0.217), 0.437, F - 0.139, 0.173, 0.175, 0.018)
         }
       if (!ghost) {
-        flare(k * 0.632, a, retro ? -2.062 : F - 0.104, '#b8eaff', 1.08, 0.46, 0.8)
-        flare(k * 0.632, a, retro ? -2.083 : F - 0.109, '#f6fcff', 1.86, 0.118, 0.61)
+        if (tern) {
+          flare(k * 0.644, a, F - 0.17, '#d4faff', 1.024, 0.543, 0.69)
+          flare(k * 0.365, a, F - 0.175, '#ffa457', 0.516, 0.486, 0.36)
+        } else if (rook) {
+          flare(k * 0.625, a, F - 0.15, '#ffd78f', 1.179, 0.659, 0.81)
+          flare(k * 0.625, a, F - 0.152, '#ffe0b3', 1.57, 0.092, 0.57)
+        } else {
+          flare(k * 0.632, a, retro ? -2.062 : F - 0.104, '#b8eaff', 1.08, 0.46, 0.8)
+          flare(k * 0.632, a, retro ? -2.083 : F - 0.109, '#f6fcff', 1.86, 0.118, 0.61)
+        }
         lights.push(
           flare(x * 0.668, y, R + 0.108, '#ff1732', 1.25, 0.56, 0.77),
           flare(x * 0.683, y + 0.044, R + 0.102, '#ff3f52', 1.8, 0.144, 0.72)
@@ -1123,10 +1750,11 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         puddles.push(film(shine, x * 0.66, 0.076, R + 1.3, 1.24, 2.86, '#ff1839', 0.66))
         film(shine, x * 1.045, 0.064, F - 4.34, 5.56, 12.8, '#badfff', 0.33).rotation.z = PI
       }
+      if (rook) continue
       const my = roof[0][2] + 0.086,
         mz = roof[1][0] - 0.17
       rod(carbon, [k * W * 0.831, my - 0.064, mz], [k * W * 1.021, my, mz], 0.046)
-      box(paint, k * W * 1.056, my, mz, 0.204, 0.102, 0.144)
+      box(tern ? accent : paint, k * W * 1.056, my, mz, 0.204, 0.102, 0.144)
       box(glass, k * W * 1.087, my + 0.007, mz + 0.074, 0.142, 0.063, 0.017)
     }
     for (let i = -2; i <= 2; i++) box(satin, i * 0.157, 0.18, R + 0.101, 0.025, 0.125, 0.145)
@@ -1140,7 +1768,21 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       driver ? '#ffe3ac' : '#b4fcff',
       '#0d1526'
     )
-    if (!electric && !wedge && !hyper)
+    if (rook) {
+      if (stage >= 2) badge('ROOKERY  S', 0, tail, R + 0.071, 0.497, 0.085, '#090b15', '#ffda94')
+      else for (const x of [-0.149, 0.149]) roundLamp(trim, x, tail, R + 0.054, 0.011, 0)
+    } else if (tern || relay || meridian)
+      badge(
+        tern ? 'TERN  23' : relay ? 'R / GT' : 'MERIDIAN',
+        0,
+        tail,
+        R + 0.075,
+        tern ? 0.526 : 0.385,
+        0.083,
+        '#090b15',
+        '#fff9e2'
+      )
+    else if (!electric && !wedge && !hyper)
       badge('M  /  C', 0, tail, R + 0.071, 0.327, 0.086, '#090b15', '#fff9e2')
     function geometry(data) {
       const geo = new T.BufferGeometry()
@@ -1215,7 +1857,9 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     // Build one tyre, barrel and rotating face in local space. Mirroring and
     // sharing the buffers keeps four independently steering wheels inexpensive.
     batches.clear()
-    const hub = radius * (style.wheels ? 0.8 : rally ? 0.67 : hyper || electric ? 0.81 : 0.736),
+    const hub =
+        radius *
+        (style.wheels ? 0.8 : rally || tern ? 0.67 : hyper || electric || meridian ? 0.81 : 0.736),
       shoulder = 0.122
     function polar(x, r, q) {
       return [x, r * cos(q), r * sin(q)]
@@ -1342,7 +1986,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
           )
         }
       } else {
-        // Factory tooling. All seven faces retain the same contact patch,
+        // Factory tooling. All faces retain the same contact patch,
         // independent brake caliper and optional paint as the custom wheels.
         const tip = hub - 0.023
         const bevel = (a, span) => [a - span, a + span]
@@ -1371,7 +2015,10 @@ window.buildCoupe = function buildCoupe(scene, kind) {
             )
           }
         }
-        if (muscle) {
+        if (rook) {
+          ring(rim, 0.128, tip, 0.114, tip - 0.029)
+          ring(carbon, 0.115, tip - 0.029, 0.115, tip - 0.037)
+        } else if (muscle) {
           // Polished deep dish and cast centre.
           ring(rim, 0.128, tip, 0.117, tip - 0.037)
           ring(satin, 0.118, tip - 0.037, 0.118, tip - 0.045)
@@ -1384,7 +2031,20 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         }
         for (let i = 0; i < car.spokes; i++) {
           const a = (2 * PI * i) / car.spokes
-          if (retro) {
+          if (rook) {
+            const end = tip - 0.034
+            bladeFace(0.057, end, bevel(a, 0.108), bevel(a, 0.043), 0.136, 0.121, true)
+            for (const d of [-1, 1])
+              bladeFace(
+                0.1,
+                end,
+                bevel(a + d * 0.066, 0.04),
+                bevel(a + d * 0.22, 0.043),
+                0.134,
+                0.122,
+                false
+              )
+          } else if (retro) {
             // Five stars cast around a vent in each shoulder.
             const knee = bevel(a, 0.17)
             bladeFace(0.058, hub * 0.61, bevel(a, 0.401), knee, 0.135, 0.151, true)
@@ -1396,6 +2056,32 @@ window.buildCoupe = function buildCoupe(scene, kind) {
                 bevel(a + d * 0.133, 0.056),
                 0.151,
                 0.132,
+                true
+              )
+          } else if (tern) {
+            // Six thick webs with paired cooling cuts for dockside duty.
+            bladeFace(0.058, tip, bevel(a, 0.37), bevel(a, 0.187), 0.143, 0.132, true)
+            for (const d of [-1, 1]) {
+              const b = a + 0.099 * d
+              sheet(
+                satin,
+                polar(0.146, 0.1, b - 0.031),
+                polar(0.144, 0.161, b - 0.025),
+                polar(0.144, 0.161, b + 0.025),
+                polar(0.146, 0.1, b + 0.031)
+              )
+            }
+          } else if (relay) {
+            bladeFace(0.057, tip, bevel(a, 0.131), bevel(a + 0.248, 0.063), 0.131, 0.147, true)
+          } else if (meridian) {
+            for (const d of [-1, 1])
+              bladeFace(
+                0.059,
+                tip,
+                bevel(a + 0.098 * d, 0.084),
+                bevel(a + 0.365 * d, 0.043),
+                0.141,
+                0.129,
                 true
               )
           } else if (hatch) {
@@ -1521,15 +2207,21 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     function recolor(color, options) {
       if (ghost) return
       if (coverage) coverage.value = 1
-      paint.color.set(color)
-      coat.value = options.finish
+      paint.color.set(stage === 0 ? '#ae6130' : stage === 1 ? '#ce7b37' : color)
+      coat.value = stage < 2 ? 1 : options.finish
       paint.shininess = [81, 10, 129][coat.value]
       paint.specular.set(['#f8cfb6', '#4f4b50', '#f3efff'][coat.value])
-      rim.color.set(rims[options.rim] || car.rim)
+      rim.color.set(stage === 0 ? '#636473' : rims[options.rim] || car.rim)
       rim.specular.set(options.rim === 3 ? '#717a91' : '#fff8df')
-      vinyl.color.set(accents[options.accent])
+      const enamelTrim = meridian ? '#ffa326' : tern ? '#ff5218' : '#f4f8ff'
+      vinyl.color.set(
+        factory && !options.accent ? (meridian ? enamelTrim : '#fff3db') : accents[options.accent]
+      )
       if (options.accent || style.livery) accent.color.copy(vinyl.color)
-      else accent.color.set(electric ? '#8df5ff' : driver ? '#ffab48' : '#4fdffa')
+      else
+        accent.color.set(
+          factory ? enamelTrim : electric ? '#8df5ff' : driver ? '#ffab48' : '#4fdffa'
+        )
       if (tubes) {
         tubes.color.set(lamps[options.glow])
         spill.material.color.copy(tubes.color)
@@ -1540,7 +2232,8 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         slide = p.slide || 0,
         drift = p.drift || 0,
         steering = p.steer || 0
-      const yaw = -Math.atan2(slide, max(17, speed)) * 0.64 - steering * drift * 0.39
+      const yaw =
+        -Math.atan2(slide, max(17, speed)) * 0.64 - steering * drift * (rook ? 0.49 : 0.39)
       const roll = min(0.066, max(-0.066, p.sway || 0))
       const pitch = min(0.042, max(-0.042, p.tilt || 0))
       root.rotation.y = yaw

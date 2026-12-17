@@ -23,15 +23,18 @@ function finish(id, track, drift, route) {
   return Math.floor(player.time * 100)
 }
 
-test('All 35 stock car / road pairs have a clean no-drift bronze and a reachable linked gold', () => {
+test('Every stock car / road pair has a clean no-drift bronze and a reachable linked gold', () => {
   const { targets, grade } = TrackMastery
   for (const { id } of Club.cars) {
     for (const track of Club.tracks.keys()) {
       const goals = targets[id][track]
       assert.ok(goals[0] > goals[1] && goals[1] > goals[2])
-      const quay = track === 2 && ['vesper', 'hammer', 'specter', 'solstice'].includes(id)
+      const left =
+        (track === 2 &&
+          ['vesper', 'hammer', 'specter', 'solstice', 'relay', 'meridian'].includes(id)) ||
+        (track === 4 && id === 'relay')
       assert.equal(grade(finish(id, track, false, 1), goals), 1, id + ' bronze on ' + track)
-      assert.equal(grade(finish(id, track, true, quay ? 0 : 1), goals), 3, id + ' gold on ' + track)
+      assert.equal(grade(finish(id, track, true, left ? 0 : 1), goals), 3, id + ' gold on ' + track)
     }
   }
 })
@@ -122,6 +125,7 @@ test('A legacy Vesper ghost earns silver, exports its clock alone and survives a
   await page.goto('http://127.0.0.1:4461/play/midnight-motor-club#drivers')
   const [picker] = await Promise.all([page.waitForEvent('filechooser'), click('import')])
   await picker.setFiles({ name: 'driver.json', mimeType: 'application/json', buffer: source })
+  await page.click('#confirmRestore')
   await page.getByText(/Restored in/).waitFor()
   const data = await page.evaluate(() => ({ ...localStorage }))
   assert.equal(data[prefix + '0'], undefined)

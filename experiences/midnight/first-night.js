@@ -328,8 +328,12 @@ window.FirstNight = function ({ btn, bar, heading }) {
       const names =
           key === 'livery' && p.identity
             ? [...options.livery.slice(0, 3), 'Number ' + p.identity.number]
-            : options[key],
+            : [...options[key]],
         color = colors[key]
+      if (key === 'livery' && p.selected === 'rookery') names[0] = 'Flight · Pip'
+      if (key === 'livery' && p.selected === 'tern') names[0] = 'Breakwater'
+      if (key === 'livery' && p.selected === 'relay') names[0] = 'Express'
+      if (key === 'livery' && p.selected === 'meridian') names[0] = 'Sunrise'
       return (
         '<fieldset class="chips ' +
         key +
@@ -444,7 +448,9 @@ window.FirstNight = function ({ btn, bar, heading }) {
       header(p, 'collection') +
       '<div class="tuneCaption">Collection <small>' +
       count +
-      ' / 7</small></div><div class="fleet">' +
+      ' / ' +
+      Club.cars.length +
+      '</small></div><div class="fleet">' +
       Club.cars
         .filter((c) => p.garage[c.id])
         .map(

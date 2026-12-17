@@ -98,13 +98,23 @@
   </div>
   <div id="horn" hidden></div>
   <div id="splitTime" hidden></div>
-  <div class="time"><span id="passes" hidden></span><span id="timer">0:00.00</span><span id="remaining"></span></div>
+  <div class="time">
+   <div id="closeCall" hidden><b id="passMove"></b><span id="passGap"></span></div>
+   <span id="passes" hidden></span><span id="timer">0:00.00</span><span id="remaining"></span>
+  </div>
   <div class="speed"><b id="km">00</b><div><span id="gear"></span> KM/H</div><div id="meter"><i></i></div></div>
-  <div id="boost"></div>
+  <div id="boost" hidden>
+   <div id="chain" hidden><b id="chainCount"></b><small>CHAIN</small></div>
+   <div id="skill">
+    <div><strong id="moveName"></strong><b id="moveStat"></b></div>
+    <div id="charge" hidden><i></i></div>
+    <div id="linkWindow" hidden><span id="linkCue"></span><i></i></div>
+   </div>
+  </div>
  </section>
  <div id="pads" hidden>
   <div><button id="left" data-key="ArrowLeft" aria-label="Steer left">❮</button><button id="right" data-key="ArrowRight" aria-label="Steer right">❯</button></div>
-  <div><button data-key="ArrowDown">BRAKE</button><button data-key="Space" class="drift">DRIFT</button><button data-key="ArrowUp" class="gas">GAS</button></div>
+  <div id="pedals"><button data-key="ArrowDown" class="brake">BRAKE</button><button data-key="Space" class="drift"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 22c0-7 15-2 11-10M16 22c0-6 14-2 10-10" fill="none" stroke="currentColor" stroke-width="2.5"/><path fill-rule="evenodd" fill="currentColor" d="M7 12V6l4-5h15l5 5v6h-3v2h-4v-2H14v2h-4v-2zm5-9-2 3h17l-3-3zm-2 5v2h5V8zm13 0v2h5V8z" transform="rotate(-12 19 8)"/></svg><span id="driveAction">DRIFT</span></button><button data-key="ArrowUp" class="gas">GAS</button></div>
  </div>
  <section id="panel" hidden><div role="dialog" aria-labelledby="heading"><span id="eyebrow" class="small"></span><h2 id="heading"></h2><p id="detail"></p><div class="buttons" id="options"></div></div></section>
  <dialog id="nightEntry" aria-labelledby="kitTitle"></dialog>

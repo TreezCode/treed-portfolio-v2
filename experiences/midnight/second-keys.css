@@ -1,0 +1,719 @@
+/* Second Keys • shop stationery and the view into the other bay */
+#promotion .moveBody .buttons:has([data-move='second']) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#promotion .moveBody .buttons:has([data-move='second']) button {
+  padding: 9px 3px;
+  min-height: 44px;
+  font-size: clamp(12px, 1.04vw, 17px);
+}
+#stage[data-state='garage'][data-deck='second'] #wash {
+  background:
+    linear-gradient(90deg, #080918fc 0%, #080917ec 22%, #090c1fbb 34%, transparent 56%),
+    linear-gradient(180deg, #040613a3, transparent 19%, transparent 79%, #04061399);
+}
+#stage[data-state='garage'][data-deck='second'] #garage {
+  --gold: #ffbe6b;
+  top: max(70px, 10dvh);
+  bottom: max(2.8dvh, env(safe-area-inset-bottom));
+  left: var(--pad);
+  width: min(38vw, 480px);
+  padding: 12px 15px 12px 5px;
+}
+.skWrap {
+  position: relative;
+  text-align: left;
+  isolation: isolate;
+}
+.skBar,
+.skTag,
+.skPair,
+.skInfo,
+.skBill,
+.skOption,
+.skChoice,
+.skSteps,
+.skGo,
+#garage .skInvite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.skBar {
+  font: 700 14px Arial;
+  color: #dae3f1;
+  border-bottom: 1px solid #ffffff31;
+  margin-bottom: clamp(13px, 3.5vh, 36px);
+}
+.skBar button {
+  min-height: 42px;
+  padding-right: 18px;
+}
+.skBar span {
+  font: 900 italic 19px Arial;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+.skTag {
+  gap: 11px;
+  justify-content: flex-start;
+  color: var(--gold);
+  font: 900 11px/1.3 Arial;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+.skTag svg {
+  width: 38px;
+}
+#stage[data-deck='second'] #garage .skWrap h2 {
+  margin: 12px 0 18px;
+  font: 1000 italic clamp(30px, min(4.15vw, 7.6dvh), 67px)/0.94 Arial;
+  letter-spacing: -0.052em;
+  text-transform: uppercase;
+  color: #fff6e6;
+  text-wrap: balance;
+}
+.skWrap h2 em {
+  color: var(--gold);
+}
+#garage .skWrap p {
+  margin: 15px 0 19px;
+  font:
+    500 clamp(15px, 1.16vw, 18px)/1.5 'Trebuchet MS',
+    Arial;
+  color: #e1e5f4;
+  text-wrap: pretty;
+}
+#garage .skWrap p span {
+  color: var(--gold);
+  white-space: nowrap;
+}
+.skWrap [data-action] {
+  min-height: 44px;
+}
+#garage .skWrap button {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+.skWrap button:focus-visible,
+#garage .skInvite:focus-visible {
+  outline-offset: 1px;
+}
+#garage .skWrap .skGo {
+  margin-top: 20px;
+  width: 100%;
+  border-radius: 5px;
+  font: 850 clamp(15px, 1.18vw, 20px)/1.12 Arial;
+  min-height: clamp(46px, 6.8vh, 60px);
+  text-align: left;
+  color: #10111d;
+  padding: 10px 5%;
+  background: var(--lime);
+  box-shadow: 0 4px 0 #92a836;
+}
+.skWrap .skGo span {
+  font: bold 22px Arial;
+}
+#garage .skWrap .skGo:hover {
+  background: #f2ffa6;
+}
+#garage .skWrap .skGo:disabled {
+  background: #383c51;
+  box-shadow: none;
+  color: #ccd1e2;
+  cursor: default;
+}
+#garage .skWrap .skFoot {
+  font-size: 13px;
+  color: #bec6dc;
+  text-align: center;
+  margin: 15px 0 0;
+}
+.skLink {
+  font: bold 14px Arial;
+  display: block;
+  width: 100%;
+  margin: 6px auto 0;
+  color: #c1dff0;
+}
+.skLink + .skLink {
+  margin-top: 0;
+  border-top: 1px solid #ffffff25;
+}
+.skLink:hover,
+.skBar button:hover {
+  color: var(--lime);
+}
+.pipSlip {
+  position: relative;
+  width: 94%;
+  margin: clamp(20px, 4.5dvh, 47px) 0 6% 2%;
+  padding: 16px 5% 9px;
+  transform: rotate(-3deg);
+  color: #211f26;
+  background: linear-gradient(100deg, #f5e4ba, #fff1cd 48%, #e9d7ad 50%, #f9eac5 54%, #f0dfba 100%);
+  box-shadow:
+    1px 8px 18px #02041488,
+    inset 0 0 14px #8a50261c;
+  clip-path: polygon(0 0, 99.6% 0.4%, 100% 97%, 97% 96%, 96% 99%, 72% 98%, 70% 100%, 1% 98%);
+}
+.pipSlip:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, #7d654113 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+.pipSlip > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid #22233859;
+  padding-bottom: 8px;
+  font: 700 clamp(10px, 0.82vw, 13px) monospace;
+  letter-spacing: 0.04em;
+}
+.pipSlip b {
+  color: #a44120;
+  white-space: nowrap;
+}
+#garage .skWrap .pipSlip p {
+  color: #1e2844;
+  font:
+    600 italic clamp(17px, 1.7vw, 27px)/1.32 'Segoe Print',
+    'Comic Sans MS',
+    Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  margin: 10px 0 0;
+}
+.pipSlip svg {
+  width: 20%;
+  display: block;
+  margin: -12px 3% 5px auto;
+  color: #1e2844;
+}
+.skRoutes {
+  display: grid;
+  gap: 8px;
+}
+#garage .skWrap .skOption {
+  gap: 6px;
+  text-align: left;
+  padding: 13px 15px;
+  border: 1px solid #8798b85c;
+  background: #111526da;
+  border-radius: 5px;
+}
+.skOption b,
+.skPair b {
+  display: block;
+  font: bold 17px/1.25 Arial;
+}
+.skOption small {
+  display: block;
+  color: #c3cee3;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.skOption strong {
+  font: 900 italic 18px Arial;
+  flex-shrink: 0;
+}
+#garage .skWrap .skGold {
+  background: linear-gradient(97deg, #563521, #34212a);
+  border-color: var(--gold);
+  color: #ffeacb;
+}
+.skGold strong {
+  color: var(--gold);
+}
+#garage .skWrap .skOption:hover {
+  border-color: var(--lime);
+  background-color: #232838;
+}
+.skChoice,
+.skSteps {
+  gap: 7px;
+  margin: 16px 0;
+}
+.skChoice button,
+.skSteps button {
+  flex: 1;
+  border-radius: 4px;
+  background: #171c30c9;
+  border: 1px solid #7c879e73;
+  font: 700 14px Arial;
+}
+.skSteps button {
+  font-size: 13px;
+  text-align: center;
+}
+.skSteps i {
+  color: var(--gold);
+  font-weight: 900;
+  padding-right: 4px;
+}
+.skSteps button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+.skWrap button[aria-pressed='true'] {
+  background: #ffe2b615;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.skWrap button[aria-pressed]:not(:disabled):hover {
+  border-color: white;
+}
+.skInfo,
+.skBill {
+  font: 600 13px/1.4 Arial;
+  color: #b9dce7;
+  gap: 7px;
+}
+.skBill {
+  border-top: 1px solid #fff3;
+  padding: 12px 0;
+}
+.skWrap :is(.skBill, .skInfo) b {
+  color: var(--gold);
+  white-space: nowrap;
+}
+.skPair {
+  gap: 10px;
+  border-block: 1px solid #fff3;
+  padding: 15px 0;
+  margin-bottom: 12px;
+}
+.skPair > div {
+  flex: 1;
+}
+.skPair b {
+  margin: 5px 0;
+  font: 900 italic 20px/1.1 Arial;
+}
+.skPair small {
+  font: 700 11px Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #c0c8da;
+}
+.skPair > div:last-child small:first-child {
+  color: var(--gold);
+}
+#garage .skInvite {
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  color: #ffcb83;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: linear-gradient(105deg, #432627, #221928cb);
+  border: 1px solid #fbad5e94;
+  border-radius: 4px;
+}
+#garage .skInvite:hover {
+  border-color: var(--lime);
+}
+#stage[data-deck='career'] #garage:has(.skInvite) .buttons {
+  position: sticky;
+  bottom: 0;
+  background: #0a0b1c;
+  z-index: 1;
+  padding: 5px 0 7px;
+}
+@media (orientation: landscape) and (min-height: 581px) and (max-height: 800px) {
+  #stage[data-deck='career'] #garage:has(.skInvite) {
+    top: 10.5dvh;
+    bottom: 1dvh;
+    padding-block: 6px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) h2 {
+    margin: 5px 0 9px;
+    font-size: clamp(28px, 5.5dvh, 42px);
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) :is(.bar, .contract) {
+    margin-block: 4px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) :is(.buttons, .entry, .tabs) {
+    margin-top: 5px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) .event {
+    padding: 9px 12px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) > p {
+    margin: 7px 0;
+  }
+}
+@media (orientation: portrait) {
+  #stage[data-deck='career'] #garage:has(.skInvite) .buttons {
+    margin-top: 8px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) .event {
+    padding: 8px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) .event small {
+    letter-spacing: 0.04em;
+  }
+  #stage[data-deck='career'] #garage .skInvite b {
+    font-size: 15px;
+  }
+  #stage[data-deck='career'] #garage .skInvite small {
+    font-size: 12px;
+  }
+}
+.skInvite svg {
+  width: 34px;
+}
+.skInvite span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.skInvite b {
+  font: 900 italic 17px Arial;
+}
+.skInvite small {
+  color: #ffe5ce;
+  font-size: 13px;
+}
+#stage[data-bay-cut] #garage .skWrap {
+  display: none;
+}
+#stage[data-bay-cut][data-deck='second'] #garage {
+  justify-content: flex-start;
+}
+#stage[data-bay-cut][data-deck='second'] #wash {
+  background: transparent;
+}
+#garage .skSkip {
+  color: white;
+  background: #080817c9;
+  border-radius: 28px;
+  border: 1px solid #fff7;
+  margin: 8px;
+  width: 100px;
+  font: bold 15px Arial;
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skWrap {
+    animation: skSlide 0.34s cubic-bezier(0.16, 0.83, 0.27, 1) both;
+  }
+  .skWrap[data-page='road'],
+  .skWrap[data-page='claim'] {
+    animation: none;
+  }
+  @keyframes skSlide {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (orientation: portrait) {
+  #stage[data-state='garage'][data-deck='second'] #garage {
+    width: auto;
+    left: max(14px, 4.5vw);
+    right: max(14px, 4.5vw);
+    top: 42%;
+    padding: 4px 5px 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  #stage[data-state='garage'][data-deck='second'] #wash {
+    background: linear-gradient(#070b1d80, transparent 14% 33%, #080b1aee 47%, #080919 68%);
+  }
+  #stage[data-state='garage'][data-bay-cut][data-deck='second'] #garage {
+    top: unset;
+    bottom: 5%;
+    align-items: center;
+  }
+  #stage[data-state='garage'][data-bay-cut][data-deck='second'] #wash {
+    background: transparent;
+  }
+  #stage[data-deck='second'] #garage .skWrap h2 {
+    font-size: clamp(31px, 8vw, 45px);
+    margin: 6px 0 11px;
+  }
+  .skBar {
+    margin-bottom: 12px;
+  }
+  #garage .skWrap p {
+    font-size: 15px;
+    margin: 10px 0 14px;
+  }
+  .skWrap .pipSlip {
+    max-width: 400px;
+    margin: 15px auto;
+    padding: 12px 5% 8px;
+  }
+  .skPair {
+    padding: 10px 0;
+  }
+  .skSteps,
+  .skChoice {
+    margin: 10px 0;
+  }
+  .skWrap .skGo {
+    margin-top: 12px;
+  }
+  #garage .skWrap .skOption {
+    padding: 11px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #stage[data-state='garage'][data-deck='second'] #garage {
+    top: 51px;
+    bottom: 3px;
+    left: calc(var(--pad) - 8px);
+    width: 42vw;
+    padding: 0 7px 12px;
+  }
+  .skBar {
+    margin: 0 0 8px;
+  }
+  .skBar button {
+    min-height: 34px;
+  }
+  .skTag {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .skTag svg {
+    width: 26px;
+  }
+  #stage[data-deck='second'] #garage .skWrap h2 {
+    font-size: clamp(24px, 3.9vw, 32px);
+    margin: 6px 0 8px;
+  }
+  .skWrap h2 br {
+    display: none;
+  }
+  .skWrap h2 em:before {
+    content: ' ';
+  }
+  #garage .skWrap p {
+    font-size: 13px;
+    margin: 7px 0 11px;
+    line-height: 1.28;
+  }
+  #garage .skWrap .pipSlip p {
+    font-size: clamp(13px, 1.95vw, 16px);
+    margin-top: 6px;
+  }
+  .pipSlip {
+    margin: 12px 0 11px 2%;
+    padding: 9px 4% 4px;
+  }
+  .pipSlip div {
+    font-size: 9px;
+    padding-bottom: 4px;
+  }
+  .pipSlip svg {
+    width: 18%;
+    margin-top: -11px;
+  }
+  .skOption b,
+  .skPair b {
+    font-size: 14px;
+  }
+  .skOption small,
+  .skOption strong,
+  .skInfo,
+  .skBill {
+    font-size: 12px;
+  }
+  #garage .skWrap .skOption {
+    padding: 8px;
+  }
+  .skRoutes,
+  .skSteps,
+  .skChoice {
+    gap: 4px;
+  }
+  .skSteps,
+  .skChoice {
+    margin: 8px 0;
+  }
+  .skSteps button,
+  .skChoice button {
+    font-size: 12px;
+    min-height: 39px;
+  }
+  #garage .skWrap .skGo {
+    margin-top: 11px;
+  }
+  #garage .skWrap .skFoot {
+    font-size: 12px;
+    margin: 9px 0 0;
+  }
+}
+.skPrint {
+  color: var(--gold);
+  font-weight: 700;
+}
+#garagePrint {
+  margin: auto;
+  width: min(94vw, calc(98dvh + 22px), 912px);
+  max-width: 94vw;
+  color: #fff;
+  background: #0c1223;
+  border: 1px solid #81654f;
+  border-radius: 9px;
+  padding: 10px;
+  overflow: auto;
+  text-align: center;
+}
+#garagePrint::backdrop {
+  background: #020519db;
+}
+#garagePrint canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 10px;
+}
+#garagePrint button {
+  min-height: 44px;
+  width: 48%;
+  border-radius: 4px;
+  font-weight: 800;
+}
+#garagePrint .go {
+  background: var(--lime);
+  color: #080f21;
+}
+#stage[data-state='garage'][data-deck='second']:not([data-bay-cut]) .skBar {
+  text-shadow: 0 2px 4px #060814;
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #stage[data-state='garage'][data-deck='second'] #wash {
+    background: linear-gradient(90deg, #07091afb 0%, #0a0c1de3 36%, #0b0f26a3 44%, transparent 56%);
+  }
+  #stage[data-bay-cut][data-state='garage'][data-deck='second'] #wash {
+    background: transparent;
+  }
+  #stage[data-state='garage'][data-deck='second'] #garage .skWrap .skBar button {
+    min-height: 32px;
+  }
+  #garage .skWrap[data-page='road'] .skTag,
+  #garage .skWrap[data-page='offer'] .skTag,
+  #garage .skWrap[data-page='claim'] .skTag {
+    display: none;
+  }
+  #garage .skWrap .skFoot {
+    display: none;
+  }
+  #garage .skWrap .skGo {
+    margin-top: 8px;
+    min-height: 42px;
+    padding-block: 6px;
+  }
+  #garage .skWrap .skOption {
+    padding: 7px 9px;
+  }
+  #garage .skWrap .skBar {
+    margin: 0 0 5px;
+  }
+  #stage[data-state='garage'][data-deck='second'] .skBar button {
+    padding: 0;
+  }
+  #stage[data-state='garage'][data-deck='second'] .skWrap .skSteps button {
+    min-height: 34px;
+  }
+  #garage .skWrap .skLink {
+    min-height: 36px;
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  #garage .skWrap .skInfo {
+    line-height: 1.2;
+  }
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  #stage[data-state='garage'][data-deck='second'] #garage {
+    width: 44vw;
+    top: 46px;
+    padding-bottom: 6px;
+  }
+  #stage[data-deck='second'] #garage .skWrap h2 {
+    font-size: 22px;
+    margin: 4px 0 6px;
+  }
+  #garage .skWrap[data-page='covered'] .skTag,
+  #garage .skWrap[data-page='home'] .skTag {
+    display: none;
+  }
+  #garage .skWrap .skSteps button i {
+    display: none;
+  }
+  #garage .skWrap .skSteps,
+  #garage .skWrap .skChoice {
+    margin: 5px 0;
+  }
+  #garage .skWrap button.skOption {
+    padding: 6px;
+    min-height: 40px;
+  }
+  #garage .skWrap .skOption small {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  #garage .skWrap .skOption b {
+    font-size: 13px;
+  }
+  #garage .skWrap p {
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  #garage .skWrap .skBill {
+    padding: 6px 0;
+  }
+  #garage .skWrap[data-page='covered'] h2 br {
+    display: none;
+  }
+  #garage .skWrap[data-page='covered'] .pipSlip {
+    margin: 11px 0 13px 2%;
+    width: 94%;
+  }
+  #garage .skWrap .skInfo {
+    font-size: 11px;
+  }
+  #garage .skWrap .skPair {
+    padding: 6px 0;
+    margin: 5px 0;
+  }
+  #garage .skWrap .skPair small {
+    font-size: 9px;
+  }
+  #garage .skWrap .skPair b {
+    font-size: 14px;
+  }
+  #garage .skWrap .skGo {
+    font-size: 14px;
+    min-height: 39px;
+  }
+  #garage .skWrap .skChoice button {
+    min-height: 36px;
+  }
+  #garage .skWrap .skBar {
+    font-size: 12px;
+  }
+  #garage .skWrap .skBar span {
+    font-size: 15px;
+  }
+}

@@ -2,15 +2,15 @@
 .steerOpen {
   display: none !important;
 }
-#stage.touchDrive:is([data-state='garage'], [data-state='lobby']) #steering,
-#stage.touchDrive:is([data-state='pause'], [data-state='help']) #steeringPause,
-#stage.touchDrive:not([data-camera-cut]) #liveExit #steeringLive {
+#stage.touchMenu:is([data-state='garage'], [data-state='lobby']) #steering,
+#stage.touchMenu:is([data-state='pause'], [data-state='help']) #steeringPause,
+#stage.touchMenu:not([data-camera-cut]) #liveExit #steeringLive {
   display: flex !important;
   align-items: center;
   justify-content: center;
   gap: 7px;
 }
-#stage.touchDrive #steering {
+#stage.touchMenu #steering {
   border-radius: 24px;
   padding: 0 13px;
   width: auto;
@@ -33,7 +33,7 @@
   font: 700 14px/1.35 Arial;
   min-height: 42px;
 }
-#stage.touchDrive #liveExit {
+#stage.touchMenu #liveExit {
   --menu-top: max(12dvh, calc(max(4dvh, env(safe-area-inset-top)) + 49px));
   top: var(--menu-top);
   max-height: calc(100dvh - var(--menu-top) - max(3dvh, env(safe-area-inset-bottom)));
@@ -64,6 +64,7 @@
 .steerHeading,
 #steerTry,
 #tryArrows,
+#pedalModes,
 #steerModes {
   display: flex;
   align-items: center;
@@ -84,14 +85,17 @@
   color: var(--lime);
   min-width: 48px;
 }
+#pedalModes,
 #steerModes {
-  margin: 15px 0 20px;
+  margin: 14px 0;
 }
+#pedalModes button,
 #steerModes button {
   flex: 1;
   background: #1a213b;
   border: 1px solid #566181;
 }
+#pedalModes [aria-pressed='true'],
 #steerModes [aria-pressed='true'] {
   color: #111629;
   background: var(--lime);
@@ -229,7 +233,7 @@
   }
 }
 @media (max-width: 940px), (max-height: 500px) {
-  #stage.touchDrive #steering {
+  #stage.touchMenu #steering {
     width: 40px;
     padding: 0;
   }
@@ -238,15 +242,15 @@
   }
 }
 @media (max-width: 540px) {
-  #stage.touchDrive #sound span {
+  #stage.touchMenu #sound span {
     display: none;
   }
-  #stage.touchDrive #sound {
+  #stage.touchMenu #sound {
     padding: 0;
     aspect-ratio: 1;
     justify-content: center;
   }
-  #stage.touchDrive #mark {
+  #stage.touchMenu #mark {
     max-width: 90px;
   }
 }
@@ -273,20 +277,20 @@
     margin-top: 8px;
     font-size: 14px;
   }
-  #stage.touchDrive #liveExit {
+  #stage.touchMenu #liveExit {
     padding: 12px;
     gap: 6px;
   }
-  #stage.touchDrive #steeringPause {
+  #stage.touchMenu #steeringPause {
     min-height: 36px;
     padding: 7px;
   }
 }
 
-/* Keep the home controls in view on short phones, even when a driver
+/* Keep the home controls in view on short screens, even when a driver
    has earned a second key or still needs a backup. */
 @media (orientation: landscape) and (max-height: 530px), (orientation: portrait) {
-  #stage.touchDrive[data-deck='home'] #garage {
+  #stage[data-deck='home'] #garage {
     --menu-top: max(45px, 50dvh - 164px, env(safe-area-inset-top));
     top: var(--menu-top);
     transform: none;
@@ -298,7 +302,7 @@
     scrollbar-width: thin;
     scrollbar-color: #9ec9e576 transparent;
   }
-  #stage.touchDrive[data-deck='home'] #garage :is(.backupLink, .memberKey, .homeLinks) {
+  #stage[data-deck='home'] #garage :is(.backupLink, .memberKey, .homeLinks) {
     background: linear-gradient(95deg, #090c20ee, #0b1033c9);
     width: fit-content;
     max-width: 100%;
@@ -306,50 +310,50 @@
     border-radius: 5px;
     margin-top: 5px;
   }
-  #stage.touchDrive[data-deck='home'] .homeLinks button {
+  #stage[data-deck='home'] .homeLinks button {
     min-height: 40px;
   }
 }
 @media (orientation: portrait) {
-  #stage.touchDrive[data-deck='home'] #garage {
+  #stage[data-deck='home'] #garage {
     --menu-top: max(76px, 13dvh, env(safe-area-inset-top));
   }
-  #stage.touchDrive[data-deck='home'] .homeLinks {
+  #stage[data-deck='home'] .homeLinks {
     gap: clamp(8px, 3vw, 24px);
   }
 }
 @media (orientation: landscape) and (max-height: 530px) {
-  #stage.touchDrive[data-deck='home'] #garage {
+  #stage[data-deck='home'] #garage {
     width: min(84vw, clamp(440px, 58vw, 550px));
   }
-  #stage.touchDrive[data-deck='home'] #garage h1 {
+  #stage[data-deck='home'] #garage h1 {
     margin-block: 1dvh 2dvh;
   }
-  #stage.touchDrive[data-deck='home'] .portals {
+  #stage[data-deck='home'] .portals {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
     margin-top: 9px;
     width: 100%;
   }
-  #stage.touchDrive[data-deck='home'] .portals .invite {
+  #stage[data-deck='home'] .portals .invite {
     grid-column: auto;
     padding: 7px;
     margin: 0;
     font-size: 14px;
   }
-  #stage.touchDrive[data-deck='home'] .portals small {
+  #stage[data-deck='home'] .portals small {
     display: block;
     padding: 0;
     letter-spacing: 0;
   }
-  #stage.touchDrive[data-deck='home'] #garage .homeLinks {
+  #stage[data-deck='home'] #garage .homeLinks {
     display: inline-flex;
     vertical-align: middle;
   }
-  #stage.touchDrive[data-deck='home'] #garage .homeLinks:has(+ .backupLink) {
+  #stage[data-deck='home'] #garage .homeLinks:has(+ .backupLink) {
     max-width: calc(100% - 151px);
   }
-  #stage.touchDrive[data-deck='home'] #garage .backupLink {
+  #stage[data-deck='home'] #garage .backupLink {
     display: inline-block;
     font-size: 12px;
     margin-left: 5px;
@@ -359,41 +363,41 @@
 }
 @media (orientation: landscape) and (max-width: 800px),
   (orientation: portrait) and (max-width: 365px) {
-  #stage.touchDrive[data-deck='home'] .portals .invite {
+  #stage[data-deck='home'] .portals .invite {
     padding-inline: 6px;
   }
-  #stage.touchDrive[data-deck='home'] .portals small {
+  #stage[data-deck='home'] .portals small {
     font-size: 9px;
   }
 }
 @media (orientation: landscape) and (max-height: 389px) {
-  #stage.touchDrive[data-deck='home'] #garage:has(.memberKey) h1 {
+  #stage[data-deck='home'] #garage:has(.memberKey) h1 {
     font-size: 10dvh;
     margin: 0;
   }
 }
 @media (orientation: landscape) and (max-height: 355px) {
-  #stage.touchDrive[data-deck='home'] #garage h1 {
+  #stage[data-deck='home'] #garage h1 {
     font-size: 10.8dvh;
     margin: 0;
   }
-  #stage.touchDrive[data-deck='home'] #garage > p {
+  #stage[data-deck='home'] #garage > p {
     margin: 4px 0 7px;
     line-height: 1.24;
   }
-  #stage.touchDrive[data-deck='home'] .portals {
+  #stage[data-deck='home'] .portals {
     margin-top: 6px;
   }
-  #stage.touchDrive[data-deck='home'] #garage .portals .invite {
+  #stage[data-deck='home'] #garage .portals .invite {
     padding-block: 5px;
   }
-  #stage.touchDrive[data-deck='home'] #garage .licenseLink {
+  #stage[data-deck='home'] #garage .licenseLink {
     min-height: 34px;
   }
-  #stage.touchDrive[data-deck='home'] #garage:has(.memberKey) h1 {
+  #stage[data-deck='home'] #garage:has(.memberKey) h1 {
     font-size: 9dvh;
   }
-  #stage.touchDrive[data-deck='home'] #garage .memberKey {
+  #stage[data-deck='home'] #garage .memberKey {
     margin-top: 1px;
     padding-block: 7px;
     font-size: 13px;

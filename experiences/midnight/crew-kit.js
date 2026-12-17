@@ -59,11 +59,33 @@
     })
   }
 
+  // Fixed Race Night setups at Vesper pace. Keep each chassis' steering,
+  // gearbox, rear slip and aero. The Meridian's floor adds grip at speed,
+  // while the Tern trades some top end for its quick changes of direction.
+  // Compare full runs in both grid slots with playtest/race-balance.mjs.
+  // Entries are cruise and boost limits (m/s), power, grip and brake force.
+  const balanced = {
+    tr33z: [61, 74, 1.13, 1.08, 1.12],
+    kestrel: [60.8, 73.6, 1.13, 1.1, 1.14],
+    hammer: [61.1, 74.1, 1.16, 1.055, 1.1],
+    comet: [61, 73.8, 1.12, 1.095, 1.13],
+    vesper: [61.1, 74.1, 1.125, 1.08, 1.12],
+    specter: [61, 74, 1.145, 1.075, 1.12],
+    solstice: [61, 74.5, 1.115, 1.08, 1.11],
+    rookery: [61, 74.2, 1.145, 1.075, 1.12],
+    tern: [60.9, 73.5, 1.13, 1.1, 1.12],
+    relay: [61.1, 74, 1.125, 1.08, 1.12],
+    meridian: [61.1, 73.6, 1.135, 1.03, 1.13],
+  }
   function car(id, kit, rule) {
-    if (!kit) return club.spec(id)
-    const parts = rule === 'tuned' && kit.id === id ? kit.parts : []
-    const result = club.spec(id, { ...kit, parts })
-    result.style.number = kit.number
+    const parts = rule === 'tuned' && kit?.id === id ? kit.parts : []
+    const result = club.spec(id, kit && { ...kit, parts })
+    if (kit) result.style.number = kit.number
+    if (rule === 'balanced') {
+      const [cruise, top, power, grip, braking] = balanced[id]
+      Object.assign(result.tune, { cruise, top, power, grip, braking })
+      result.rating = 171
+    }
     return result
   }
   function driver(index, id, kit, rule) {

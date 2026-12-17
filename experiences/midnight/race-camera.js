@@ -3,6 +3,35 @@
   const { min, max, exp, abs } = Math
   const { clamp, mix, look, finish } = root.Pass
   const sweep = 2.35
+  const rollout = 2.65
+  // A separate render pose lets a driver coast through the line without
+  // changing the official finish, the recorded ghost or the payout.
+  function portraitPose(car, phase) {
+    const q = clamp(phase)
+    const remaining = 1 - q
+    const settle = remaining ** 9
+    const distance = car.speed * (rollout / 3) * (1 - remaining ** 3)
+    const s = car.s + distance
+    const edge = root.Pass.path(s, car.lane).w - 1.19
+    return {
+      ...car,
+      s,
+      x: clamp(car.x + car.slide * 0.14 * (1 - settle), -edge, edge),
+      speed: car.speed * remaining ** 2,
+      time: car.time + rollout * q,
+      rpm: mix(1000, car.rpm, remaining ** 2),
+      slide: car.slide * settle,
+      drift: car.drift * settle,
+      sway: car.sway * settle,
+      steer: car.steer * settle,
+      tilt: car.tilt * settle,
+      boost: car.boost * settle,
+      brake: q > 0.13,
+      throttle: false,
+      heat: 0,
+      scrape: 0,
+    }
+  }
   function coast(car, elapsed) {
     const age = clamp(elapsed, 0, 4)
     const settle = exp(-age * 4)
@@ -68,6 +97,8 @@
       panel = $('cast'),
       swap = $('castNext')
     let watching,
+      finisher,
+      skip,
       view,
       crossed,
       last,
@@ -83,6 +114,11 @@
     }
     function reset() {
       cut('')
+      if (finisher) {
+        finisher = null
+        $('panel').inert = false
+        delete stage.dataset.finish
+      }
       watching = channel()
       view = null
       last = crossed = null
@@ -102,6 +138,55 @@
       text('castStats', sub)
       if (panel.style.getPropertyValue('--accent') !== color)
         panel.style.setProperty('--accent', color)
+    }
+    function frameSolo() {
+      const { player, phase } = finisher
+      view = {
+        pose: portraitPose(player, phase),
+        phase,
+        solo: true,
+        side: player.x > 0 ? -1 : 1,
+        index: -1,
+      }
+    }
+    function reveal() {
+      if (!finisher || mode !== 'solo') return
+      finisher.phase = 1
+      frameSolo()
+      cut('')
+      $('panel').inert = false
+      $('options').firstElementChild?.focus({ preventScroll: true })
+    }
+    function present(player, race, title, win, { still = false, clock = player.time } = {}) {
+      const moving = !still && !reduced.matches
+      stage.dataset.finish = win ? 'won' : 'complete'
+      finisher = { player, phase: moving ? 0 : 1 }
+      frameSolo()
+      if (!moving) return
+      if (!skip) {
+        panel.insertAdjacentHTML(
+          'beforeend',
+          '<button id="finishSkip" type="button" aria-keyshortcuts="Escape Enter Space">Skip to results <span aria-hidden="true">»</span></button>'
+        )
+        skip = $('finishSkip')
+        skip.onclick = reveal
+      }
+      cut('solo')
+      badge(
+        Club.tracks[race.track].name,
+        title,
+        time(clock) + '  /  ' + Club.getCar(race.car.id).name,
+        win ? '#deff62' : '#98edff'
+      )
+      $('panel').inert = true
+      skip.focus({ preventScroll: true })
+    }
+    function animateFinish(dt) {
+      if (!finisher || mode !== 'solo') return false
+      finisher.phase += dt / rollout
+      if (reduced.matches || finisher.phase >= 1) reveal()
+      else frameSolo()
+      return true
     }
     function grid(race, count, name) {
       if (count <= 1.15 || race.solo || !['race', 'live', 'career', 'night'].includes(race.mode)) {
@@ -199,8 +284,30 @@
     }
     // One low tracking shot along the car's inside shoulder. Stay within
     // the usable roadway even when the finish was against a guardrail.
-    function lens(camera, p, portrait) {
+    function lens(camera, p, portrait, w, h) {
       const q = view.phase
+      if (view.solo) {
+        // Ride the inside shoulder, then frame the front three-quarter
+        // portrait beside the receipt. The road constrains both endpoints.
+        const sweep = 1 - (1 - q) ** 3
+        const settle = clamp((q - 0.43) / 0.57)
+        const shift = settle * settle * (3 - 2 * settle)
+        const focus = look(p, 0)
+        const eye = look(p, mix(4.8, 6.7, sweep), 1, view.side * mix(2.2, 4.7, sweep))
+        camera.position.set(eye.x, eye.y + mix(0.68, 1.92, sweep), eye.z)
+        camera.lookAt(focus.x, focus.y + 0.69, focus.z)
+        const fit = (2 * Math.atan(3.7 / (8 * camera.aspect)) * 180) / Math.PI
+        camera.fov = portrait ? max(64, fit) : max(36, fit + 16 * shift)
+        camera.setViewOffset(
+          w,
+          h,
+          portrait ? 0 : -0.241 * shift * w,
+          portrait ? 0.277 * shift * h : 0.04 * (1 - shift) * h,
+          w,
+          h
+        )
+        return
+      }
       const grid = view.grid
       const side = p.x > 0 ? -1 : 1
       const widen = portrait ? 1.45 : 1
@@ -248,6 +355,12 @@
     return {
       reset,
       update,
+      present,
+      reveal,
+      animateFinish,
+      get finishing() {
+        return mode === 'solo'
+      },
       lens,
       next,
       celebrate,
@@ -265,5 +378,5 @@
       },
     }
   }
-  root.RaceCamera = { create, coast, channel }
+  root.RaceCamera = { create, coast, channel, portraitPose }
 })(typeof window === 'undefined' ? globalThis : window)

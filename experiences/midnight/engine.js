@@ -92,6 +92,56 @@
         cut: 0.097,
         level: 1.07,
       },
+      // A free-breathing straight six. Paired three-into-one collectors
+      // produce a second, softer pressure pulse behind alternate cylinders.
+      rookery: {
+        order: [1, 0.55, 0.88, 0.95, 0.52, 0.79],
+        pipe: 129,
+        airbox: 705,
+        idle: 938,
+        spool: 0.092,
+        rasp: 0.32,
+        turbo: 0,
+        cut: 0.148,
+        level: 1.025,
+      },
+      // A tiny turbocharged five. High idle and short intake give it a
+      // coarse flutter on lift and a distinct offbeat bark on each shift.
+      tern: {
+        order: [1, 0.44, 0.86, 0.54, 0.76],
+        pipe: 162,
+        airbox: 784,
+        idle: 1120,
+        spool: 0.065,
+        rasp: 0.35,
+        turbo: 1.26,
+        cut: 0.084,
+        level: 0.97,
+      },
+      // Eight cylinders with a low, long return from the far bank.
+      relay: {
+        order: [1, 0.76, 0.45, 0.87, 0.61, 0.7, 0.97, 0.41],
+        pipe: 109,
+        airbox: 343,
+        idle: 806,
+        spool: 0.214,
+        rasp: 0.16,
+        turbo: 0.49,
+        cut: 0.102,
+        level: 1.07,
+      },
+      // Short equal-length headers and twelve evenly spaced pulses.
+      meridian: {
+        order: [1, 0.62, 0.86, 0.65, 0.88, 0.71, 0.96, 0.72, 0.88, 0.67, 0.94, 0.64],
+        pipe: 290,
+        airbox: 1080,
+        idle: 1220,
+        spool: 0.08,
+        rasp: 0.32,
+        turbo: 0,
+        cut: 0.064,
+        level: 0.87,
+      },
       vesper: {
         order: [1, 0.72, 0.86, 0.69, 0.93, 0.71],
         pipe: 195,
@@ -188,7 +238,15 @@
             for (let j = 0; j < hit.length; j++)
               out[(pos + j + out.length) % out.length] += pressure * hit[j]
             // The long twin pipes return a lower-pressure wave behind the first pulse.
-            if (heavy && !(i % 2)) {
+            if (id === 'rookery' && i % 2 === side) {
+              const delay = Math.round(rate * (0.0028 + side * 0.0006))
+              for (let j = 0; j < hit.length; j++)
+                out[(pos + delay + j) % out.length] += pressure * hit[j] * 0.46
+            } else if (id === 'relay' && i % 2 !== side) {
+              const delay = Math.round(rate * 0.0056)
+              for (let j = 0; j < hit.length; j++)
+                out[(pos + delay + j) % out.length] += pressure * hit[j] * 0.56
+            } else if (heavy && !(i % 2)) {
               const delay = Math.round(rate * (0.0014 + 0.0012 * side))
               for (let j = 0; j < hit.length; j++) {
                 out[(pos + delay + j) % out.length] += pressure * hit[j >> 1] * 0.72

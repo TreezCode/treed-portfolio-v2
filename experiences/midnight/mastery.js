@@ -32,6 +32,13 @@
       [8100, 7200, 6675],
       [8000, 7200, 6625],
     ],
+    rookery: [
+      [8000, 7040, 6600],
+      [8800, 7930, 7500],
+      [8500, 7570, 7150],
+      [8000, 7110, 6675],
+      [8000, 7200, 6700],
+    ],
     vesper: [
       [7500, 6800, 6250],
       [8300, 7600, 7100],
@@ -53,6 +60,27 @@
       [7000, 6400, 5875],
       [7000, 6400, 5900],
     ],
+    tern: [
+      [7700, 6900, 6300],
+      [8200, 7500, 7025],
+      [8100, 7400, 6800],
+      [7800, 7000, 6375],
+      [7700, 6900, 6375],
+    ],
+    relay: [
+      [7200, 6500, 5950],
+      [8100, 7400, 6975],
+      [7900, 7100, 6500],
+      [7300, 6600, 6050],
+      [7300, 6600, 6125],
+    ],
+    meridian: [
+      [7000, 6300, 5775],
+      [7700, 7100, 6625],
+      [7600, 6900, 6325],
+      [7100, 6400, 5850],
+      [7000, 6300, 5800],
+    ],
   }
   const names = ['Bronze', 'Silver', 'Gold']
   const format = (n) =>
@@ -64,7 +92,7 @@
   const grade = (time, goals) => (time ? goals.filter((goal) => time <= goal).length : 0)
   const key = (id, track) => id + '/' + track + '/' + root.GhostTape.version(track)
   const valid = (time) => Number.isSafeInteger(time) && time >= 3500 && time < 360000
-  function create(read, write) {
+  function create(read, write, recordKey = (address) => address) {
     const cache = new Map()
     const prefix = 'mastery:1:'
     // Only bring over recognized stock cars and the current handling
@@ -107,7 +135,7 @@
           '',
         ].join(':')
         try {
-          const run = JSON.parse(root.localStorage.getItem(address))
+          const run = JSON.parse(root.localStorage.getItem(recordKey(address, slot)))
           if (
             Number.isFinite(run?.time) &&
             Array.isArray(run.lap) &&
@@ -248,6 +276,10 @@
       exportSlot,
       personal,
       validImport,
+      reset(slot) {
+        cache.delete(slot)
+        for (const id of checked) if (id.startsWith(slot + ':')) checked.delete(id)
+      },
       hasRecords(slot) {
         return !!exportSlot(slot)
       },

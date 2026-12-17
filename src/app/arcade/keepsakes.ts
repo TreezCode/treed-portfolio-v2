@@ -42,7 +42,15 @@ function readKeys(read: (key: string) => unknown): ClubKeys {
   const active = read(drivers + 'slot')
   const index = active === 1 || active === 2 ? active : 0
   const save = read(drivers + index)
-  if (!record(save) || save.version !== 1 || !record(save.profile)) return {}
+  if (!record(save) || !record(save.profile)) return {}
+  const project = save.profile.second
+  const journey = save.profile.journey
+  if (
+    save.version !== 1 &&
+    !(save.version === 2 && record(project) && project.version === 1) &&
+    !(save.version === 3 && record(journey) && journey.version === 1)
+  )
+    return {}
   const { identity, starter, round, garage, medal } = save.profile
   const driver = license(identity, index)
   if (starter === null) return { driver }

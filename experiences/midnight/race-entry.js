@@ -1,13 +1,16 @@
 // Staging a garage entry is local. Only the final selected kit is sent.
 window.RaceEntry = (() => {
   const $ = (id) => document.getElementById(id)
-  function source(profile, slot, active = false) {
+  function source(profile, slot, active = false, extended = false) {
     return {
       active,
       name: Club.driverName(profile, slot),
       number: profile.identity?.number || '0' + (slot + 1),
-      selected: profile.selected,
-      cars: Club.cars.map(({ id }) => CrewKit.from(profile, slot, id)).filter(Boolean),
+      selected: Club.raceNightCar(profile.selected, extended) ? profile.selected : profile.starter,
+      cars: Club.cars
+        .filter((c) => Club.raceNightCar(c.id, extended))
+        .map(({ id }) => CrewKit.from(profile, slot, id))
+        .filter(Boolean),
     }
   }
   function editor({ entries, portrait, choose }) {
@@ -19,6 +22,7 @@ window.RaceEntry = (() => {
       garage,
       lastPhoto,
       lastEntry,
+      grid,
       sequence = 0
     dialog.innerHTML = `
       <form id="kitForm" autocomplete="off">
@@ -112,16 +116,21 @@ window.RaceEntry = (() => {
         })
       )
       const count = kit.parts.length
+      const ownRating = Club.spec(kit.id, kit).rating
       $('kitRule').textContent =
-        state.rule === 'matched'
-          ? 'Everyone drives the host’s model with stock performance and their own look.'
-          : tuned
-            ? count
-              ? count + (count === 1 ? ' upgrade active' : ' upgrades active') + ' for this race.'
-              : 'Stock performance. This car has no fitted upgrades.'
-            : count
-              ? 'Fitted parts are off. The host can switch to Tuned.'
-              : 'Stock performance. Each driver chooses their own car.'
+        state.rule === 'balanced'
+          ? (ownRating === model.rating
+              ? 'All cars run at ' + model.rating
+              : 'Rating ' + ownRating + ' → ' + model.rating + ' for this race') + '. Upgrades off.'
+          : state.rule === 'matched'
+            ? 'Everyone drives the host’s model with stock performance and their own look.'
+            : tuned
+              ? count
+                ? count + (count === 1 ? ' upgrade active' : ' upgrades active') + ' for this race.'
+                : 'Stock performance. This car has no fitted upgrades.'
+              : count
+                ? 'Fitted parts are off. The host can switch to Tuned.'
+                : 'Stock performance. Each driver chooses their own car.'
     }
     function changeCar() {
       plate.value = selected().plate
@@ -139,7 +148,7 @@ window.RaceEntry = (() => {
     }
     function sync(next, lost) {
       if (!dialog.open) return
-      if (!next.byo || next.phase === 'running') return close()
+      if (!next.byo || next.phase === 'running' || state.grid !== next.grid) return close()
       const changed = state.rule !== next.rule || state.cars[0] !== next.cars[0]
       state = next
       $('kitApply').disabled = $('kitReset').disabled = !!lost
@@ -150,27 +159,34 @@ window.RaceEntry = (() => {
       if (dialog.open) dialog.close()
     }
     function open(next, index) {
+      const extended = next.grid === 2
+      // A legacy driver may have joined between visits. Never reuse a
+      // cached model list if the room's eligible cars have changed.
+      if (grid !== next.grid) imported = lastEntry = null
+      grid = next.grid
       state = next
       seat = index
       lastPhoto = null
       const current = state.kits[seat]
       const pick = state.picks[seat]
-      options = entries().map((item) =>
+      options = entries(extended).map((item) =>
         item.cars.length
           ? item
           : {
               ...item,
               selected: pick,
               loaner: true,
-              cars: Club.cars.map(({ id, paint }) => ({
-                id,
-                paint,
-                name: item.name,
-                number: item.number,
-                style: Club.appearance(),
-                plate: Club.spec(id).plate,
-                parts: [],
-              })),
+              cars: Club.cars
+                .filter((c) => Club.raceNightCar(c.id, extended))
+                .map(({ id, paint }) => ({
+                  id,
+                  paint,
+                  name: item.name,
+                  number: item.number,
+                  style: Club.appearance(),
+                  plate: Club.spec(id).plate,
+                  parts: [],
+                })),
             }
       )
       if (imported) options.push(imported)
@@ -227,18 +243,23 @@ window.RaceEntry = (() => {
       file.value = ''
       const request = ++sequence
       try {
-        if (saved.size > 88000) throw Error()
+        const portable = window.PortableDriver
+        if (saved.size > (portable?.limit ?? 128 * 1024)) throw Error()
         const raw = JSON.parse(await saved.text())
         if (!dialog.open || request !== sequence) return
-        if (raw.game !== 'Midnight Motor Club' || raw.version !== 1) throw Error()
-        const profile = Club.restore(raw)
+        if (raw.game !== 'Midnight Motor Club' || ![1, 2, 3, 4].includes(raw.version)) throw Error()
+        // Validate the portable envelope when available. The standalone grid
+        // only needs the v1 career nested in each supported file format.
+        const profile = portable
+          ? portable.validate(raw).profile
+          : Club.restore({ version: 1, profile: raw.profile })
         if (
           !profile.starter ||
           profile.round !== raw.profile.round ||
           profile.money !== raw.profile.money
         )
           throw Error()
-        const value = source(profile, 0)
+        const value = source(profile, 0, false, state.grid === 2)
         if (!value.cars.length) throw Error()
         const index = imported ? options.indexOf(imported) : options.length
         imported = options[index] = value

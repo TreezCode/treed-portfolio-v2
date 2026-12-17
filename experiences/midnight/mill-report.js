@@ -174,5 +174,8 @@
   }
   // The HUD, roadside boards and comparison table all use the same lap.
   const run = (mode, slot, car, build) => runs.get(mode + ':' + slot + ':' + car)?.get(build)
-  root.MillReport = { report, run }
+  function reset(slot) {
+    for (const id of runs.keys()) if (id.split(':')[1] === String(slot)) runs.delete(id)
+  }
+  root.MillReport = { report, run, reset }
 })(typeof window === 'undefined' ? globalThis : window)

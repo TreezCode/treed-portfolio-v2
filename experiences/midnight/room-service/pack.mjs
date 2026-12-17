@@ -23,6 +23,7 @@ const modules = [
 
 export async function buildClubhouse({
   siteOrigin,
+  secondaryOrigin = '',
   hostDigest = '',
   controlDigest = '',
   openInvitations = false,
@@ -35,6 +36,15 @@ export async function buildClubhouse({
     (local ? url.hostname !== '127.0.0.1' : url.protocol !== 'https:')
   )
     throw Error('Use the exact HTTPS game origin without a path or trailing slash')
+  // Only the two staging aliases may share a coordinator. Embed the exact
+  // values, never an origin pattern, in the generated Worker.
+  if (
+    secondaryOrigin !== '' &&
+    (!/^https:\/\/clubhouse-[a-f0-9]+--buildwithtreez\.netlify\.app$/.test(siteOrigin) ||
+      typeof secondaryOrigin !== 'string' ||
+      !/^https:\/\/safekeeping-[a-f0-9]+--buildwithtreez\.netlify\.app$/.test(secondaryOrigin))
+  )
+    throw Error('A secondary origin requires the Clubhouse and Safe Keeping staging previews')
   if ((!local && !closed) || hostDigest) {
     if (!/^[a-f0-9]{64}$/.test(hostDigest))
       throw Error('An open service requires the lowercase SHA-256 digest of the host credential')
@@ -48,6 +58,7 @@ export async function buildClubhouse({
     : ''
   const config = {
     siteOrigin,
+    secondaryOrigin,
     hostDigest,
     controlDigest,
     controlPage,
@@ -69,6 +80,7 @@ export async function buildClubhouse({
 
 export async function stageClubhouse({
   siteOrigin,
+  secondaryOrigin,
   hostDigest,
   controlDigest,
   openInvitations,
@@ -84,6 +96,7 @@ export async function stageClubhouse({
   const name = production ? 'midnight-clubhouse' : 'midnight-clubhouse-staging'
   const worker = await buildClubhouse({
     siteOrigin,
+    secondaryOrigin,
     hostDigest,
     controlDigest,
     openInvitations,
@@ -138,6 +151,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await stageClubhouse({
       production,
       siteOrigin: production ? productionOrigin : process.env.CLUBHOUSE_SITE_ORIGIN,
+      secondaryOrigin: production ? '' : process.env.CLUBHOUSE_SECONDARY_ORIGIN,
       hostDigest: closed ? '' : digest,
       controlDigest: closed ? '' : control,
       openInvitations: !closed && open === '1',

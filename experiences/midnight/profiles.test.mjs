@@ -53,6 +53,7 @@ test('a downloaded career goes to a spare slot and leaves the Classic ghost and 
   await upload(Buffer.from('not a save'))
   await p.getByText('Could not open this career.', { exact: false }).waitFor()
   await upload(bytes)
+  await p.click('#confirmRestore')
   await p.getByText('Restored in Driver 02.').waitFor()
   await act('home')
   await act('career')
@@ -80,6 +81,10 @@ test('two thumbs can steer and slide from gas to drift and back without lifting'
     viewport: { width: 844, height: 390 },
   })
   await p.goto(site)
+  await p.tap('#steering')
+  await p.tap('#useManual')
+  await p.tap('#steerDone')
+  await p.reload()
   await p.tap('#start')
   await p.waitForFunction(() => document.querySelector('#hint').textContent.includes('GAS'))
   const device = await p.context().newCDPSession(p)

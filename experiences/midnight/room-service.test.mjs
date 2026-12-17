@@ -252,11 +252,15 @@ function model() {
   const siteOrigin = 'https://example.test'
   let now = 1000
   const service = createRaceService({ siteOrigin, clock: () => now })
-  function issue(action, key, client = 'client', origin = siteOrigin, byo) {
+  function issue(action, key, client = 'client', origin = siteOrigin, byo, grid) {
     return service.issue(
       new Request(siteOrigin + ticketPath, {
         method: 'POST',
-        headers: { ...headers(origin, action, key), ...(byo && { 'X-Race-BYO': byo }) },
+        headers: {
+          ...headers(origin, action, key),
+          ...(byo && { 'X-Race-BYO': byo }),
+          ...(grid && { 'X-Race-Grid': grid }),
+        },
       }),
       client
     )
@@ -273,8 +277,8 @@ function model() {
     const peer = service.connect(socket)
     return peer && Object.assign(socket, peer)
   }
-  async function connect(action, key, byo) {
-    const { ticket } = await issue(action, key, 'client', siteOrigin, byo).json()
+  async function connect(action, key, byo, grid) {
+    const { ticket } = await issue(action, key, 'client', siteOrigin, byo, grid).json()
     const socket = start()
     socket.message(ticket)
     return socket
@@ -301,6 +305,39 @@ test('The ticket adapter passes the road physics version to the room', async () 
   assert.equal(b.state.raceTrack, 1)
   assert.equal(b.state.blackpine, 2)
   assert.equal(b.state.byo, false)
+})
+
+test('The same grid version is required to join and reclaim a Tern in a Balanced room', async () => {
+  const m = model()
+  const host = await m.connect('host', null, '1', '2')
+  assert.equal(host.state.rule, 'balanced')
+  const invite = invited(host.seat)
+  host.message(JSON.stringify({ type: 'choose', car: 'tern' }))
+  for (const version of [undefined, '1', '2, 1', '3']) {
+    const old = await m.connect('join', invite, '1', version)
+    assert.equal(old.closed, 1008)
+    assert.match(old.error.message, /Reload/)
+    assert.deepEqual(host.state.occupied, [true, false])
+  }
+  const guest = await m.connect('join', invite, '1', '2')
+  guest.message(JSON.stringify({ type: 'choose', car: 'relay' }))
+  for (const p of [host, guest])
+    p.message(JSON.stringify({ type: 'ready', round: 0, revision: p.state.revision }))
+  const start = guest.state
+  assert.equal(start.phase, 'running')
+  assert.equal(start.grid, 2)
+  assert.equal(start.raceRule, 'balanced')
+  assert.deepEqual(start.raceCars, ['tern', 'relay'])
+  host.disconnect()
+  const old = await m.connect('resume', host.seat.token, '1')
+  assert.equal(old.closed, 1008)
+  assert.match(old.error.message, /Reload/)
+  const back = await m.connect('resume', host.seat.token, '1', '2')
+  assert.equal(back.seat.seat, 0)
+  assert.notEqual(back.seat.token, host.seat.token)
+  assert.equal(back.state.startAt, start.startAt)
+  assert.deepEqual(back.state.raceCars, start.raceCars)
+  assert.deepEqual(back.state.players, start.players)
 })
 
 test('The ticket adapter negotiates Bring Your Own for joining and resuming a tuned seat', async () => {

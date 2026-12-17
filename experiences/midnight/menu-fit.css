@@ -1,0 +1,582 @@
+/* A narrow position rail belongs to the active menu only. The page button
+   sits beside the sheet or below it, never over a menu item or a pedal. */
+#stage [data-menu-scroll] {
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  scroll-padding-block: 8px;
+}
+/* Choose the scrollbar policy before measuring. Changing the available
+   width on overflow can cause line wrapping to oscillate across frames. */
+@media (pointer: coarse) {
+  #stage :is(dialog, #garage, #panel > div, #liveRoom, #liveExit, .moveBody, .presentation) {
+    scrollbar-width: none;
+  }
+}
+#stage [data-menu-scroll]:not(#steerSheet) button {
+  touch-action: pan-y;
+}
+#stage .menuTravel {
+  position: fixed;
+  z-index: 21;
+  width: 4px;
+  border-radius: 4px;
+  background: #0a0f23ed;
+  box-shadow: 0 0 0 1px #b8cee640;
+  pointer-events: none;
+}
+#stage .menuTravel i {
+  position: absolute;
+  inset: 0;
+  height: var(--thumb);
+  top: var(--offset);
+  background: #b6e5fd;
+  border-radius: inherit;
+}
+#stage .menuTravel button {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  padding: 0 10px 0 12px;
+  height: 44px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #deff62;
+  background: #0b1029ef;
+  border: 1px solid #cced665c;
+  border-radius: 6px;
+  text-transform: uppercase;
+  font: 900 11px/1 Arial;
+  letter-spacing: 0.07em;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#stage .menuTravel.below button {
+  left: auto;
+  right: 0;
+  top: calc(100% + 8px);
+}
+#stage .menuTravel button svg {
+  width: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+#stage .menuTravel.lift button {
+  bottom: 56px;
+}
+#stage .menuTravel.shift button {
+  right: 154px;
+}
+/* Full-screen dialogs have only the right gutter. Keep the control in
+   this gutter rather than laying a floating button over a form field. */
+#stage .menuTravel.slim button {
+  right: calc(-1 * var(--ledge));
+  left: auto;
+  flex-direction: column;
+  height: auto;
+  min-height: 74px;
+  width: 24px;
+  padding: 8px 0 4px;
+}
+#stage .menuTravel.slim span {
+  letter-spacing: 0.1em;
+  writing-mode: vertical-rl;
+  font-size: 10px;
+}
+#stage .menuTravel.slim button svg {
+  width: 13px;
+}
+#stage[data-state='garage']:not([data-deck='home']) #garage {
+  mask-image: none;
+}
+#stage [data-menu-scroll] :focus-visible {
+  outline-offset: -3px;
+}
+#stage[data-state='garage']:is([data-deck='shop'], [data-deck='studio']) #garage[data-menu-scroll] {
+  scroll-padding-block-end: 82px;
+}
+#stage[data-state='garage'] #garage[data-menu-scroll] .buttons:has(.go) {
+  box-shadow: 0 -8px 12px -5px #080a1b;
+}
+#stage[data-deck='career'] #garage .bar .driver {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#stage[data-deck='career'] #garage .bar :is(.back, .ugPass, .bank) {
+  flex: none;
+}
+/* Long reports and forms have one native scrolling surface. */
+#stage #panel .descentReport {
+  max-height: none;
+  overflow: visible;
+}
+#stage #panel .buttons button {
+  touch-action: pan-y;
+}
+#stage[data-state='garage']:is(
+    [data-deck='quick'],
+    [data-deck='lot'],
+    [data-deck='night'],
+    [data-deck='test'],
+    [data-deck='career']
+  )
+  #garage {
+  scroll-padding-bottom: 60px;
+}
+#stage[data-state='garage']:is(
+    [data-deck='quick'],
+    [data-deck='lot'],
+    [data-deck='afterburn'],
+    [data-deck='night'],
+    [data-deck='test']
+  )
+  #garage[data-menu-scroll]
+  > .buttons {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #0a0b1b;
+  box-shadow: 0 14px #0a0b1b;
+}
+/* Tall phones reserve a view of the car in the workshop. Drivers and
+   standings are ledgers, so use the whole screen to read them. */
+@media (orientation: portrait) {
+  #stage[data-state='garage']:is([data-deck='drivers'], [data-deck='standings']) #garage {
+    bottom: max(2dvh, env(safe-area-inset-bottom));
+  }
+  #stage[data-state='garage']:is([data-deck='events'], [data-deck='mastery']) #garage {
+    bottom: max(75px, calc(58px + env(safe-area-inset-bottom)));
+  }
+  #stage[data-state='garage']:is(
+      [data-deck='drivers'],
+      [data-deck='standings'],
+      [data-deck='events'],
+      [data-deck='mastery']
+    )
+    #wash {
+    background: linear-gradient(#090b20dd, #090b20cc 78%, #090b2099);
+  }
+  #stage[data-state='garage']:is([data-deck='shop'], [data-deck='studio']) #garage {
+    padding-bottom: 0;
+  }
+  #stage[data-deck='career'][data-state='garage'] #garage {
+    bottom: 24dvh;
+    padding-bottom: 5px;
+  }
+  #stage[data-deck='events'] #garage .book {
+    padding: 5px 9px;
+  }
+  #stage[data-deck='drivers'] #garage .part {
+    min-height: 46px;
+    padding: 7px 10px;
+  }
+  #stage[data-deck='drivers'] #garage .part small {
+    margin-top: 3px;
+  }
+}
+@media (orientation: portrait) and (max-height: 710px) {
+  #stage[data-deck='drivers'][data-state='garage'] #garage {
+    top: max(72px, calc(env(safe-area-inset-top) + 49px));
+    padding-bottom: 3px;
+  }
+  #stage[data-state='garage'][data-deck='quick'] #garage:has(.density) {
+    top: max(69px, calc(env(safe-area-inset-top) + 47px));
+    padding-block: 0;
+  }
+  #stage[data-deck='drivers'] #garage > .buttons {
+    margin-top: 4px;
+  }
+  #stage[data-deck='drivers'] #garage > p {
+    margin-block: 4px;
+    line-height: 1.25;
+  }
+  #stage[data-state='garage']:is(
+      [data-deck='quick'],
+      [data-deck='lot'],
+      [data-deck='night'],
+      [data-deck='test'],
+      [data-deck='career']
+    )
+    #garage {
+    bottom: 21dvh;
+    padding-bottom: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #stage[data-state='garage']:is(
+      [data-deck='quick'],
+      [data-deck='lot'],
+      [data-deck='night'],
+      [data-deck='test'],
+      [data-deck='career']
+    )
+    #garage {
+    padding-block: 1px;
+  }
+  #stage[data-deck='quick'][data-state='garage'] #garage > .buttons {
+    padding-block: 0;
+    margin-top: 4px;
+  }
+  #stage[data-deck='events'] #garage .book {
+    padding: 4px 7px;
+  }
+  #stage[data-deck='events'] #garage .afterRace {
+    margin-block: 4px;
+  }
+  #stage[data-deck='events'] #garage .parts {
+    gap: 3px;
+  }
+}
+/* Show both the card and the edit controls on a short landscape phone. */
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 540px) {
+  #stage #license {
+    --padX: 14px;
+    width: min(97vw, 975px);
+    padding-block: 10px;
+  }
+  #stage #license[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(258px, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    align-items: start;
+    align-content: safe center;
+  }
+  #license .licBody {
+    display: contents;
+  }
+  #license .licHead {
+    grid-area: 1 / 1;
+    padding-bottom: 3px;
+  }
+  #license #licenseForm {
+    grid-area: 1 / 2 / 3;
+  }
+  #license h2 {
+    font-size: 24px;
+  }
+  #license .licFields {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 66px;
+  }
+  #license .printArea {
+    grid-area: 2 / 1;
+    position: static;
+    width: min(100%, calc(152dvh - 205px));
+    margin-inline: auto;
+  }
+  #license .photoActions {
+    gap: 1px 7px;
+  }
+  #license .photoActions button {
+    font-size: 12px;
+  }
+  #license fieldset,
+  #license #favField,
+  #license .saveRow {
+    margin-top: 7px;
+  }
+  #license #licenseError {
+    margin-top: 6px;
+    line-height: 1.15;
+    min-height: 1.15em;
+  }
+  #license #licenseHint {
+    font-size: 12px;
+    line-height: 1.22;
+  }
+  #license .saveRow button {
+    min-height: 42px;
+  }
+  #license .saveRow {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-top: 3px;
+    background: #0b0f20;
+    box-shadow: 0 11px #0b0f20;
+  }
+  #license label,
+  #license legend {
+    font-size: 13px;
+  }
+  #license input,
+  #license select {
+    padding: 6px 9px;
+    margin-top: 3px;
+    min-height: 40px;
+  }
+  #license .inks,
+  #license .badges {
+    margin-top: 4px;
+  }
+  #license .inks button,
+  #license .badges button {
+    min-height: 41px;
+  }
+  #stage #license {
+    scroll-padding-bottom: 64px;
+  }
+  #stage #nightEntry #kitForm {
+    padding-block: 5px;
+    row-gap: 5px;
+  }
+  #stage #nightEntry .kitFields {
+    gap: 4px;
+  }
+  #stage #nightEntry .kitFields label {
+    gap: 2px;
+  }
+  #stage #nightEntry #kitGuide {
+    padding-top: 4px;
+  }
+}
+
+/* Smaller landscape phones have enough width for the race selectors alongside
+   the mode and traffic controls. A single strip of options can hide the start. */
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 384px) {
+  #stage[data-state='garage'][data-deck='quick'] #garage:has(.tabs) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.87fr);
+    grid-template-rows: 34px repeat(2, minmax(36px, max-content)) minmax(42px, max-content) minmax(
+        36px,
+        max-content
+      );
+    align-content: safe center;
+    grid-auto-rows: max-content;
+    column-gap: 12px;
+    row-gap: clamp(2px, 2dvh - 4px, 6px);
+    width: min(91vw, 710px);
+    bottom: max(55px, calc(env(safe-area-inset-bottom) + 48px));
+    padding: 3px 9px;
+    background: linear-gradient(112deg, #090c20ec, #0c1126e8);
+    border: 1px solid #8fc9ff44;
+    border-radius: 10px;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) :is(h2, .label) {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .bar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-block: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .tabs {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    align-self: stretch;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .tabs button {
+    padding-inline: 1px;
+    padding-block: 3px;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) :is(p, .timetable) {
+    grid-column: 1;
+    grid-row: 4;
+    align-self: center;
+    margin: 0;
+    line-height: 1.25;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) :is(.numbers, .masterTimes) {
+    grid-area: 4 / 2;
+    align-self: center;
+    margin: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .contract {
+    grid-area: 2 / 2 / 4;
+    align-self: center;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) :is(.raceSwitches, .ghostLoad) {
+    grid-column: 1;
+    grid-row: 5;
+    margin: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .raceSwitches i {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .ghostLoad button {
+    padding-inline: 2px;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) > p:not([role='alert']) {
+    display: block;
+  }
+  #stage[data-deck='quick'] #garage:has(.masterTimes) > .warn {
+    grid-column: 1 / -1;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .pick {
+    grid-column: 2;
+    min-width: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .pick small {
+    display: none;
+  }
+  #stage[data-state='garage'][data-deck='quick'] #garage:has(.tabs) > .buttons {
+    grid-column: 2;
+    grid-row: 5;
+    display: flex;
+    position: static;
+    gap: 5px;
+    margin: 0;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .buttons button {
+    padding-inline: 2px;
+    font-size: 12px;
+    flex: auto;
+  }
+  #stage[data-deck='quick'] #garage:has(.tabs) .buttons .go:after {
+    content: none;
+  }
+  #stage[data-deck='quick']:has(.tabs) #turntable {
+    bottom: max(9px, env(safe-area-inset-bottom));
+  }
+  #stage #nightEntry #kitTitle {
+    font-size: clamp(16px, 2.84vw, 20px);
+  }
+}
+@media (orientation: portrait) and (min-height: 730px) and (max-height: 900px) {
+  #stage[data-deck='career'] #garage .bar {
+    margin-bottom: 4px;
+  }
+  #stage[data-deck='career'] #garage > p {
+    margin: 5px 0;
+    line-height: 1.3;
+  }
+  #stage[data-deck='career'] #garage .tactic {
+    margin-bottom: 7px;
+  }
+  #stage[data-deck='career'] #garage .terms {
+    margin: 5px 0 7px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) .event {
+    padding: 5px 9px;
+  }
+  #stage[data-deck='career'] #garage .entry {
+    margin-top: 5px;
+  }
+  #stage[data-deck='career'] #garage .contract {
+    margin: 5px 0;
+    padding-block: 6px;
+  }
+  #stage[data-deck='career'] #garage:has(.skInvite) .buttons {
+    margin-top: 5px;
+    padding-block: 2px;
+  }
+  #stage[data-deck='career'] #garage .societyStanding {
+    margin-top: 5px;
+  }
+}
+@media (orientation: landscape) and (min-width: 550px) and (max-width: 730px) {
+  #license #licenseHeading {
+    font-size: clamp(18px, 3vw, 22px);
+  }
+  #license .licHead span {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  #license #licenseError {
+    font-size: 12px;
+  }
+  #stage #license {
+    padding-block: 6px;
+  }
+}
+
+/* Blackpine adds a third action in race mode. It fits in the same dock. */
+#stage[data-deck='quick']
+  #garage
+  > .buttons:has([data-action='mill']):has([data-action='afterburn']) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#stage[data-deck='quick'] #garage > .buttons:has([data-action='mill']) .go::after {
+  display: none;
+}
+@media (orientation: landscape) and (min-height: 385px) and (max-height: 445px) {
+  #stage[data-deck='quick'] #garage:has(.density) > p {
+    margin: 3px 0;
+    line-height: 1.15;
+    max-width: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.density) .raceSwitches {
+    margin: 3px 0;
+  }
+}
+@media (max-width: 380px) {
+  #stage[data-deck='quick'] #garage > .buttons:has([data-action='mill']) button {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  #stage #license {
+    --padX: 20px;
+  }
+}
+@media (max-width: 390px), (orientation: landscape) and (max-width: 640px) {
+  #stage[data-deck='career'] #garage .bar:has(.ugPass) {
+    gap: 5px;
+  }
+  #stage[data-deck='career'] #garage .bar:has(.ugPass) .driver {
+    font-size: 12px;
+  }
+  #stage[data-deck='career'] #garage .bar .ugPass {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  #stage[data-deck='career'] #garage .bar:has(.ugPass) .back {
+    margin-right: 0;
+    padding-right: 3px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #keeper .safePass {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+  #stage #keeper {
+    padding-block: 7px;
+  }
+  #keeper section {
+    gap: 5px;
+  }
+  #stage #clubEntry .clubChoices {
+    padding-block: 9px;
+  }
+  #stage[data-deck='afterburn'] #garage .heatList {
+    gap: 3px;
+    margin-block: 2px;
+  }
+}
+/* Leave the right edge clear for the slim rail in full-width menus. */
+@media (orientation: portrait) and (max-width: 380px) {
+  #stage #nightEntry #kitForm {
+    padding-right: 21px;
+  }
+  #stage #mixer.equipped {
+    padding-right: 21px;
+  }
+  #stage[data-state='garage']:is([data-deck='way'], [data-deck='second']) #garage {
+    padding-right: 12px;
+  }
+  #stage[data-state='garage'][data-deck='way'] #garage {
+    padding-block: 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 625px) {
+  #stage[data-deck='quick'] #garage:has(.numbers) :is(h2, .label) {
+    display: none;
+  }
+  #stage[data-deck='quick'] #garage:has(.numbers) > p {
+    margin-block: 4px;
+  }
+  #stage[data-state='garage'][data-deck='quick'] #garage:has(.raceSwitches) {
+    bottom: 18dvh;
+  }
+  #stage[data-deck='quick'] #garage:has(.raceSwitches) > p {
+    margin-block: 4px;
+    line-height: 1.26;
+  }
+}

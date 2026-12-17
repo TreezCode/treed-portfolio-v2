@@ -3,6 +3,7 @@ import { createRaceService } from './service.mjs'
 import { raceBudget } from './budget.mjs'
 import {
   siteOrigin,
+  secondaryOrigin,
   hostDigest,
   closed,
   local,
@@ -11,12 +12,15 @@ import {
   openInvitations,
 } from './settings.mjs'
 
-// Each service trusts one game origin. Control is a separate, same-origin
-// surface on the Worker with an independent credential and no CORS.
+// The staging builds share a meter and keep tickets and seats separate.
+// Control is same-origin on the Worker with an independent credential.
+const acceptsOrigin = (origin) =>
+  origin === siteOrigin || (!!secondaryOrigin && origin === secondaryOrigin)
 const allowedHeaders = [
   'authorization',
   'x-race-action',
   'x-race-byo',
+  'x-race-grid',
   'x-blackpine-version',
   'x-clubhouse-host',
   'x-clubhouse-turnstile',
@@ -28,20 +32,20 @@ const privacy = {
   'X-Robots-Tag': 'noindex, nofollow',
   Vary: 'Origin',
 }
-const cors = {
+const corsFor = (origin) => ({
   ...privacy,
-  'Access-Control-Allow-Origin': siteOrigin,
+  'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'POST',
   'Access-Control-Allow-Headers': allowedHeaders.join(', '),
-}
-const refuse = (status = 403, headers = cors) => new Response(null, { status, headers })
+})
+const refuse = (status, headers) => new Response(null, { status, headers })
 
 async function fingerprint(value) {
   const data = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(data), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-async function checkChallenge(token, env) {
+async function checkChallenge(token, env, origin) {
   if (!openInvitations || !token || token.length > 2048) return ''
   if (local && token === 'local') return crypto.randomUUID()
   if (!env.TURNSTILE_SECRET || local) return ''
@@ -56,7 +60,7 @@ async function checkChallenge(token, env) {
   const answer = await result.json()
   return answer.success === true &&
     answer.action === 'host_race' &&
-    answer.hostname === new URL(siteOrigin).hostname
+    answer.hostname === new URL(origin).hostname
     ? fingerprint(token)
     : ''
 }
@@ -104,8 +108,11 @@ const gateway = {
     if (!local && url.protocol !== 'https:') return refuse(403, privacy)
     if (req.url !== url.origin + url.pathname) return refuse(404, privacy)
     if (url.pathname === '/control') return raceControl(req, env, url)
-    if (req.headers.get('Origin') !== siteOrigin || req.headers.has('X-Clubhouse-Control'))
+    const origin = req.headers.get('Origin')
+    if (!acceptsOrigin(origin) || req.headers.has('X-Clubhouse-Control'))
       return refuse(403, privacy)
+    const cors = corsFor(origin)
+    const deny = (status = 403) => refuse(status, cors)
     if (url.pathname === '/ticket') {
       if (req.method === 'OPTIONS') {
         const asked = (req.headers.get('Access-Control-Request-Headers') || '')
@@ -120,43 +127,47 @@ const gateway = {
           return refuse(403, privacy)
         return new Response(null, { status: 204, headers: cors })
       }
-      if (req.method !== 'POST' || req.headers.has('Upgrade')) return refuse(405)
+      if (req.method !== 'POST' || req.headers.has('Upgrade')) return deny(405)
     } else if (
       url.pathname !== '/live' ||
       req.method !== 'GET' ||
       req.headers.get('Upgrade')?.toLowerCase() !== 'websocket' ||
       req.headers.has('Sec-WebSocket-Protocol')
     )
-      return refuse(404)
+      return deny(404)
 
-    if (closed) return refuse(503)
+    if (closed) return deny(503)
     const proof = req.headers.get('X-Clubhouse-Host')
     const token = req.headers.get('X-Clubhouse-Turnstile')
     let verified
     if (url.pathname === '/ticket') {
       if (req.headers.get('X-Race-Action') === 'host') {
-        if (req.headers.has('Authorization')) return refuse()
+        if (req.headers.has('Authorization')) return deny()
         if (proof !== null) {
           if (token !== null || !valid(proof) || (await fingerprint(proof)) !== hostDigest)
-            return refuse()
+            return deny()
+        } else if (origin !== siteOrigin) {
+          // Safe Keeping is an owner-hosted playtest even if a later Race
+          // Control change reopens public hosting on the Clubhouse preview.
+          return deny()
         } else if (!local || hostDigest || token !== null) {
           try {
-            verified = await checkChallenge(token, env)
+            verified = await checkChallenge(token, env, origin)
           } catch {
             return Response.json({ error: 'verification' }, { status: 503, headers: cors })
           }
-          if (!verified) return refuse()
+          if (!verified) return deny()
         }
-      } else if (proof !== null || token !== null) return refuse()
+      } else if (proof !== null || token !== null) return deny()
     } else if (req.headers.has('Authorization') || proof !== null || token !== null) {
-      return refuse()
+      return deny()
     }
 
     // Overwrite any browser-supplied rate key. Keep the address and host
     // credential out of game messages, room state, and application logs.
     const ip = local ? 'loopback' : req.headers.get('CF-Connecting-IP')
-    if (!ip) return refuse()
-    const headers = new Headers({ Origin: siteOrigin })
+    if (!ip) return deny()
+    const headers = new Headers({ Origin: origin })
     headers.set('X-Clubhouse-Client', await fingerprint(ip))
     if (verified) headers.set('X-Verified-Challenge', verified)
     if (url.pathname === '/ticket') {
@@ -179,7 +190,7 @@ export class Clubhouse extends DurableObject {
       sql: ctx?.storage.sql,
       enabled: openInvitations && (local || !!env?.TURNSTILE_SECRET),
     })
-    this.races = createRaceService({ siteOrigin, budget: this.budget })
+    this.races = createRaceService({ siteOrigin, secondaryOrigin, budget: this.budget })
     this.timer = null
     this.attempts = new Map()
   }
@@ -199,32 +210,37 @@ export class Clubhouse extends DurableObject {
   fetch(req) {
     this.budget.advance(!!this.timer)
     this.budget.charge(20)
-    if (closed || req.headers.get('Origin') !== siteOrigin) return refuse(403, privacy)
+    const origin = req.headers.get('Origin')
+    if (closed || !acceptsOrigin(origin)) return refuse(403, privacy)
     if (new URL(req.url).pathname === '/control') {
       const action = req.headers.get('X-Control-Action')
-      if (!controlDigest || !['status', 'pause', 'resume'].includes(action))
+      if (
+        origin !== siteOrigin ||
+        !controlDigest ||
+        !['status', 'pause', 'resume'].includes(action)
+      )
         return refuse(403, privacy)
       return Response.json(this.races.control(action), { headers: privacy })
     }
     const client = req.headers.get('X-Clubhouse-Client')
-    if (!client) return refuse()
+    if (!client) return refuse(403, privacy)
     if (req.method === 'POST') {
       // Build the original same-origin protocol request without forwarding
       // bodies. Issue and redemption share the very same coordinator.
-      const request = new Request(siteOrigin + '/api/race-night/ticket', {
+      const request = new Request(origin + '/api/race-night/ticket', {
         method: 'POST',
         headers: req.headers,
       })
       const result = this.races.issue(request, client, req.headers.get('X-Verified-Challenge'))
       return new Response(result.body, {
         status: result.status,
-        headers: { ...cors, 'Content-Type': 'application/json' },
+        headers: { ...corsFor(origin), 'Content-Type': 'application/json' },
       })
     }
-    if (!this.allowSocket(client)) return refuse(429)
+    if (!this.allowSocket(client)) return refuse(429, privacy)
     const [browser, socket] = Object.values(new WebSocketPair())
     const peer = this.races.connect({
-      origin: req.headers.get('Origin'),
+      origin,
       send(data) {
         if (socket.readyState === 1 && !(socket.bufferedAmount >= 64000)) socket.send(data)
       },
@@ -232,7 +248,7 @@ export class Clubhouse extends DurableObject {
         if (socket.readyState === 1) socket.close(code)
       },
     })
-    if (!peer) return refuse(503)
+    if (!peer) return refuse(503, privacy)
     socket.accept()
     socket.addEventListener('message', ({ data }) => {
       this.budget.advance(true)

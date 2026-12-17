@@ -6,10 +6,19 @@
   const { finish, dt, path, clamp, mix, step, spawn } = Pass
   const reduced = matchMedia('(prefers-reduced-motion: reduce)'),
     finePointer = matchMedia('(any-pointer: fine)')
-  // A touchscreen laptop can still be a keyboard-first device. The first
-  // actual steering or pedal input takes precedence over the initial guess.
-  let touch = matchMedia('(pointer: coarse)').matches && !finePointer.matches
-  $('stage').classList.toggle('touchDrive', touch)
+  // A phone can report a second fine pointer (pen or trackpad). Trust the
+  // primary input, with a fallback for touch browsers that omit pointer data.
+  const touchFirst =
+    matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)
+  let touch = touchFirst
+  function syncInputUI() {
+    // Driving follows the latest input. Keep touch menus in place even if
+    // a tablet driver briefly uses a keyboard or an external mouse.
+    $('stage').classList.toggle('touchMenu', touchFirst || touch)
+    $('stage').classList.toggle('touchDrive', touch)
+  }
+  syncInputUI()
   let key,
     live,
     tape,
@@ -43,6 +52,7 @@
   const keys = new Set(),
     pads = new Map()
   const stick = window.TouchSteering(off)
+  let cruising = false
   let p = spawn(),
     r = spawn(true),
     mode = 'garage',
@@ -70,6 +80,8 @@
     shot,
     finishState,
     mountain,
+    secondRun,
+    wayRun,
     stockTrace,
     express,
     field,
@@ -100,9 +112,15 @@
     if (enable && !radio.enabled) radio.toggle()
     revUntil = elapsed + 1.05
   }
-  // Sliding a thumb from GAS to DRIFT keeps the throttle open. Keyboard
-  // drivers can coast through a slide even on a touch-capable computer.
-  const pedal = () => held('ArrowUp', 'KeyW') || (tick > 0 && [...pads.values()].includes('Space'))
+  // Auto gas is armed by an actual pedal press, never just by entering a race.
+  // Keep keyboard coasting and the original manual pedal slide independent.
+  function pedal() {
+    if (touch && stick.auto) return cruising && !brake
+    return held('ArrowUp', 'KeyW') || (tick > 0 && [...pads.values()].includes('Space'))
+  }
+  function sliding() {
+    return held('Space', 'ShiftLeft', 'ShiftRight') && !(touch && stick.auto && brake)
+  }
   function acoustics(p, focus) {
     if (!radio.enabled || mode === 'pause') return
     const audible = mode === 'race' || !!shot
@@ -159,7 +177,7 @@
       commuter,
       express:
         shown === 3 && audible
-          ? { ...Lumen.train(p.time, targetTime), s: p.s, lane: p.lane, replay: !!shot }
+          ? { ...trainAt(p.time), s: p.s, lane: p.lane, replay: !!shot }
           : null,
       blackpine: shown === 1 && (mode === 'race' || shot) ? { s: p.s, replay: !!shot } : null,
       throttle: focus?.pose ? !!p.throttle : shot ? shot.throttle : mode === 'race' && pedal(),
@@ -181,6 +199,7 @@
     )
   }
   function off() {
+    cruising = false
     keys.clear()
     pads.clear()
     stick.reset()
@@ -190,9 +209,10 @@
     if (enabled === touch) return
     off()
     touch = enabled
-    $('stage').classList.toggle('touchDrive', touch)
+    syncInputUI()
     $('pads').hidden = mode !== 'race' || !touch
   }
+  const feedback = Afterburn.create({ $, text, reduced })
   const director = RaceCamera.create({ $, text, time, off, reduced })
   function state(m, entrance) {
     director.reset()
@@ -225,6 +245,7 @@
       b.className = i ? '' : 'go'
       $('options').append(b)
     })
+    $('panel').firstElementChild.scrollTop = 0
     $('options').firstChild?.focus({ preventScroll: true })
   }
   function loadRecord() {
@@ -232,8 +253,14 @@
     reported = false
     high = 0
     if (!key) return
+    const record = readRecord(key)
+    best = record?.best ?? null
+    high = record?.high ?? 0
+  }
+  function readRecord(id) {
     try {
-      const raw = sessionRecords.get(key) ?? JSON.parse(localStorage.getItem(key))
+      const raw = sessionRecords.get(id) ?? JSON.parse(localStorage.getItem(id))
+      let valid = null
       if (
         raw &&
         Number.isFinite(raw.time) &&
@@ -256,8 +283,8 @@
             (a[2] === 0 || a[2] === 1)
         )
       )
-        best = raw
-      if (Number.isSafeInteger(raw?.high)) high = raw.high
+        valid = raw
+      return { best: valid, high: Number.isSafeInteger(raw?.high) ? raw.high : 0 }
     } catch {}
   }
   try {
@@ -328,6 +355,8 @@
       }
       course.clear()
       delete course.userData.stockLines
+      delete course.userData.secondSigns
+      delete course.userData.waySigns
       delete course.userData.harbor
     }
     Pass.selectTrack(index)
@@ -386,8 +415,34 @@
       driveName +
       '</span>'
   }
-  let workshop
-  function preview(model, index, screen, rank, cups, contracts, spare) {
+  let workshop, secondBay, longStage
+  const trainAt = (t) =>
+    race?.chapter === 'relay' ? LongRuns.train(race, t) : Lumen.train(t, targetTime)
+  function preview(model, index, screen, rank, cups, contracts, spare, bayShot) {
+    if (screen === 'way') {
+      radio.workshop(false)
+      $('routeMap').hidden = true
+      if (workshop) workshop.group.visible = false
+      ;(longStage ??= window.buildLongStage()).set(model, bayShot)
+      modelId = model.id
+      p.tune = model.tune
+      revUntil = 0
+      return
+    }
+    if (longStage) {
+      longStage.dispose()
+      longStage = null
+    }
+    if (screen === 'second') {
+      radio.workshop(true)
+      $('routeMap').hidden = true
+      if (workshop) workshop.group.visible = false
+      ;(secondBay ??= window.buildSecondBay()).set(model, spare, bayShot)
+      modelId = model.id
+      p.tune = model.tune
+      revUntil = 0
+      return
+    }
     const inside = ['shop', 'studio', 'collection', 'story', 'lot'].includes(screen)
     radio.workshop(['shop', 'studio', 'collection'].includes(screen))
     if (!inside) changeTrack(index)
@@ -497,6 +552,31 @@
       renderer.render(scene, camera)
     }
     MidnightTicket.save({ frame, id: modelId })
+  }
+  function printBay(profile, slot) {
+    const trip = desk.screen === 'way'
+    const studio = trip ? longStage : secondBay
+    if (!studio || (!trip && (!profile.garage.rookery || desk.screen !== 'second'))) return
+    const print = trip ? window.RoadPrint : window.GaragePrint
+    print(
+      profile,
+      slot,
+      (draw) => {
+        // Render a fresh, full-width frame independent of the phone's orientation.
+        const target = renderer.getRenderTarget()
+        try {
+          renderer.setPixelRatio(1)
+          renderer.setSize(1920, 1080, false)
+          studio.frame(renderer, 0, true, 1920, 1080)
+          draw(renderer.domElement)
+        } finally {
+          renderer.setRenderTarget(target)
+          size()
+          studio.frame(renderer, 0, reduced.matches, w, h)
+        }
+      },
+      modelId
+    )
   }
   function garage(home = false) {
     reel = finishState = shot = null
@@ -670,16 +750,19 @@
     changeTrack(config.track)
     if (workshop) workshop.group.visible = false
     course.visible = true
-    const style =
-      config.mode === 'career' || config.mode === 'memory' || config.mode === 'test'
-        ? { ...config.car.style, number: desk.profile.identity?.number }
-        : config.car.style
+    const style = ['career', 'memory', 'test', 'second', 'way'].includes(config.mode)
+      ? { ...config.car.style, number: desk.profile.identity?.number }
+      : config.car.style
     car.configure(config.car.id, config.car.paint, undefined, config.car.plate, style)
     modelId = config.car.id
     // Everyone in a live room sees the same train or ship, regardless of car.
     const timetable = config.mode === 'live' ? Club.spec('vesper') : config.car
     targetTime =
-      shown === 3 ? Lumen.target(timetable.tune) : shown === 2 ? Club.hornTarget(timetable) : 0
+      shown === 3
+        ? config.schedule || Lumen.target(timetable.tune)
+        : shown === 2
+          ? Club.hornTarget(timetable)
+          : 0
     const challenger = config.mode === 'career' ? config.d : (config.invite?.driver ?? config.level)
     rivalName = config.opponent?.name || 'Astra'
     if (config.mode === 'live') {
@@ -690,23 +773,29 @@
       })
     } else
       rival.configure(
-        config.rematch
-          ? config.car.id
-          : config.grid
-            ? 'solstice'
-            : Club.cars[[0, 3, 4, 5, 6, 6][challenger]].id,
+        config.rivalCar ||
+          (config.mode === 'second'
+            ? 'comet'
+            : config.rematch
+              ? config.car.id
+              : config.grid
+                ? 'solstice'
+                : Club.cars[[0, 3, 4, 5, 6, 6][challenger]].id),
         undefined,
         config.opponent
       )
     ghost.configure(config.ghostId || config.car.id)
-    key =
-      config.mode === 'memory' ||
-      config.mode === 'live' ||
-      config.mode === 'duel' ||
-      config.mode === 'free' ||
-      config.mode === 'test' ||
-      config.mode === 'descent' ||
-      config.mill
+    key = config.event
+      ? Afterburn.key(config.slot, config.event)
+      : config.mode === 'memory' ||
+          config.mode === 'live' ||
+          config.mode === 'duel' ||
+          config.mode === 'free' ||
+          config.mode === 'test' ||
+          config.mode === 'descent' ||
+          config.mode === 'second' ||
+          config.mode === 'way' ||
+          config.mill
         ? null
         : [
             'treehouse:midnight:v' + GhostTape.recordVersion(config),
@@ -728,10 +817,13 @@
                 ? [config.grid ? 4 : 2, MotorField.record(config.traffic), config.level].join('-')
                 : '',
           ].join(':')
+    if (key) key = desk.recordKey(key, config.slot)
     loadRecord()
+    if (config.event && best && !desk.matchGhost(config.slot, config.event, best.time)) best = null
     start()
   }
   function resetField() {
+    feedback.reset()
     meridianTime = 0
     if (race.mode === 'live') {
       field = race.timeline
@@ -756,6 +848,9 @@
       return
     }
     if (race.mode === 'career' && race.settled) race = { ...race, settled: false, repeated: true }
+    if (race.mode === 'way' && race.settled) race = { ...race, settled: false, passed: false }
+    if (race.mode === 'second' && race.settled)
+      race = { ...race, settled: false, returnToBuild: false, fit: false }
     reel = MotorHighlights.tape()
     finishState = shot = null
     p = spawn()
@@ -764,7 +859,8 @@
     p.tune = { ...race.car.tune }
     tape = race.mode === 'trial' ? GhostTape.record(race.track, race.car.id) : null
     if (race.mill) p.s = PineRun.start
-    mountain = shown === 1 ? PineRun.begin(p.tune, race.mill) : null
+    mountain =
+      shown === 1 ? PineRun.begin(p.tune, race.mode === 'second' ? !!race.from : race.mill) : null
     stockTrace =
       (race.mode === 'mill' || race.mode === 'descent') && desk.showStock
         ? MillReport.run(race.mode, race.slot, race.car.id, 0)
@@ -780,21 +876,24 @@
       p = { ...race.lineup }
       r = rivals[0]
     } else Racing.setup(r, race.level, tune, race.track)
+    wayRun = race.mode === 'way' ? LongRuns.begin(race, p, r, course) : null
+    secondRun = race.mode === 'second' ? SecondRuns.begin(race, p, r, course) : null
     if (race.mode === 'career') Racing.champion(r, race)
     if (race.invite?.driver === 2) {
       r.driver.route = 0
       r.driver.fixedRoute = true
     }
     resetField()
-    splits = race.mill
-      ? []
-      : shown === 1
-        ? [1370, Pass.join, PineRun.finish]
-        : shown === 3
-          ? [Pass.join, 3660]
-          : shown === 2
-            ? [Pass.join, 3470]
-            : [Pass.tunnelEnd, Pass.join, 3470]
+    splits =
+      race.mill || secondRun || wayRun
+        ? []
+        : shown === 1
+          ? [1370, Pass.join, PineRun.finish]
+          : shown === 3
+            ? [Pass.join, 3660]
+            : shown === 2
+              ? [Pass.join, 3470]
+              : [Pass.tunnelEnd, Pass.join, 3470]
     pierTime = branchPeak = exitSpeed = mergeTime = rivalMerge = 0
     lap = []
     count = 2.4
@@ -821,7 +920,10 @@
   }
   function pause() {
     if (mode !== 'race') return
-    if (live) return live.exitMenu()
+    if (live) {
+      off()
+      return live.exitMenu()
+    }
     dialog(
       'pause',
       driveName,
@@ -841,7 +943,7 @@
   }
   function how() {
     const steer = touch
-      ? 'Hold <strong>GAS</strong> and steer. Slide onto DRIFT, then back to GAS.'
+      ? '<span id="touchGuide">' + stick.guide + '</span>'
       : 'Use <strong>W A S D</strong> or the <strong>arrow keys</strong> to drive. Brake with S or ↓ before sharp bends.'
     dialog(
       'help',
@@ -877,7 +979,15 @@
     const trial = race.mode === 'trial',
       drift = race.mode === 'drift',
       duel = race.mode === 'duel'
-    const fresh = !!key && (!best || p.time < best.time)
+    const order = race.grid ? Lumen.standings(p, r, field.racers, rivalName) : null
+    const place = order ? order.findIndex((x) => x.index === 0) : null
+    const won = !race.solo && (order ? place === 0 : !r.done || p.time < r.time)
+    const cleared = race.event && won && Afterburn.met(race.event, p.bestLinks, feedback.near)
+    const eventTime = race.event && desk.eventBest(race.slot, race.event)
+    const fresh =
+      !!key &&
+      (!race.event || (cleared && (!eventTime || p.time < eventTime))) &&
+      (!best || p.time < best.time)
     const newScore = drift && points > high
     if (fresh || newScore) {
       high = Math.max(high, points)
@@ -890,16 +1000,14 @@
         reported = true
       }
     }
-    const order = race.grid ? Lumen.standings(p, r, field.racers, rivalName) : null
-    const place = order ? order.findIndex((x) => x.index === 0) : null
-    const won = !race.solo && (order ? place === 0 : !r.done || p.time < r.time)
+    if (fresh && race.event) desk.saveEvent(race.slot, race.event, p.time)
     const other = r.done
       ? rivalName +
         ' finished ' +
         abs(p.time - r.time).toFixed(2) +
         ' s ' +
         (won ? 'behind.' : 'ahead.')
-      : rivalName + ' was ' + Math.ceil(finish - r.s) + ' m behind.'
+      : rivalName + ' was ' + Math.ceil(finish - r.s).toLocaleString('en-US') + ' m behind.'
     const receipt = desk.settle(race, {
       done: true,
       time: p.time,
@@ -915,15 +1023,16 @@
     let label = fresh ? 'Personal best' : driveName,
       title = won ? 'First place' : 'Second place',
       detail = other
+    const stat = (value, label) => '<span><b>' + value + '</b><small>' + label + '</small></span>'
+    let trialWin = false
     const stats =
-      routeName(p.lane) +
-      ' · ' +
+      '<span class="finishStats">' +
+      stat(routeName(p.lane), 'Route') +
       (mountain
-        ? mountain.report(p).clean + '/4 clean hairpins'
-        : Math.round(p.best) + ' m best drift') +
-      ' · ' +
-      p.bestLinks +
-      '× chain'
+        ? stat(mountain.report(p).clean + '/4', 'Clean hairpins')
+        : stat(Math.round(p.best) + ' m', 'Best drift')) +
+      stat(p.bestLinks + '×', 'Best chain') +
+      '</span>'
     let extra = reported
       ? 'Ghost saved for this session only.'
       : 'Your fastest ghost will join the next run.'
@@ -932,6 +1041,7 @@
       // the device that recorded it. A new local ghost may still be slower.
       const prior = desk.trialBest(race) ?? Infinity
       const record = fresh && Math.floor(p.time * 100) < prior
+      trialWin = record
       title = record ? 'Personal best' : 'Time trial'
       label = driveName
       detail = 'Best ' + TrackMastery.format(min(prior, Math.floor(best.time * 100)))
@@ -939,6 +1049,7 @@
       if (race.challenge) {
         // Judge a challenge at the hundredth shown on both clocks.
         const delta = (Math.floor(p.time * 100) - Math.floor(race.challenge.time * 100)) / 100
+        trialWin = delta < 0
         title = delta === 0 ? 'Dead heat' : delta < 0 ? 'Ghost beaten' : 'Ghost wins'
         detail =
           (race.challenge.apex ? 'Apex ' : race.challenge.astra ? 'Astra ' : 'Ghost ') +
@@ -986,37 +1097,47 @@
     if (receipt) {
       if (receipt.trophy) title = race.cup.name + ' cup'
       if (race.rematch && won) title = 'Midnight Society'
-      label = race.title + ' / +' + Club.cash(receipt.amount)
+      label = race.title + ' / ' + driveName
+      const bonuses = [
+        ['Cup bonus', receipt.bonus],
+        [race.cup.sponsor, receipt.sponsor],
+        ['★ Pro', receipt.proBonus],
+        ['Pier', receipt.dockBonus],
+      ].filter(([, value]) => value > 0)
+      const breakdown = bonuses.length
+        ? [['Purse', receipt.payout], ...bonuses]
+            .map(([label, value]) => label + ' ' + Club.cash(value))
+            .join(' · ')
+        : ''
       extra =
-        (receipt.bonus ? 'Cup bonus ' + Club.cash(receipt.bonus) + ' · ' : '') +
-        (receipt.sponsor ? race.cup.sponsor + ' +' + Club.cash(receipt.sponsor) + ' · ' : '') +
-        (receipt.proBonus ? '★ Pro +' + Club.cash(receipt.proBonus) + ' · ' : '') +
-        (receipt.dockBonus
-          ? 'Pier +' +
-            Club.cash(receipt.dockBonus) +
-            (receipt.paintUnlocked ? ' · Aurora paint unlocked' : '') +
-            ' · '
-          : '') +
-        'Wallet ' +
+        '<span class="finishPay"><span>Earned <b>+' +
+        Club.cash(receipt.amount) +
+        '</b></span><span>Wallet <b>' +
         Club.cash(receipt.money) +
-        '<br>' +
-        Society.report(desk.profile, race, receipt) +
+        '</b></span></span>' +
+        (breakdown ? '<span class="finishBreakdown">' + breakdown + '</span>' : '') +
+        (receipt.paintUnlocked ? 'Aurora paint unlocked<br>' : '') +
+        '<span class="finishStandings">' +
+        Society.report(desk.profile, race, receipt)
+          .split('<br>')
+          .map((line, index) => (index ? '<span class="partner">' + line + '</span>' : line))
+          .join('') +
+        '</span>' +
         (race.rematch
           ? ''
-          : '<br>' +
-            (receipt.trophy
-              ? race.round === 14
-                ? 'Astra · “Pull over at the lookout. I’ll show you that photo.”'
-                : race.round === 11
-                  ? 'Astra · “Meet me at Sunbreak. Check the bench before you leave.”'
-                  : race.opponent.name + ' left something on your workbench.'
-              : !won && race.mustWin
-                ? race.final
-                  ? 'Win the final to take the cup.'
-                  : 'Win this heat to advance.'
-                : receipt.advanced
-                  ? 'Next round open.'
-                  : 'Purse paid.'))
+          : receipt.trophy
+            ? race.round === 14
+              ? 'Astra · “Pull over at the lookout. I’ll show you that photo.”'
+              : race.round === 11
+                ? 'Astra · “Meet me at Sunbreak. Check the bench before you leave.”'
+                : race.opponent.name + ' left something on your workbench.'
+            : !won && race.mustWin
+              ? race.final
+                ? 'Win the final to take the cup.'
+                : 'Win this heat to advance.'
+              : receipt.advanced
+                ? 'Next round open.'
+                : 'Purse paid.')
       if (desk.temporary) extra += ' · Session only'
     }
     let shift
@@ -1059,8 +1180,22 @@
       extra =
         field.passes +
         (field.passes === 1 ? ' clean pass · ' : ' clean passes · ') +
+        (feedback.near ? feedback.summary() + ' · ' : '') +
         field.hits +
         (field.hits === 1 ? ' traffic contact' : ' traffic contacts')
+    if (race.event) {
+      label = 'Afterburn / ' + race.title
+      title = cleared ? (fresh ? 'New best' : 'Race cleared') : won ? 'Target missed' : 'Try again'
+      const mark = Afterburn.objective(race.event, p.bestLinks, feedback.near)
+      const previous = best?.time || eventTime
+      const record = previous && !fresh ? ' · Best ' + time(previous) : ''
+      extra = cleared
+        ? '✓ ' + race.title + ' cleared'
+        : (won ? '✓ Win' : 'Win required') + ' · ' + mark
+      if (feedback.near) extra += ' · ' + feedback.summary()
+      extra += record + (reported ? ' · Session only' : '')
+      if (!race.grid) detail = won ? 'First place' : 'Second place'
+    }
     const lead = duel
       ? race.player === 1
         ? ['Driver 2 · Start', () => launch({ ...race, player: 2, first: p.time })]
@@ -1094,6 +1229,20 @@
         receipt && receipt.advanced ? start : () => garage(),
       ],
     ]
+    if (race.event) {
+      buttons[3] = ['Event list', () => garage()]
+      if (cleared) {
+        const final = race.event === Afterburn.events.at(-1)
+        buttons[0] = [
+          final ? 'Event list' : 'Next race',
+          () => {
+            garage()
+            if (!final) desk.nextHeat()
+          },
+        ]
+        buttons[3] = ['Race again', start]
+      }
+    }
     if (receipt?.trophy && race.round < 14)
       buttons[0] = ['Visit workbench', () => openPromotion(race.d + 1)]
     if (receipt?.advanced && race.round === 14)
@@ -1163,21 +1312,62 @@
       'result',
       label,
       title,
-      '<strong>' +
+      '<span class="finishTime"><strong>' +
         time(p.time) +
-        '</strong> &nbsp; ' +
+        '</strong><span>' +
         detail +
-        '<br>' +
+        '</span></span>' +
+        stats +
         pierResult +
         transit +
-        stats +
-        '<br><span class="receipt">' +
+        '<span class="receipt">' +
         extra +
         '</span>',
       buttons
     )
-    if (won || (trial && fresh) || shift?.fresh) director.celebrate()
-    radio.play((shift ? shift.fresh : won || race.solo) ? 'win' : 'finish')
+    const celebrate = race.event ? cleared : won || trialWin || shift?.fresh || newScore
+    finishState.won = !!celebrate
+    director.present(p, race, title, celebrate)
+    if (celebrate) director.celebrate()
+    radio.play(celebrate ? 'win' : 'finish')
+  }
+  function endWay(data) {
+    const { title, body, next } = desk.settleWay(race, data)
+    const actions = data.won
+      ? [
+          [next, () => garage()],
+          ['Race again', start],
+        ]
+      : [
+          ['Retry', start],
+          ['Back to the car', () => garage()],
+        ]
+    dialog('result', Club.getCar(race.chapter).name + '  /  ' + race.title, title, body, actions)
+    director.present(p, race, title, data.won, { clock: data.time })
+    if (data.won) director.celebrate()
+    radio.play(data.won ? 'win' : 'finish')
+  }
+  function endSecond(data) {
+    const { title, body } = desk.settleSecond(race, data)
+    const advance = race.fit
+      ? ['Fit the panels', 'Wire the lights', 'Back to the mill'][race.second]
+      : race.second === 2
+        ? 'Back to the mill'
+        : 'Next test'
+    const retry = ['Retry', start]
+    const back = ['Workbench', () => garage()]
+    const switchSetup = [
+      race.part === 'brake' ? 'Try sport tires' : 'Try track brakes',
+      () => desk.swapSetup(race),
+    ]
+    const actions = data.won
+      ? [[advance, () => garage()], race.second === 0 ? switchSetup : ['Race again', start]]
+      : [retry, back]
+    if (!data.won && race.second === 0) actions.push(switchSetup)
+    dialog('result', 'Second Keys  /  ' + race.title, title, body, actions)
+    director.present(p, race, title, data.won, { clock: data.time })
+    if (data.won) director.celebrate()
+    radio.play(data.won ? 'win' : 'finish')
   }
   function endTest() {
     const other = desk.compare(race, { pierTime, exitSpeed, lane: p.lane })
@@ -1196,11 +1386,11 @@
       'result',
       'Test drive / ' + routeName(p.lane),
       race.title,
-      '<strong>' +
+      '<span class="finishTime"><strong>' +
         pierTime.toFixed(2) +
-        ' s to the pier</strong> · ' +
+        ' s</strong><span>At the pier · ' +
         exitSpeed +
-        ' km/h at the merge<br>' +
+        ' km/h at the merge</span></span><br>' +
         comparison +
         '<br><span class="receipt">Free test · Your car is unchanged.</span>',
       [
@@ -1209,6 +1399,7 @@
         ['Test bench', () => garage()],
       ]
     )
+    director.present(p, race, 'At the pier', false, { clock: pierTime })
   }
   function endMill(before) {
     const stats = mountain.report(p)
@@ -1243,7 +1434,6 @@
       MillReport.report(race, stats, record, other, desk.temporary),
       actions
     )
-    $('panel').firstElementChild.scrollTop = 0
   }
   function watch() {
     reel.play()
@@ -1256,6 +1446,7 @@
     ;({ p, r, brake } = finishState)
     shot = null
     state('result')
+    director.present(p, race, '', finishState.won, { still: true })
     $('options').children[1].focus({ preventScroll: true })
   }
   function playback(delta) {
@@ -1302,7 +1493,7 @@
       throttle: gas,
       brake,
       steering,
-      drift: held('Space', 'ShiftLeft', 'ShiftRight'),
+      drift: sliding(),
     }
     tape?.push(input)
     if (field) field.step(input)
@@ -1319,9 +1510,18 @@
     }
     heatPeak = p.combo
     tick++
+    feedback.observe(p, field, tick)
     if (mountain) {
       mountain.step(p, brake, p.impacts !== prev)
+      if (secondRun) {
+        const outcome = secondRun.step(p, r, before, rivalBefore, mountain)
+        if (outcome) return endSecond(outcome)
+      }
       if (race.mill && p.s >= PineRun.finish) return endMill(before)
+    }
+    if (wayRun) {
+      const outcome = wayRun.step(p, r, before, rivalBefore, mountain)
+      if (outcome) return endWay(outcome)
     }
     if (shown === 2) {
       if (p.s >= Pass.commit && p.s < Pass.rejoin) branchPeak = max(branchPeak, p.speed * 3.6)
@@ -1375,15 +1575,19 @@
     const horn = $('horn')
     const active =
       docks &&
+      !wayRun &&
       ((pierTime ? p.time - pierTime < 3.4 : p.s < Club.pierStation) ||
         (p.time >= targetTime && p.time < targetTime + 1.4))
     horn.hidden = !active
     const city = shown === 3
-    const schedule = city && (meridianTime ? p.time - meridianTime < 3 : p.s < Lumen.gate)
+    const schedule =
+      city &&
+      !(wayRun && race.leg === 1) &&
+      (meridianTime ? p.time - meridianTime < 3 : p.s < Lumen.gate)
     $('lumen').hidden = !schedule
     $('splitTime').hidden = active || schedule || p.time >= splitUntil
     if (schedule) {
-      const ahead = p.s - Lumen.train(p.time, targetTime).front
+      const ahead = p.s - trainAt(p.time).front
       const gap = targetTime - meridianTime
       $('lumen').classList.toggle('ahead', meridianTime ? gap >= 0 : ahead >= 0)
       text(
@@ -1391,12 +1595,23 @@
         meridianTime
           ? (gap >= 0 ? 'Beat train by ' : 'Behind by ') + abs(gap).toFixed(2) + ' s'
           : !tick
-            ? 'Meridian · ' + targetTime.toFixed(1) + ' s'
+            ? (wayRun && race.leg === 0 ? 'Signal · ' : 'Meridian · ') +
+              targetTime.toFixed(1) +
+              ' s'
             : Math.round(abs(ahead)) + ' m ' + (ahead < 0 ? 'ahead' : 'behind')
       )
     }
-    $('passes').hidden = !race.traffic
-    if (race.traffic)
+    $('passes').hidden = !race.traffic && !race.event
+    const targetMet = race.event && Afterburn.met(race.event, p.bestLinks, feedback.near)
+    $('passes').classList.toggle('met', !!targetMet)
+    if (race.event)
+      text(
+        'passes',
+        targetMet
+          ? '✓ Target · Win the race'
+          : Afterburn.objective(race.event, p.bestLinks, feedback.near)
+      )
+    else if (race.traffic)
       text(
         'passes',
         field.passes + ' clean · ' + field.hits + (field.hits === 1 ? ' hit' : ' hits')
@@ -1432,7 +1647,7 @@
     const near = order?.[rank ? rank - 1 : 1]
     const other = near?.state || r
     const lead = p.s >= other.s,
-      m = finish - p.s,
+      m = (secondRun || wayRun ? race.to : finish) - p.s,
       delta = Math.round(abs(p.s - other.s))
     const section = city
       ? Lumen.section(p)
@@ -1470,7 +1685,7 @@
     const ghostS =
       (stockTrace || race.challenge)?.lap?.[Math.floor(tick / 6)]?.[0] ??
       (race.mill ? PineRun.finish : finish)
-    text('sector', section)
+    text('sector', wayRun ? wayRun.hint(p) : secondRun ? secondRun.hint(p) : section)
     text(
       'gap',
       race.challenge
@@ -1501,24 +1716,31 @@
     text('timer', time(p.time))
     text(
       'remaining',
-      race.mill
-        ? Math.ceil(PineRun.finish - p.s) + ' m to bridge'
-        : race.mode === 'test'
-          ? Math.ceil(Club.pierStation - p.s) + ' m to pier'
-          : Math.ceil(m) + ' m to go'
+      secondRun && race.second < 2
+        ? Math.ceil(m) + ' m to bridge'
+        : race.mill
+          ? Math.ceil(PineRun.finish - p.s) + ' m to bridge'
+          : race.mode === 'test'
+            ? Math.ceil(Club.pierStation - p.s) + ' m to pier'
+            : Math.ceil(m) + ' m to go'
     )
     text('km', Math.round(p.speed * 3.6) + '')
     text('gear', 'G' + p.gear)
     $('meter').firstElementChild.style.width = clamp(p.speed / p.tune.top) * 100 + '%'
-    const progress = race.mill
-      ? (p.s - PineRun.start) / (PineRun.finish - PineRun.start)
-      : p.s / finish
+    const progress =
+      secondRun || wayRun
+        ? (p.s - race.from) / (race.to - race.from)
+        : race.mill
+          ? (p.s - PineRun.start) / (PineRun.finish - PineRun.start)
+          : p.s / finish
     $('you').style.left = $('course').style.width = clamp(progress) * 100 + '%'
     $('bot').style.left =
       clamp(
-        stockTrace && race.mill
-          ? (ghostS - PineRun.start) / (PineRun.finish - PineRun.start)
-          : (race.challenge || stockTrace ? ghostS : r.s) / finish
+        secondRun || wayRun
+          ? (r.s - race.from) / (race.to - race.from)
+          : stockTrace && race.mill
+            ? (ghostS - PineRun.start) / (PineRun.finish - PineRun.start)
+            : (race.challenge || stockTrace ? ghostS : r.s) / finish
       ) *
         100 +
       '%'
@@ -1551,54 +1773,46 @@
       text('loadLabel', note.grip === 'over' ? 'Slide' : note.grip === 'edge' ? 'Limit' : 'Load')
     }
     const slowing = (docks || city) && p.speed > safe - 2 && safe < p.tune.top - 2
+    const auto = touch && stick.auto
+    const needsGo = auto && !cruising
+    text('driveAction', needsGo ? 'GO' : 'DRIFT')
+    $('pedals').classList.toggle('launch', needsGo)
     const hint = count
       ? Math.ceil(count)
-      : !tick
-        ? touch
-          ? 'Hold GAS to launch'
-          : 'Hold ↑ or W to launch'
-        : p.time < 0.8
-          ? 'GO'
-          : p.s > Pass.split - 250 && p.s < Pass.commit
-            ? docks
-              ? '← Quay     /     Yard →'
-              : city
-                ? '← Skyway    /    Arcade →'
-                : '← Ridge     /     Service →'
-            : slowing
-              ? 'Brake · ' + Math.round(safe * 3.6) + ' km/h'
-              : p.s >= Pass.commit && p.s < Pass.commit + 65
-                ? routeName(p.lane)
-                : m < 190 && m > 50
-                  ? 'Finish ahead'
-                  : !docks && !city && abs(path(p.s + p.speed * 1.26, p.lane).k) > 0.01
-                    ? path(p.s + p.speed * 1.26, p.lane).k < 0
-                      ? '❮❮   Brake left'
-                      : 'Brake right   ❯❯'
-                    : ''
+      : needsGo
+        ? tick
+          ? 'Tap GO to accelerate'
+          : 'Tap GO to launch'
+        : !tick
+          ? touch
+            ? auto
+              ? 'Ready'
+              : 'Hold GAS to launch'
+            : 'Hold ↑ or W to launch'
+          : p.time < 0.8
+            ? 'GO'
+            : p.s > Pass.split - 250 && p.s < Pass.commit
+              ? docks
+                ? '← Quay     /     Yard →'
+                : city
+                  ? '← Skyway    /    Arcade →'
+                  : '← Ridge     /     Service →'
+              : slowing
+                ? 'Brake · ' + Math.round(safe * 3.6) + ' km/h'
+                : p.s >= Pass.commit && p.s < Pass.commit + 65
+                  ? routeName(p.lane)
+                  : m < 190 && m > 50
+                    ? 'Finish ahead'
+                    : !docks && !city && abs(path(p.s + p.speed * 1.26, p.lane).k) > 0.01
+                      ? path(p.s + p.speed * 1.26, p.lane).k < 0
+                        ? '❮❮   Brake left'
+                        : 'Brake right   ❯❯'
+                      : ''
     text('hint', note ? '' : String(hint))
     $('hint').classList.toggle('braking', slowing && !count)
     $('hint').classList.toggle('big', !!count || hint === 'GO')
     $('hint').classList.toggle('launch', !count && !tick)
-    text(
-      'boost',
-      p.scrape
-        ? 'Barrier'
-        : p.scrub > 0.15
-          ? 'Losing grip'
-          : p.boost && p.heat <= 0.23
-            ? (p.links > 1 ? p.links + '× link · ' : '') + 'Boost  »'
-            : p.drift > 0.38 || p.heat > 0.23
-              ? 'Drift   ' +
-                Math.round(p.combo) +
-                ' m' +
-                (p.heat > 0.23 ? '   ·   Release to boost' : '')
-              : p.s > 102 && p.s < 256
-                ? touch
-                  ? 'Hold DRIFT in a turn'
-                  : 'Hold Space in a turn'
-                : ''
-    )
+    feedback.paint(p, touch, needsGo)
   }
   function drawGhost() {
     const opponent = stockTrace || race.challenge || best
@@ -1666,6 +1880,16 @@
       chapter.frame(sec, calm, w, h)
       return
     }
+    if (menu && desk.screen === 'way' && longStage) {
+      longStage.frame(renderer, sec, calm, w, h)
+      fx.clearRect(0, 0, w, h)
+      return
+    }
+    if (menu && desk.screen === 'second' && secondBay) {
+      secondBay.frame(renderer, sec, calm, w, h)
+      fx.clearRect(0, 0, w, h)
+      return
+    }
     const driving = mode === 'race' || mode === 'pause'
     const bumper = driving && !focus && cameraIndex === 2
     const wide = driving && !focus && cameraIndex === 1
@@ -1700,7 +1924,9 @@
       camera.setViewOffset(
         w,
         h,
-        portrait ? 0 : (deck ? -0.204 : -0.175) * w,
+        portrait
+          ? 0
+          : (desk.screen === 'afterburn' && h <= 530 ? -0.245 : deck ? -0.204 : -0.175) * w,
         (coast && deck
           ? portrait
             ? -0.35
@@ -1733,10 +1959,10 @@
         camera.fov = portrait ? Math.max(58, 39 / camera.aspect) : 42
         camera.setViewOffset(w, h, 0, h * (portrait ? 0.08 : 0.08), w, h)
       }
-    } else if (focus && !calm && (focus.grid || focus.phase !== undefined)) {
+    } else if (focus && (focus.solo || (!calm && (focus.grid || focus.phase !== undefined)))) {
       camera.clearViewOffset()
       sky.rotation.y = PI + 0.17
-      director.lens(camera, p, portrait)
+      director.lens(camera, p, portrait, w, h)
     } else if (shot && !calm) {
       camera.clearViewOffset()
       sky.rotation.y = PI + 0.17
@@ -1790,12 +2016,7 @@
     if (shown === 1 && !interior) course.userData.blackpine?.(p.s, t, calm)
     if (shown === 3 && !interior) {
       course.userData.glass?.(p.s, t, calm)
-      express(
-        menu ? p.s + (portrait ? 13 : 22) : Lumen.train(p.time, targetTime).front,
-        p.s,
-        t,
-        calm
-      )
+      express(menu ? p.s + (portrait ? 13 : 22) : trainAt(p.time).front, p.s, t, calm)
     }
     if (shown === 2)
       course.userData.harbor?.(
@@ -1823,28 +2044,23 @@
         else model.setLive(p, remote, t, bumper)
       }
     } else {
-      rival.group.visible = !menu && !race?.solo && abs(p.s - r.s) < 250 && r.s < finish
+      rival.group.visible =
+        !menu && !focus?.solo && !race?.solo && abs(p.s - r.s) < 250 && r.s < finish
       if (rival.group.visible) rival.set(r, t, r.brake)
     }
-    motorcade(menu ? null : shot?.field || field, p, t)
+    motorcade(menu || focus?.solo ? null : shot?.field || field, p, t)
     ghost.group.visible = false
     const racing = mode === 'race' || mode === 'pause'
     if (course.userData.stockLines) course.userData.stockLines.visible = racing && !!stockTrace
+    if (course.userData.waySigns) course.userData.waySigns.visible = !menu && race?.mode === 'way'
+    if (course.userData.secondSigns)
+      course.userData.secondSigns.visible = !menu && race?.mode === 'second'
     if (racing && !focus && (stockTrace?.lap || race?.challenge || best)) drawGhost()
     renderer.render(scene, camera)
     fx.clearRect(0, 0, w, h)
     director.confetti(fx, w, h)
     if (live && driving && !focus) driverMarkers(bumper)
     if (!menu && !focus) {
-      if (!shot && p.heat > 0.03) {
-        const span = Math.min(w * 0.23, 280),
-          x = (w - span) / 2,
-          y = h * (touch ? 0.83 : 0.884)
-        fx.fillStyle = '#0e1020bb'
-        fx.fillRect(x, y, span, 5)
-        fx.fillStyle = p.heat > 0.23 ? '#deff62' : '#ff7945'
-        fx.fillRect(x, y, span * p.heat, 5)
-      }
       if (!calm && !shot && !bumper) wake()
     }
     if (
@@ -1855,10 +2071,11 @@
     )
       return
     const speed = p.speed / 64
-    fx.strokeStyle = '#dfefff41'
-    fx.lineWidth = 0.82
+    const downpour = race?.mode === 'second' && race.second === 2
+    fx.strokeStyle = downpour ? '#e1efff58' : '#dfefff41'
+    fx.lineWidth = downpour ? 1.03 : 0.82
     fx.beginPath()
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < (downpour ? 450 : 260); i++) {
       const n = ((i * 83.77 + ((i % 17) + 45) * t * 0.75) % (w + 130)) - 75
       const v = ((i * 63.39 + t * (419 + (i % 21) * 13)) % (h + 54)) - 34
       const dx = (n - w / 2) * speed * 0.042,
@@ -1977,7 +2194,7 @@
         throttle: pedal(),
         brake,
         steering: Number(held('ArrowRight', 'KeyD')) - Number(held('ArrowLeft', 'KeyA')),
-        drift: held('Space', 'ShiftLeft', 'ShiftRight'),
+        drift: sliding(),
       },
       stick.active ? stick.sample : null
     )
@@ -2000,10 +2217,19 @@
     rivalName = race.opponents[max(nearest, 0)].label
     count = frame.count
     tick = frame.tick
+    if (frame.lost && cruising) off()
+    if (!frame.lost) feedback.observe(p, field, tick)
     hud()
     if (nearest < 0) text('gap', 'Last driver running')
     if (frame.message) {
-      text('hint', frame.message)
+      text(
+        'hint',
+        frame.message === 'Hold gas' && touch && stick.auto
+          ? cruising
+            ? 'Ready'
+            : 'Tap GO'
+          : frame.message
+      )
       $('hint').classList.toggle('big', frame.message.length <= 2)
       $('hint').classList.remove('braking', 'launch')
     }
@@ -2027,7 +2253,8 @@
           director.update(race, null, count, rivalName)
         }
       }
-      if (!['pause', 'result'].includes(mode)) elapsed += delta
+      const rolling = mode === 'result' && director.animateFinish(delta)
+      if (rolling || !['pause', 'result'].includes(mode)) elapsed += delta
       if (mode === 'garage') desk.tick(delta, reduced.matches)
       if (delta > 0.038) slow++
       else slow = max(0, slow - 0.5)
@@ -2090,6 +2317,11 @@
     if (document.querySelector('dialog[open]')) return
     if (mode === 'lobby' && e.target.matches?.('select,input')) return
     if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (director.finishing && ['Enter', 'Space', 'Escape', 'KeyP'].includes(k)) {
+      e.preventDefault()
+      if (!e.repeat) director.reveal()
+      return
+    }
     if (mode === 'promotion') {
       if (!e.repeat && k === 'Escape') visit.skip()
       if (!e.repeat && k === 'KeyM') radio.toggle()
@@ -2151,6 +2383,7 @@
     b.onpointerdown = (e) => {
       e.preventDefault()
       b.setPointerCapture(e.pointerId)
+      if (touch && stick.auto && b.dataset.key === 'Space') cruising = true
       pads.set(e.pointerId, b.dataset.key)
       refreshPads()
     }
@@ -2161,6 +2394,7 @@
       let target = b,
         distance = Infinity
       for (const pad of b.parentElement.children) {
+        if (pad.hidden) continue
         const box = pad.getBoundingClientRect()
         const gap = abs(e.clientX - box.x - box.width / 2)
         if (gap < distance) {
@@ -2169,6 +2403,7 @@
         }
       }
       if (target.dataset.key !== pads.get(e.pointerId)) {
+        if (touch && stick.auto && target.dataset.key === 'Space') cruising = true
         pads.set(e.pointerId, target.dataset.key)
         refreshPads()
       }
@@ -2177,6 +2412,7 @@
       b.onpointercancel =
       b.onlostpointercapture =
         (e) => {
+          if (e.type === 'pointercancel' && pads.has(e.pointerId)) cruising = false
           pads.delete(e.pointerId)
           refreshPads()
         }
@@ -2201,8 +2437,10 @@
   })
   document.oncontextmenu = (e) => e.preventDefault()
   desk = window.Pit({
+    afterburnBest: (id) => readRecord(id)?.best?.time,
     promote: openPromotion,
     portrait: licensePortrait,
+    printBay,
     society: openSociety,
     launch,
     help: how,
@@ -2215,12 +2453,20 @@
   function shortcut() {
     if (live || mode !== 'garage') return
     if (LiveRace.auto) return connect()
+    if (location.hash === '#account' && window.Keeper) {
+      desk.go('drivers')
+      return window.Keeper.open()
+    }
+    if (location.hash === '#long-way-home' || Club.isTrip(location.hash.slice(1)))
+      return desk.openWay(location.hash.slice(1))
+    if (location.hash === '#second-keys') return desk.go('second')
     if (location.hash === '#drivers') return desk.go('drivers')
     if (location.hash === '#radio') return radio.open()
     if (location.hash === '#license') {
       if (desk.screen !== 'home') desk.go('home')
       return desk.openLicense()
     }
+    if (location.hash === '#afterburn') return desk.go('afterburn')
     if (location.hash === '#apex') desk.glass('apex')
     if (location.hash === '#rush') desk.glass(false, true)
     if (location.hash === '#summit') desk.blackpine(4, 4)

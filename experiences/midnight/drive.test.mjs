@@ -115,6 +115,59 @@ test('The short box pulls harder at low speed and shifts earlier on every car', 
   }
 })
 
+test('The dock hatch catches a flick faster than the touring car and both still chain', () => {
+  Pass.selectTrack(0)
+  function flick(id) {
+    const p = { ...spawn(), tune: Club.spec(id).tune, speed: 42, x: 0 }
+    function hold(steering, drift, ticks) {
+      for (let i = 0; i < ticks; i++) step(p, { steering, drift, throttle: true })
+      return p.slide
+    }
+    const entry = hold(1, true, 47)
+    const catchSlide = hold(-1, true, 16)
+    hold(-1, false, 1)
+    hold(-1, true, 51)
+    hold(1, false, 1)
+    assert.equal(p.bestLinks, 2)
+    assert.ok(p.boost > 0)
+    assert.equal(p.impacts, 0)
+    return { entry, catchSlide }
+  }
+  const hatch = flick('tern')
+  const gt = flick('relay')
+  flick('meridian')
+  assert.ok(hatch.entry > gt.entry + 2 && hatch.catchSlide < gt.catchSlide - 2)
+})
+
+test('Relay carries momentum under power while brake and drift still bleed speed', () => {
+  Pass.selectTrack(3)
+  function lift(relay, control) {
+    const tune = { ...Club.spec('relay').tune, relay }
+    const p = { ...spawn(), speed: tune.top, steer: 0.4, tune }
+    step(p, { throttle: true, steering: 0.4, ...control })
+    return p.speed
+  }
+  assert.ok(lift(true) > lift(false))
+  for (const control of [{ brake: true }, { drift: true }, { throttle: false }])
+    assert.equal(lift(true, control), lift(false, control))
+  Pass.selectTrack(0)
+})
+
+test('Meridian pace notes agree with tire load in the first Sunbreak sweep', () => {
+  Pass.selectTrack(4)
+  const tune = Club.spec('meridian').tune
+  const p = { ...spawn(), tune, s: 470 }
+  const limit = Pass.cornerSpeed(p)
+  const baseline = Pass.cornerSpeed({ ...p, tune: { ...tune, meridian: false } })
+  assert.ok(limit > baseline + 3 && limit < tune.top)
+  for (const speed of [limit - 0.1, limit + 0.1]) {
+    const car = { ...p, speed }
+    step(car, { throttle: true })
+    assert.equal(car.scrub > 0, speed > limit)
+  }
+  Pass.selectTrack(0)
+})
+
 test('A brake application ends boost and upgraded brakes shorten the stop', () => {
   function distance(parts) {
     const p = spawn()

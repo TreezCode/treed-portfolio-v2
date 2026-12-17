@@ -107,6 +107,66 @@
       '#ffc139',
       'The club flagship. Save the last gear for sunrise.',
     ],
+    [
+      'rookery',
+      'Rookery S',
+      'Rear-drive fastback',
+      4500,
+      1,
+      134,
+      58,
+      71,
+      1.12,
+      1.0,
+      1.04,
+      '#ed872e',
+      'A light tail and a long second gear. Catch the slide early and fire out of the bend.',
+    ],
+    [
+      'tern',
+      'Tern',
+      'Dock rally hatch',
+      9400,
+      2,
+      163,
+      59,
+      72,
+      1.18,
+      1.19,
+      1.12,
+      '#23e8c2',
+      'Short wheelbase and a quick rack. Flick it between the gates with short taps.',
+    ],
+    [
+      'relay',
+      'Relay GT',
+      'Long-wheelbase GT',
+      16500,
+      3,
+      195,
+      64,
+      79,
+      1.16,
+      1.08,
+      1.08,
+      '#9577ff',
+      'Turn in early. Long gears carry the boost down the expressway.',
+    ],
+    [
+      'meridian',
+      'Meridian',
+      'Lightweight exotic',
+      28500,
+      4,
+      226,
+      65,
+      80,
+      1.25,
+      1.19,
+      1.19,
+      '#fff2cf',
+      'Downforce builds with speed. Hold a steady line through the long sweeps.',
+    ],
   ].map(
     ([
       id,
@@ -129,7 +189,14 @@
       price,
       division,
       rating,
-      base: { cruise, top, power, grip, braking },
+      base: {
+        cruise,
+        top,
+        power,
+        grip,
+        braking,
+        ...(['rookery', 'tern', 'relay', 'meridian'].includes(id) ? { [id]: true } : {}),
+      },
       paint,
       note,
     })
@@ -419,6 +486,165 @@
     v && typeof v === 'object' && !Array.isArray(v) && alias(v.name) !== null
       ? identity(p, v)
       : null
+  // Progress lives on the driver, independent of cup positions and season length.
+  // Only a successful road test can advance the build. Replays can improve the slip.
+  // The Long Way Home is independent of the five championship tables.
+  // Keys are stable even if we add a chapter between two existing stops.
+  const trips = {
+    tern: ['tags', 'yard', 'ferry'],
+    relay: ['signal', 'voltage', 'express'],
+    meridian: ['light', 'air', 'home'],
+  }
+  const isTrip = (id) => Object.hasOwn(trips, id)
+  const raceNightCar = (id, extended = false) =>
+    !!getCar(id) && (extended || (!isTrip(id) && id !== 'rookery'))
+  const hasAccess = (p, id) => isTrip(id) && !!p.starter && rank(p) >= getCar(id).division
+  const stops = (p, id) =>
+    isTrip(id) ? trips[id].filter((k) => !!p.journey?.[id]?.times[k]).length : 0
+  const validRun = (time) => Number.isFinite(time) && time > 0 && time < 3600
+  function validPrice(id, price) {
+    return id === 'tern'
+      ? Number.isInteger(price) && price >= 7800 && price <= 9400 && price % 200 === 0
+      : isTrip(id) && price === getCar(id).price
+  }
+  function readJourney(p, source) {
+    if (!source || source.version !== 1) return
+    const book = { version: 1 }
+    for (const [id, keys] of Object.entries(trips)) {
+      if (!source[id] || !hasAccess(p, id)) continue
+      const times = {}
+      for (const key of keys) {
+        const best = source[id].times?.[key]
+        if (!validRun(best)) break
+        times[key] = best
+      }
+      book[id] = { times }
+      const price = source[id].price
+      if (Object.keys(times).length === keys.length && validPrice(id, price)) book[id].price = price
+    }
+    if (Object.keys(book).length > 1) p.journey = book
+  }
+  function openTrip(p, id) {
+    if (!hasAccess(p, id)) return false
+    p.journey ??= { version: 1 }
+    p.journey[id] ??= { times: {} }
+    return true
+  }
+  function recordTrip(p, race, result) {
+    const { chapter: id, leg } = race
+    if (
+      race.mode !== 'way' ||
+      !hasAccess(p, id) ||
+      !p.journey?.[id] ||
+      race.car?.id !== id ||
+      !Number.isInteger(leg) ||
+      !trips[id][leg] ||
+      leg > stops(p, id) ||
+      result.won !== true ||
+      !validRun(result.time)
+    )
+      return null
+    const key = trips[id][leg]
+    const times = p.journey[id].times
+    const previous = times[key]
+    const best = !previous || result.time < previous
+    if (best) times[key] = result.time
+    return { first: !previous, best, previous, time: times[key] }
+  }
+  // The falling board reserves a price. Only the signed sale spends money.
+  function buyTrip(p, id, price) {
+    if (
+      !hasAccess(p, id) ||
+      stops(p, id) !== 3 ||
+      p.garage[id] ||
+      !validPrice(id, price) ||
+      p.money < price
+    )
+      return false
+    p.journey[id].price = price
+    p.money -= price
+    p.garage[id] = {
+      paint: getCar(id).paint,
+      parts: [],
+      plate: { tern: 'LOT23', relay: 'LUMEN03', meridian: 'DAWN' }[id],
+    }
+    p.selected = id
+    return true
+  }
+  const checks = ['cold', 'line', 'mill']
+  function buildStage(p) {
+    return checks.filter((id) => p.second?.[id]).length
+  }
+  const number = (v, max = 1e9) => (Number.isSafeInteger(v) && v >= 0 && v <= max ? v : 0)
+  function readProject(input) {
+    if (!input || typeof input !== 'object' || input.version !== 1) return null
+    const project = { version: 1, part: input.part === 'grip' ? 'grip' : 'brake' }
+    for (const id of checks) {
+      const slip = input[id]
+      if (!Number.isFinite(slip?.time) || slip.time <= 0 || slip.time >= 3600) break
+      project[id] = {
+        time: slip.time,
+        clean: number(slip.clean, 4),
+        exit: number(slip.exit, 500),
+        brakeAt: slip.brakeAt == null ? null : number(slip.brakeAt, 1000),
+        part: slip.part === 'grip' ? 'grip' : 'brake',
+        starter: slip.starter === true,
+      }
+    }
+    return project
+  }
+  function discover(p) {
+    if (!p.starter || rank(p) < 1) return false
+    p.second ??= { version: 1, part: 'brake' }
+    return true
+  }
+  function recordProject(p, race, data) {
+    const n = race.second
+    if (
+      race.mode !== 'second' ||
+      race.settled ||
+      !p.second ||
+      !data.won ||
+      !Number.isInteger(n) ||
+      n < 0 ||
+      n >= checks.length ||
+      n > buildStage(p)
+    )
+      return null
+    const id = checks[n]
+    const old = p.second[id]
+    const slip = {
+      time: data.time,
+      clean: data.clean,
+      exit: data.exit,
+      brakeAt: data.brakeAt,
+      part: race.part,
+      starter: race.car.id === p.starter,
+    }
+    const next = readProject({ ...p.second, [id]: slip })
+    if (!next[id]) return null
+    race.settled = true
+    if (!old || slip.time < old.time) p.second = next
+    if (!old && n === 0) p.second.part = next[id].part
+    return { first: !old, best: !old || slip.time < old.time }
+  }
+  function takeKeys(p, part) {
+    const c = getCar('rookery')
+    if (
+      !p.starter ||
+      rank(p) < 1 ||
+      buildStage(p) !== 3 ||
+      p.garage.rookery ||
+      !['brake', 'grip'].includes(part) ||
+      p.money < c.price
+    )
+      return false
+    p.money -= c.price
+    p.second.part = part
+    p.garage.rookery = { paint: c.paint, parts: [part] }
+    p.selected = c.id
+    return true
+  }
   function restore(data) {
     if (!data || data.version !== 1 || !data.profile) return defaultProfile()
     const src = data.profile,
@@ -427,8 +653,11 @@
       if (src.starter === null) p.identity = readIdentity(p, src.identity)
       return p
     }
-    const number = (v, max = 1e9) => (Number.isSafeInteger(v) && v >= 0 && v <= max ? v : 0)
     p.round = number(src.round, 15)
+    const project = p.round >= 3 && readProject(src.second)
+    if (project) p.second = project
+    p.starter = src.starter
+    readJourney(p, src.journey)
     // Older saves already have their bays. Only resume an unfinished visit.
     if (p.round > 0 && p.round < 15 && src.handoff === p.round / 3 && p.round % 3 === 0)
       p.handoff = src.handoff
@@ -461,6 +690,8 @@
     for (const car of cars) {
       const item = src.garage?.[car.id]
       if (!item || car.division > rank(p)) continue
+      if (car.id === 'rookery' && buildStage(p) !== 3) continue
+      if (isTrip(car.id) && !p.journey?.[car.id]?.price) continue
       p.garage[car.id] = {
         paint: finishes(p).includes(item.paint) ? item.paint : car.paint,
         ...(item.style ? { style: appearance(item.style) } : {}),
@@ -473,7 +704,6 @@
       }
     }
     if (!p.garage[src.starter]) return defaultProfile()
-    p.starter = src.starter
     p.selected = getCar(src.selected) && p.garage[src.selected] ? src.selected : p.starter
     p.identity = readIdentity(p, src.identity)
     if (root.Society) p.homecoming = root.Society.restore(p, src.homecoming)
@@ -509,6 +739,7 @@
     }
   }
   function purchase(p, id) {
+    if (id === 'rookery' || isTrip(id)) return false
     const car = getCar(id)
     if (!car || p.garage[id] || p.money < car.price || rank(p) < car.division) return false
     p.money -= car.price
@@ -725,7 +956,9 @@
     test,
     driver,
   }))
-  const hornTarget = (car) => shifts.find((s) => s.id === car.id).horn
+  const hornTarget = (car) =>
+    shifts.find((s) => s.id === car.id)?.horn ??
+    { rookery: 51, tern: 48, relay: 45, meridian: 43 }[car.id]
   function evaluateShift(invite, result) {
     if (!result.done) return 0
     return (
@@ -767,6 +1000,18 @@
     rank,
     spec,
     purchase,
+    buildStage,
+    discover,
+    recordProject,
+    takeKeys,
+    trips,
+    isTrip,
+    raceNightCar,
+    hasAccess,
+    stops,
+    openTrip,
+    recordTrip,
+    buyTrip,
     install,
     career,
     finish,

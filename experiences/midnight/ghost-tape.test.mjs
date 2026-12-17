@@ -45,6 +45,14 @@ test('Every course replays both routes tick for tick after a file roundtrip', ()
     }
   }
 })
+test('All three Long Way Home chassis reproduce every recorded point on either fork', () => {
+  for (const id of ['tern', 'relay', 'meridian'])
+    for (const track of Club.tracks.keys())
+      for (const route of [0, 1]) {
+        const { file, expected } = run(track, id, route)
+        assert.deepEqual(GhostTape.read(file), expected)
+      }
+})
 test('On the Limit isolates only Blackpine, including traffic, and rejects old inputs before replay', () => {
   for (const track of [0, 1, 2, 3, 4]) {
     const version = GhostTape.recordVersion

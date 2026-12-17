@@ -100,11 +100,60 @@ test('Touch steering offers a working dry run and persists across the garage, he
   }
 })
 
+test('GO arms touch throttle, leaving DRIFT accelerates, brake takes priority and pause disarms', async (t) => {
+  const { page, fingers, center } = await cockpit(t)
+  await page.goto('http://localhost/game#apex')
+  await page.evaluate(() => {
+    const original = GhostTape.record
+    GhostTape.record = (...args) => {
+      const recorder = original(...args)
+      return {
+        ...recorder,
+        push(input) {
+          window.latest = input
+          recorder.push(input)
+        },
+      }
+    }
+  })
+  await page.tap('[data-action="race"]')
+  assert.equal(await page.isVisible('.gas'), false)
+  assert.equal(await page.textContent('#driveAction'), 'GO')
+  await page.tap('#pedals .drift')
+  await page.waitForFunction(() => +document.querySelector('#km').textContent > 75)
+  assert.equal(await page.textContent('#driveAction'), 'DRIFT')
+  assert.deepEqual(await page.evaluate(() => window.latest), {
+    throttle: true,
+    brake: false,
+    steering: 0,
+    drift: false,
+  })
+  const [drift, brake, left] = await Promise.all(['.drift', '.brake', '#left'].map(center))
+  await fingers('touchStart', drift, left)
+  await page.waitForFunction(() => window.latest.drift && window.latest.steering === -1)
+  await fingers('touchMove', brake, left)
+  await page.waitForFunction(
+    () => window.latest.brake && !window.latest.throttle && !window.latest.drift
+  )
+  await fingers('touchEnd')
+  await page.waitForFunction(() => window.latest.throttle && !window.latest.brake)
+  await page.tap('#pause')
+  await page.getByRole('button', { name: 'Resume' }).tap()
+  await page.waitForFunction(() => !window.latest.throttle)
+  assert.equal(await page.textContent('#driveAction'), 'GO')
+  await page.tap('#pedals .drift')
+  await page.waitForFunction(() => window.latest.throttle)
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForFunction(() => !window.latest.throttle)
+  assert.equal(await page.locator('#pads').isVisible(), false)
+})
+
 test('Two thumbs deliver proportional steering, full-lock reversals and drift without changing the ghost alphabet', async (t) => {
   const { page, fingers, center } = await cockpit(t)
   await page.goto('http://localhost/game#apex')
   await page.tap('#steering')
   await page.tap('#useStick')
+  await page.tap('#useManual')
   await page.tap('#steerDone')
   await page.evaluate(() => {
     window.run = []

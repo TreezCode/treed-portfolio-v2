@@ -135,7 +135,8 @@ window.MovingUp = function ({
           invitation +
           '”</p>' +
           '<div class="buttons">' +
-          button('lot', 'See ' + feature.name + ' &nbsp; ↗', 'go') +
+          (level === 1 ? button('second', 'Pip’s note &nbsp; ↗', 'go') : '') +
+          button('lot', 'See ' + feature.name + ' &nbsp; ↗', level === 1 ? '' : 'go') +
           button('shop', 'Workshop') +
           '</div>' +
           '<div class="moveLinks">' +
@@ -172,7 +173,7 @@ window.MovingUp = function ({
       }
     } else if (action === 'cups') display('cups')
     else if (action === 'back') display('return')
-    else if (['lot', 'events', 'shop'].includes(action)) exit(action)
+    else if (['lot', 'events', 'shop', 'second'].includes(action)) exit(action)
   }
   function frame(dt, reduced, w, h) {
     calm = reduced

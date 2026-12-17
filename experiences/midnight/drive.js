@@ -417,11 +417,12 @@
   // Speed at the shift light in each gear, relative to this car's top speed.
   // The shorter box trades earlier shifts for more thrust after a tight turn.
   const stock = [0.225, 0.395, 0.57, 0.735, 0.9, 1.04]
+  const touring = [0.24, 0.424, 0.61, 0.791, 0.931, 1.06]
   const close = [0.202, 0.35, 0.505, 0.65, 0.8, 1.015]
   const leverage = [1.08, 1.045, 1.025, 1.01, 1, 0.985]
   function powertrain(p) {
     const { top = 66, power = 1, gears = false } = p.tune || {}
-    const ratios = gears ? close : stock
+    const ratios = gears ? close : p.tune?.relay ? touring : stock
     const fraction = p.speed / top
     let index = (p.gear || 1) - 1
     while (index < 5 && fraction >= ratios[index]) index++
@@ -438,6 +439,9 @@
   // Lateral tire load grows with speed squared. Wider, sweeping Quay trades
   // distance for grip. Painted dock lanes and the Yard reward braking early.
   const surfaces = [44, 37, 35, 31, 38]
+  // The Meridian's floor loads the tires progressively (10% at 65 m/s).
+  // Use the same curve in the pace notes and the contact-patch calculation.
+  const aeroLoad = 0.1 / (65 * 65)
   function traction(s, lane, tune) {
     if (track === 1) {
       // Damp shaded pavement. Preserve base chassis differences and let
@@ -460,7 +464,9 @@
   function cornerSpeed(p, ahead = 0, lane = p.lane) {
     const s = p.s + ahead
     const k = abs(path(s, lane).k)
-    return min(p.tune.top || 66, Math.sqrt(traction(s, lane, p.tune) / max(k, 0.0001)))
+    const grip = traction(s, lane, p.tune)
+    const curve = p.tune.meridian ? k - aeroLoad * grip : k
+    return min(p.tune.top || 66, Math.sqrt(grip / max(curve, 0.0001)))
   }
   // Look along the actual route, allowing time to set the car before the apex.
   function braking(p, lane = p.lane) {
@@ -499,7 +505,8 @@
       speed = p.speed,
       steering = u.steering || 0
     const { cruise = 55, top = 66, grip = 1 } = p.tune
-    p.steer += (steering - p.steer) * (1 - exp(-dt * 8.6))
+    const rack = p.tune.tern ? 12.8 : p.tune.relay ? 7.1 : 8.6
+    p.steer += (steering - p.steer) * (1 - exp(-dt * rack))
     const drift = u.drift && speed > 19 && (abs(p.steer) > 0.2 || p.drift > 0.3)
     p.drift += ((drift ? 1 : 0) - p.drift) * (1 - exp(-dt * 5))
     p.linkTime = max(0, p.linkTime - dt)
@@ -534,7 +541,8 @@
     p.gear = engine.gear
     p.rpm = engine.rpm
     p.shift = engine.shift
-    const load = (abs(road.k) * speed * speed) / traction(p.s, p.lane, p.tune)
+    const downforce = p.tune.meridian ? 1 + aeroLoad * speed * speed : 1
+    const load = (abs(road.k) * speed * speed) / (traction(p.s, p.lane, p.tune) * downforce)
     const excess = clamp(load - 1 - 0.1 * p.drift, 0, 1.5)
     // A brief brush with the limit is recoverable. Beyond the shoulder of
     // the wet curve the contact patch takes a lift or a brake to reset fast.
@@ -564,12 +572,35 @@
       road.pitch * 10 -
       min(45, p.scrub * (drag + 15 * p.scrub)) -
       abs(road.k) * speed * 2.6
-    p.speed = max(0, min(max(limit, speed - 12 * dt), speed + dt * accel))
+    // The touring car carries momentum after the boost cuts out. It still
+    // takes the full penalty for using the brake or scrubbing through a turn.
+    const decay = p.tune.relay && throttle && !drift && !p.scrub ? 7.2 : 12
+    p.speed = max(0, min(max(limit, speed - decay * dt), speed + dt * accel))
     p.tilt += (clamp(accel * 0.003, -0.052, 0.038) - p.tilt) * (1 - exp(-dt * 6))
     const lateral =
       clamp((road.k * speed * speed * 0.405) / grip, -18, 18) + sign(road.k) * 7 * p.scrub
-    const input = p.steer * (9 + speed * 0.09 + 6 * p.drift) * clamp(speed * 0.09)
-    p.slide += (input - lateral - p.slide) * (1 - exp(-dt * mix(6.5, 3.1, p.drift) * grip))
+    let input = p.steer * (9 + speed * 0.09 + 6 * p.drift) * clamp(speed * 0.09)
+    let response = dt * mix(6.5, 3.1, p.drift) * grip
+    if (p.tune.tern) {
+      // Short wheelbase. Rapid rotation on turn-in, then a quick catch
+      // crossing from one side of a slalom to the other.
+      response *= 1.18 + 0.25 * clamp(-p.slide * steering * 0.25)
+    } else if (p.tune.relay) {
+      response *= 0.92
+    } else if (p.tune.meridian) {
+      // Progressive bite without a sudden steering change as boost decays.
+      response *= 1 + 0.4 * (downforce - 1)
+    }
+    // The Rookery's light rear steps out on power. Catch the slide with opposite
+    // lock, or lift to let it settle. Tires narrow that gap on a wet descent.
+    // The shared drift charge, chain timing and brake model remain unchanged.
+    if (p.tune.rookery && p.drift > 0) {
+      const unlocked = p.drift * (p.tune.sportTires ? 0.62 : 1)
+      const catching = clamp(-p.slide * steering * 0.38)
+      if (throttle && drift) input *= 1 + 0.135 * unlocked * (1 - catching)
+      response += dt * unlocked * (2.1 * catching + (!throttle ? 1.05 : 0))
+    }
+    p.slide += (input - lateral - p.slide) * (1 - exp(-response))
     p.sway += (p.slide * 0.004 - lateral * 0.004 - p.sway) * (1 - exp(-dt * 4))
     p.x += p.slide * dt
     const old = p.s

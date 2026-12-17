@@ -361,7 +361,7 @@ window.LiveRace = (() => {
           : guestCode
             ? { type: 'join', code: guestCode }
             : { type: 'create' }
-        send({ ...entry, blackpine: GhostTape.version(1), byo: 1 })
+        send({ ...entry, blackpine: GhostTape.version(1), byo: 1, grid: 2 })
       }
       ws.onmessage = (e) => {
         if (closed) return

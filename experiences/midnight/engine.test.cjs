@@ -149,7 +149,19 @@
       }
       const runs = []
       let closest = Infinity
-      for (const id of ['tr33z', 'kestrel', 'hammer', 'comet', 'vesper', 'specter', 'solstice']) {
+      for (const id of [
+        'tr33z',
+        'kestrel',
+        'hammer',
+        'comet',
+        'vesper',
+        'specter',
+        'solstice',
+        'rookery',
+        'tern',
+        'relay',
+        'meridian',
+      ]) {
         const samples = await acceleration(id)
         for (const prev of runs) closest = Math.min(closest, delta(samples, prev, 0.25, 0.95))
         runs.push(samples)

@@ -4,3 +4,4 @@ export const midnightPreview = process.env.NEXT_PUBLIC_MIDNIGHT_MODE === 'previe
 export const clubhouse = midnightPublished || midnightPreview
 export const raceNight = clubhouse && process.env.NEXT_PUBLIC_MIDNIGHT_LIVE === '1'
 export const openInvitations = raceNight && process.env.NEXT_PUBLIC_MIDNIGHT_HOSTING === '1'
+export const keeperEnabled = clubhouse && process.env.NEXT_PUBLIC_KEEPER === '1'

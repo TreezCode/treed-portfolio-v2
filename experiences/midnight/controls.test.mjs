@@ -21,6 +21,7 @@ test('A touchscreen PC starts with keyboard hints and Space never accelerates a 
   const page = await open(t, { viewport: { width: 1366, height: 768 } })
   await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 10 }))
   await page.goto('http://localhost/drivers.html#apex')
+  assert.equal(await page.isVisible('#steering'), false)
   await page.evaluate(() => {
     // Observe the exact inputs entering the Time Trial recording.
     const record = GhostTape.record
@@ -46,7 +47,7 @@ test('A touchscreen PC starts with keyboard hints and Space never accelerates a 
   await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert.equal(await pads.isVisible(), true)
   for (const [instrument, button] of [
-    ['.speed', '.gas'],
+    ['.speed', '.drift'],
     ['.time', '#left'],
   ]) {
     const [dial, pad] = await Promise.all(
@@ -68,6 +69,52 @@ test('A touchscreen PC starts with keyboard hints and Space never accelerates a 
   await page.keyboard.up('Space')
 })
 
+test('A phone shows steering on the first menu frame without moving the first tap', async (t) => {
+  const page = await open(t, {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  await page.addInitScript(() => {
+    const media = window.matchMedia.bind(window)
+    window.matchMedia = (query) => {
+      // A coarse screen can also offer a fine pen. Some touch browsers omit
+      // the primary pointer report but still report that hover is unavailable.
+      if (location.search === '?pen' && query === '(any-pointer: fine)') return media('all')
+      if (location.search === '?unknown' && query === '(pointer: coarse)') return media('not all')
+      return media(query)
+    }
+    window.menuBoxes = () =>
+      ['#steering', '#sound', '#mix', '#garage', '#start', '#help'].map((selector) => {
+        const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect()
+        return [x, y, width, height]
+      })
+    requestAnimationFrame(function firstMenu() {
+      if (document.querySelector('#start')) window.firstMenu = window.menuBoxes()
+      else requestAnimationFrame(firstMenu)
+    })
+  })
+  for (const [width, height, input] of [
+    [390, 844, 'pen'],
+    [844, 390, 'pen'],
+    [568, 320, 'unknown'],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('http://localhost/drivers.html?' + input)
+    await page.waitForFunction(() => !!window.firstMenu)
+    const initial = await page.evaluate(() => window.firstMenu)
+    assert.ok(initial[0][2] > 0, 'steering on first frame at ' + width)
+    await page.touchscreen.tap(width - 8, height - 8)
+    assert.deepEqual(await page.evaluate(() => window.menuBoxes()), initial)
+    await page.keyboard.press('ArrowLeft')
+    assert.deepEqual(await page.evaluate(() => window.menuBoxes()), initial)
+    await page.tap('#steering')
+    assert.ok(await page.isVisible('#useStick'))
+    await page.tap('#steerDone')
+  }
+})
+
 test('A touch driver gets pedals at tablet size and can switch back from a keyboard', async (t) => {
   const page = await open(t, {
     viewport: { width: 1180, height: 820 },
@@ -76,7 +123,7 @@ test('A touch driver gets pedals at tablet size and can switch back from a keybo
   })
   await page.goto('http://localhost/drivers.html')
   await page.tap('#help')
-  assert.match(await page.locator('#detail').textContent(), /GAS.*Skyway.*Arcade/)
+  assert.match(await page.locator('#detail').textContent(), /GO.*DRIFT.*Skyway.*Arcade/)
   await page.locator('#options .go').tap()
   const pads = page.locator('#pads')
   assert.equal(await pads.isVisible(), true)
@@ -84,13 +131,13 @@ test('A touch driver gets pedals at tablet size and can switch back from a keybo
   assert.equal(await pads.isVisible(), false)
   await page.touchscreen.tap(590, 410)
   assert.equal(await pads.isVisible(), true)
-  await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('GAS'))
+  await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('Tap GO'))
   await page.keyboard.press('a')
   await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('↑'))
   assert.equal(await pads.isVisible(), false)
 })
 
-test('Releasing GAS after a finish cannot tap the menu underneath it', async (t) => {
+test('Releasing the combined pedal after a finish cannot tap the menu underneath it', async (t) => {
   const page = await open(t, {
     viewport: { width: 844, height: 390 },
     isMobile: true,
@@ -98,7 +145,7 @@ test('Releasing GAS after a finish cannot tap the menu underneath it', async (t)
   })
   await page.goto('http://localhost/drivers.html')
   await page.tap('#start')
-  const pedal = page.locator('#pads .gas')
+  const pedal = page.locator('#pads .drift')
   await pedal.waitFor()
   const box = await pedal.boundingBox()
   const x = box.x + box.width / 2
@@ -108,7 +155,7 @@ test('Releasing GAS after a finish cannot tap the menu underneath it', async (t)
     type: 'touchStart',
     touchPoints: [{ x, y, id: 1 }],
   })
-  await page.locator('#pads .gas.held').waitFor()
+  await page.locator('#pads .drift.held').waitFor()
   // Simulate the finish overlay arriving under the held pedal. In a narrow
   // landscape lobby the Leave room button can occupy these same coordinates.
   await page.evaluate(() => {

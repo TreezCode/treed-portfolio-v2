@@ -43,6 +43,7 @@ test('A named driver can transfer a license before buying a car', async (t) => {
     destination.click('[data-action="import"]'),
   ])
   await picker.setFiles({ name: 'driver.json', mimeType: 'application/json', buffer })
+  await destination.click('#confirmRestore')
   await destination.waitForFunction((k) => !!localStorage.getItem(k), key)
   await destination.reload()
   const restored = await destination.evaluate(

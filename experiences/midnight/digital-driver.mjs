@@ -1,6 +1,6 @@
 // The controller is limited to keyboard controls and changes its decision
 // every 100 ms. It never reads the other car or writes a driving property.
-export function digitalDriver(late, { route = 1, drift = true } = {}) {
+export function digitalDriver(late, { route = 1, drift = true, releaseAt = 0.32 } = {}) {
   let ticks = 0
   let input = { throttle: true }
   return (p) => {
@@ -24,7 +24,7 @@ export function digitalDriver(late, { route = 1, drift = true } = {}) {
       throttle: true,
       brake,
       steering: Math.abs(steer) > (fork ? 0.23 : 0.17) ? Math.sign(steer) : 0,
-      drift: drift && !(Pass.track === 1 && brake) && !fork && p.heat < 0.32,
+      drift: drift && !(Pass.track === 1 && brake) && !fork && p.heat < releaseAt,
     }
     return input
   }
