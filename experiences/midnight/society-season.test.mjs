@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import './club.js'
 
 const C = globalThis.Club
-const win = { done: true, won: true, impacts: 0, releases: 2, lane: 0 }
-const second = { done: true, won: false, impacts: 1, releases: 0, lane: 1 }
+const win = { done: true, won: true, impacts: 0, links: 3, lane: 0 }
+const second = { done: true, won: false, impacts: 1, links: 0, lane: 1 }
 const archive = (p) => JSON.parse(JSON.stringify({ version: 1, profile: p }))
 const score = ({ you, rival }) => [you, rival]
 
@@ -89,7 +89,7 @@ test('Five independent contracts survive Pro replays, import, First Keys and a r
   const prices = [525, 675, 825, 375]
   const misses = [
     { impacts: 1 },
-    { releases: 1 },
+    { links: 2 },
     {}, // No performance part until the first replay.
     { lane: 1 },
     {}, // Use the upgraded Specter first.

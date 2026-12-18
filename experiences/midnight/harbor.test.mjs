@@ -155,6 +155,7 @@ test('Earn all 21 local stars, reload, compare two real setups and keep the wall
   const wallet = await saved('0')
   assert.ok(JSON.parse(wallet).profile.pro)
   await act('back')
+  await act('club')
   await act('night')
   for (const [i, s] of C.shifts.entries()) {
     await act('shift-' + i)
@@ -177,9 +178,11 @@ test('Earn all 21 local stars, reload, compare two real setups and keep the wall
     await option(3)
   }
   await page.reload()
+  await act('club')
   assert.match(await page.locator('#garage').innerText(), /21 \/ 21/)
   await act('drivers')
   await act('slot-1')
+  await act('club')
   assert.match(await page.locator('#garage').innerText(), /0 \/ 21/)
   await act('drivers')
   await act('slot-0')

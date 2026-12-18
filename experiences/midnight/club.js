@@ -287,6 +287,7 @@
   const monarchPaint = '#d4784a'
   const partnerParts = ['grip', 'gears', 'engine', 'brake']
   const discount = 25
+  const streetChain = 3
   const cups = [
     [
       'Rookie',
@@ -306,7 +307,7 @@
       2900,
       [1, 0, 1],
       'Voltage',
-      'Release two boosts in one race.',
+      'Build a ' + streetChain + '× drift chain.',
     ],
     [
       'Club',
@@ -659,6 +660,13 @@
   const gates = [0, 10, 10, 20, 20, 30, 35, 45, 60, 90]
   const seal = (name) => (name === 'apex' ? 1 : name === 'voltage' ? 2 : 0)
   const stamps = (p, name) => p.underground?.runs.filter((r) => r?.marks & seal(name)).length || 0
+  // Each new Voltage stamp asks for a longer chain on a different invitation.
+  // Previously awarded stamps stay earned, even after a shorter replay.
+  const voltageTargets = Object.freeze([4, 5, 6])
+  function voltageGoal(p = {}, i) {
+    if (p.underground?.runs[i]?.marks & seal('voltage')) return 0
+    return voltageTargets[stamps(p, 'voltage')] ?? 0
+  }
   const rep = (p) =>
     (p.underground?.runs.filter((r) => r?.wins).length || 0) * 10 +
     5 * (stamps(p, 'apex') + stamps(p, 'voltage'))
@@ -715,7 +723,7 @@
       flag &&
       prior < 3 &&
       !(prev?.marks & flag) &&
-      (flag === 1 ? data.impacts === 0 : data.links >= race.links)
+      (flag === 1 ? data.impacts === 0 : data.links >= voltageTargets[prior])
     )
     u.runs[i] = {
       car: prev?.wins ? prev.car : race.car.id,
@@ -1100,7 +1108,7 @@
       return null
     race.settled = true
     const { cup, d, rematch, round, final } = current
-    const { won, impacts, releases, lane } = result
+    const { won, impacts, links, lane } = result
     const first = round === p.round && (!current.mustWin || won) && (!rematch || !p.medal)
     const trophy = first && final && !rematch
     const payout = Math.round(cup.purse * (won ? 1 : 0.55))
@@ -1127,7 +1135,7 @@
       !rematch &&
       [
         impacts === 0,
-        releases >= 2,
+        Number.isSafeInteger(links) && links >= streetChain,
         won && p.garage[p.selected].parts.length > 0,
         won && lane === 0,
         won && p.selected === 'solstice',
@@ -1236,6 +1244,8 @@
     legendsSummary,
     finishLegend,
     stamps,
+    voltageGoal,
+    voltageTargets,
     rep,
     access,
     vinyl,

@@ -1033,7 +1033,7 @@
       rivalMerge,
       won,
       impacts: p.impacts,
-      releases,
+      links: p.bestLinks,
       lane: p.lane,
       pierTime,
     })

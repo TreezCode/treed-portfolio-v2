@@ -28,7 +28,7 @@ function report(title, perfect) {
       done: true,
       won: !replay && (perfect || race.mustWin),
       impacts: perfect ? 0 : 1,
-      releases: perfect ? 2 : 1,
+      links: perfect ? 3 : 1,
       lane: perfect ? 0 : 1,
     })
     assert.ok(receipt && receipt.amount > 0)
@@ -72,5 +72,5 @@ function report(title, perfect) {
   console.log(`After winning First Keys with the stock starter, ${cash(p.money)}.`)
 }
 
-report('Clean run. Win each leg, no impacts, two boosts, left route.', true)
+report('Clean run. Win each leg, no impacts, 3× drift chain, left route.', true)
 report('Mixed run. Win required legs, second otherwise, one impact, one boost, right route.', false)

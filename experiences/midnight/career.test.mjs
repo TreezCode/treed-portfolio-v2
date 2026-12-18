@@ -19,8 +19,8 @@ const {
 
 const starters = cars.filter((car) => car.division === 0)
 const save = (p) => JSON.parse(JSON.stringify({ version: 1, profile: p }))
-const win = { done: true, won: true, impacts: 0, releases: 2, lane: 0 }
-const loss = { done: true, won: false, impacts: 2, releases: 0, lane: 1 }
+const win = { done: true, won: true, impacts: 0, links: 3, lane: 0 }
+const loss = { done: true, won: false, impacts: 2, links: 0, lane: 1 }
 
 function enter(id) {
   const p = defaultProfile()
@@ -185,10 +185,15 @@ test('A missed sponsor can be earned on a replay, once per driver and division',
   assert.equal(cleanLoss.sponsor, 900)
   assert.equal(cleanLoss.advanced, false)
   assert.equal(complete(p, win, 1).sponsor, 0)
-  assert.equal(complete(p, { ...win, releases: 1 }).sponsor, 0)
-  assert.equal(complete(p, { ...loss, releases: 2 }).sponsor, 1740)
-  assert.equal(complete(p, win).sponsor, 0)
-  assert.deepEqual(restore(save(p)).contracts, [0, 1])
+  assert.equal(career(p).cup.goal, 'Build a 3× drift chain.')
+  assert.equal(complete(p, { ...win, releases: 12, links: 2 }).sponsor, 0)
+  assert.equal(complete(p, { ...loss, links: 3 }).sponsor, 1740)
+  const loaded = restore(save(p))
+  assert.deepEqual(loaded.contracts, [0, 1])
+  assert.equal(loaded.season[4].mark, true)
+  assert.equal(complete(loaded, win).sponsor, 0)
+  assert.equal(complete(loaded, { ...win, links: 2 }, 4).sponsor, 0)
+  assert.equal(loaded.season[4].mark, true)
 })
 
 test('Even with a depleted wallet, changing to a lower-rated car leaves a playable race', () => {

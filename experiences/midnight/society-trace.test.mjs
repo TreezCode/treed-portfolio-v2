@@ -8,7 +8,7 @@ import './society.js'
 const archive = (profile) =>
   JSON.stringify({ game: 'Midnight Motor Club', version: 1, profile }, null, 2)
 const reload = (profile) => Club.restore(JSON.parse(archive(profile)))
-const win = { done: true, won: true, lane: 0, impacts: 0, releases: 2 }
+const win = { done: true, won: true, lane: 0, impacts: 0, links: 3 }
 
 function settle(profile, data, round = profile.round) {
   const race = Club.career(profile, round)

@@ -103,10 +103,45 @@ test('Every duel and both remembered forks can be won cleanly with a sponsor-len
             const slip = raceToFlag(race, route, { releaseAt })
             return slip.won && slip.impacts === 0 && slip.links >= race.links
           })
-        assert.ok([0.32, 0.27, 0.35].some(qualify), [id, race.title, previous].join(' '))
+        assert.ok([0.32, 0.27, 0.35, 0.245].some(qualify), [id, race.title, previous].join(' '))
       }
     }
   }
+})
+
+test('Every car can earn the final 6× stamp on at least three distinct invitations', () => {
+  const goal = Club.voltageTargets[2]
+  for (const { id } of Club.cars) {
+    let qualified = 0
+    for (let i = 0; i < 10 && qualified < 3; i++) {
+      const race = make(i, i % 2 ? 1 : undefined, id)
+      const routes = i === 1 ? [0] : [1, 0]
+      const passes = (releaseAt) =>
+        routes.some((route) => {
+          const run = raceToFlag(race, route, { releaseAt })
+          return run.won && !run.impacts && run.links >= goal
+        })
+      if ([0.245, 0.275, 0.235].some(passes)) qualified++
+    }
+    assert.equal(qualified, 3, id)
+  }
+})
+
+test('The Voltage cue keeps the best chain without hiding the fork or a rival attack', () => {
+  const race = { ...make(0), links: 5, partner: 'voltage' }
+  const { p, duel } = start(race)
+  p.bestLinks = 3
+  assert.equal(duel.hint(p), 'Voltage 3/5')
+  p.bestLinks = 5
+  p.links = 0
+  assert.equal(duel.hint(p), 'Voltage 5× ✓')
+  p.s = Pass.split - 40
+  assert.equal(duel.hint(p), 'Pip left')
+  p.s = 2900
+  assert.equal(duel.hint(p), 'Pip holds')
+  p.s = 3500
+  race.links = 0
+  assert.equal(duel.hint(p), 'Beat Pip')
 })
 
 test('Pip checks the fork even when beaten. The late field can beat an unchained drive', () => {
@@ -118,7 +153,7 @@ test('Pip checks the fork even when beaten. The late field can beat an unchained
   }
   for (const i of [4, 5, 6, 7, 8, 9]) {
     const slip = raceToFlag(make(i, 1), 1, { drift: false })
-    assert.ok(!slip.first && !slip.won)
+    assert.ok(!slip.first && !slip.won, UndergroundRuns.names[i])
     assert.ok(slip.rivalTime < slip.time)
   }
 })

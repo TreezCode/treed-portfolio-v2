@@ -234,6 +234,143 @@
   background: #3b3c50;
   box-shadow: none;
 }
+/* The title is a way back into the next race. Reserve the colors and
+   progress of optional events for the race book. */
+#garage .homeGrid {
+  width: min(480px, 100%);
+}
+#garage .careerTicket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 16px;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(116deg, transparent 0 8px, #373b150d 8px 12px, transparent 12px 16px)
+      right / 21% 100% no-repeat,
+    var(--lime);
+  color: #141426;
+  box-shadow: inset 0 -3px #97b326;
+  text-align: left;
+}
+#garage .careerTicket:hover {
+  background-color: #f1ffb6;
+}
+#garage .careerTicket strong {
+  display: block;
+  font: italic 900 clamp(20px, 1.64vw, 27px)/1 Arial;
+  letter-spacing: -0.04em;
+}
+#garage .careerTicket small {
+  display: block;
+  font: bold clamp(12px, 1vw, 15px)/1.18 Arial;
+  color: #303818;
+  margin-top: 5px;
+}
+#garage .careerTicket b {
+  font: bold 24px/1 Arial;
+  padding-inline: 3px;
+}
+#garage .homeGrid .buttons {
+  align-items: stretch;
+  margin-top: 10px;
+}
+#stage[data-deck='home'] #garage .homeGrid .buttons button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: normal;
+}
+@media (orientation: portrait) {
+  #stage[data-deck='home'] #garage h1 span:first-child {
+    font-size: min(1em, 15vw);
+  }
+  #stage[data-deck='home'] #garage h1 span:last-child {
+    font-size: min(0.73em, 10.95vw);
+  }
+}
+#stage[data-deck='club'] #garage .invite {
+  margin: 0;
+  min-height: 64px;
+  max-width: 100%;
+  width: 100%;
+}
+#stage[data-deck='club'] #garage .duelsLink {
+  margin-bottom: 10px;
+  border-left-color: var(--lime);
+  background: linear-gradient(103deg, #223a34, #0f2139de);
+}
+#stage[data-deck='club'] .duelsLink small {
+  color: var(--lime);
+}
+#stage[data-deck='club'] #garage .portals {
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (orientation: landscape) and (max-height: 530px), (max-width: 380px) {
+  #garage .careerTicket {
+    min-height: 54px;
+    padding: 7px 10px;
+  }
+  #garage .careerTicket strong {
+    font-size: 17px;
+  }
+  #garage .careerTicket small {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  #garage .homeGrid .buttons {
+    margin-top: 6px;
+  }
+  #stage[data-deck='home'] #garage .homeGrid .buttons button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  #stage[data-deck='club'] #garage .invite {
+    padding: 8px;
+    font-size: 14px;
+    min-height: 55px;
+  }
+  #stage[data-deck='club'] #garage .invite small {
+    font-size: 10px;
+  }
+  #stage[data-deck='club'] #garage .invite strong {
+    display: none;
+  }
+  #stage[data-deck='club'] #garage .portals {
+    gap: 5px;
+  }
+  #stage[data-deck='club'] #garage .duelsLink {
+    margin-bottom: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #stage[data-deck='club'] #garage > .label {
+    display: none;
+  }
+  #stage[data-state='garage'][data-deck='club'] #garage {
+    width: min(59vw, 430px);
+    padding-bottom: 2px;
+  }
+  #stage[data-deck='club'] #garage .invite {
+    min-height: 46px;
+    padding-block: 4px;
+  }
+  #stage[data-deck='club'] #garage .invite small {
+    margin-top: 2px;
+    letter-spacing: 0;
+  }
+  #stage[data-deck='home'] #garage:has(.memberKey) .careerTicket {
+    min-height: 46px;
+    padding-block: 5px;
+  }
+  #stage[data-state='garage'][data-deck='home'] #garage:has(.memberKey) > p {
+    margin-block: 0 4px;
+  }
+}
 #garage .homeLinks {
   display: flex;
   gap: clamp(15px, 1.7vw, 32px);
@@ -248,7 +385,9 @@
   color: #98eaff;
   font-weight: bold;
 }
-#garage .backupLink:hover {text-decoration:underline}
+#garage .backupLink:hover {
+  text-decoration: underline;
+}
 .homeLinks button {
   min-height: 34px;
   white-space: nowrap;

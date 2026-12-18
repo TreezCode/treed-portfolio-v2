@@ -228,7 +228,7 @@ window.ClubLegends = function ({
         note = ''
         return show()
       }
-      return go('home')
+      return go(profile().starter ? 'career' : 'home')
     }
     if (code === 'circuit' || code === 'garage') {
       tab = code
@@ -482,9 +482,11 @@ window.ClubLegends = function ({
       '<div class="lgHeader">' +
       btn(
         'back',
-        '‹ <span>' + (reward ? 'Back' : 'Home') + '</span>',
+        '‹ <span>' + (reward ? 'Back' : profile().starter ? 'Career' : 'Home') + '</span>',
         'lgBack',
-        'aria-label="Back"'
+        'aria-label="' +
+          (reward ? 'Back' : profile().starter ? 'Back to career' : 'Back to home') +
+          '"'
       ) +
       '<h2>Club Legends</h2>' +
       badge(!weeklyMode()) +

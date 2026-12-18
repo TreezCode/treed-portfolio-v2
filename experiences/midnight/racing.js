@@ -79,6 +79,7 @@
     if (!choice) return
     const [, route, from, until, move] = choice
     const d = r.driver
+    d.challenge = !race.rematch && race.round >= 2
     d.fixedRoute = true
     d.route = route
     if (race.round < 12 && (race.pro || race.round >= 2)) {
@@ -130,7 +131,7 @@
 
   // Pick a side before drawing level and keep it until both cars are clear.
   // If the door closes, the following car yields instead of leaning on the other car.
-  function traffic(p, r, d, edge, apex) {
+  function traffic(p, r, d, edge, contest, duel) {
     if (!p || p.done) return null
     const gap = p.s - r.s
     const closing = r.speed - p.speed
@@ -149,18 +150,20 @@
     const shift =
       (playerBranch ? line(root.Pass.rejoin, p.lane) : 0) -
       (rivalBranch ? line(root.Pass.rejoin, r.lane) : 0)
-    const other = p.x + p.slide * 0.25 + shift
+    const other = p.x + (duel ? clamp(p.slide * 0.24, -1.25, 1.25) : p.slide * 0.25) + shift
     if (!d.side || (abs(gap) > 7 && edge - d.side * other < 3.8)) {
       const wide = other < 0 ? 1 : -1
       d.side =
         abs(r.x - other) > 1.5 && edge - other * sign(r.x - other) > 3.8 ? sign(r.x - other) : wide
     }
-    const room = 3.5 + 1.1 * max(p.drift, r.drift) + min(abs(p.slide) * 0.09, 0.8)
+    const room = duel
+      ? 3.6 + 0.7 * max(p.drift, r.drift) + min(abs(p.slide) * 0.07, 0.44)
+      : 3.5 + 1.1 * max(p.drift, r.drift) + min(abs(p.slide) * 0.09, 0.8)
     const boxed = edge - d.side * other < room
     const tight = (r.x - other) * d.side < room - 0.55
-    // Apex holds a parallel line when the cars are door to door. Yield
-    // once the other driver is half a car ahead, before the bumpers meet.
-    const yieldAt = apex ? 2 : 0
+    // Experienced drivers hold a parallel line until the leader is half a
+    // car clear. The safety check still wins when the lane closes.
+    const yieldAt = contest ? 2 : 0
     const blocked =
       r.speed > 12 && gap > yieldAt && gap < 6.5 + max(closing, 0) * 0.45 && (boxed || tight)
     return { side: d.side, x: other + d.side * room, blocked, boxed }
@@ -176,10 +179,30 @@
     // On the fast descent into the mill the outer passing lane disappears
     // as the two roads merge. Budget the width left after the steering lag
     // so a driver overtaking on the outside can still turn back in.
-    const narrowing = (track === 1 || navigate) && s >= rejoin && s < join
+    const duel = !!d.duel
+    const narrowing = (track === 1 || navigate || duel) && s >= rejoin && s < join
     const edge = (narrowing ? path(min(join, s + v * 0.36), r.lane).w : road.w) - 1.75
     const apex = level === 5
-    const near = traffic(p, r, d, edge, apex)
+    const near = traffic(p, r, d, edge, apex || duel, duel)
+    // A rival within sight can set up a pass by linking shorter slides.
+    // Never change the car's power, speed, heat, grip or route to catch up.
+    const racing = duel || d.challenge || !d.fixedRoute
+    const gap = p ? p.s - s : 0
+    const chase =
+      racing &&
+      style.swing &&
+      level >= 2 &&
+      p &&
+      !p.done &&
+      gap > (duel ? 2 : 6) &&
+      gap < (duel ? 100 : 64) &&
+      !(divided(s) && divided(p.s) && p.lane !== r.lane)
+    // When two cars are pinned at cruise, staying parallel kills the
+    // steering angle needed to earn a boost. Take a short run-up only
+    // from a full car length back. Break off as soon as the gap closes.
+    if (chase && near && gap > 5.75 && gap < 13 && !r.boost && abs(v - p.speed) < 2 && v > 35) {
+      d.follow = (d.follow || 0) + root.Pass.dt
+    } else d.follow = 0
     const lane = s < commit ? d.route : r.lane
     const q = path(s + v * 0.23, lane)
     const ahead = path(s + v * 0.84, lane)
@@ -188,7 +211,7 @@
     // Set up alternating transitions. Above Club pace the driver recovers
     // quickly enough to link opposing exits on long, shallow bends.
     const shift =
-      style.swing *
+      (chase && !near ? max(style.swing, duel ? 3.8 : 2.7) : style.swing) *
       sin(s * (0.04 + 0.012 * level) + track * 0.7) *
       (track === 2 && divided(s) && lane ? 0.5 : 1)
     const arc = style.apex * (bend - setupTurn * 0.45) + shift
@@ -208,7 +231,11 @@
       target = s < rejoin ? 0 : line(min(join, s + v * 0.22), r.lane)
       target = mix(target, arc, clamp((s - join) / 45))
     }
-    if (near) target = near.side > 0 ? max(target, near.x) : min(target, near.x)
+    if (near) {
+      const inside = d.follow > 0.6 && !entry && !exit && abs(q.k) < 0.008 ? 2.5 : 0
+      const clear = near.x - near.side * inside
+      target = near.side > 0 ? max(target, clear) : min(target, clear)
+    }
     target = clamp(target, -edge, edge)
     const field = navigate?.(r, target, edge)
     if (field) target = field.target
@@ -226,13 +253,14 @@
     // lateral control to hold the car there without leaning on the rail.
     const cornerLoad = max(abs(q.k), abs(ahead.k))
     const outside =
-      (field && (field.tight || abs(r.x) > 1.7)) || (style.lateBrake && near && abs(r.x) > 1.7)
+      (field && (field.tight || abs(r.x) > 1.7)) ||
+      (near && (duel ? abs(r.x) > 2.1 : style.lateBrake && abs(r.x) > 1.7))
     const sideLimit =
       outside && cornerLoad > 0.005
         ? Math.sqrt(((9 + v * 0.09) * tune.grip) / (0.405 * cornerLoad))
         : Infinity
     // A side-by-side run through the Needle needs the full stopping margin.
-    const late = style.lateBrake && !near && abs(r.x) < 2 ? style.lateBrake : 0
+    const late = !near && abs(r.x) < 2 ? style.lateBrake || (chase && duel ? 1.2 : 0) : 0
     const limit = min(
       style.lift ? tune.cruise * (style.pace - style.lift * abs(setupTurn)) : tune.top,
       d.speed * (0.95 + 0.013 * level) + late,
@@ -244,19 +272,32 @@
     // drift threshold and carries a final slide into the split approach.
     const launch = d.launch ?? (apex ? 0 : level === 4 ? 0.03 : 0.42 - 0.08 * level)
     const throttle = r.time >= launch && !brake && !near?.blocked && !field?.lift && v <= limit
+    // A clear parallel lane still permits a release in a busy race. Do
+    // not charge across the passing line, into a queue or against a rail.
+    const clearLane =
+      field &&
+      level >= 3 &&
+      !field.lift &&
+      !field.brake &&
+      abs(r.x) < edge - 1.2 &&
+      abs(target - r.x) < 1.8
     const canDrift =
       style.charge &&
       v > (apex ? 19 : 21) &&
-      (!entry || (apex && s < split - 36)) &&
-      !exit &&
+      (!entry || ((apex || (chase && duel)) && s < split - 36)) &&
+      (!exit || (chase && duel && s > join - 28)) &&
       !brake &&
       !r.scrape &&
-      !field?.tight &&
+      (!field?.tight || clearLane) &&
       !near?.blocked &&
       (!near || (!near.boxed && abs(r.x) < edge - 1))
-    if (d.charging && (!canDrift || r.heat >= style.charge)) {
+    if (
+      d.charging &&
+      (!canDrift ||
+        r.heat >= (chase || (duel && near) ? min(style.charge, duel ? 0.255 : 0.29) : style.charge))
+    ) {
       d.charging = false
-      d.ready = r.time + style.rest
+      d.ready = r.time + (chase ? min(style.rest, duel ? 0.05 : 0.17) : style.rest)
     } else if (canDrift && r.time >= d.ready && abs(steering) > 0.24) {
       d.charging = true
     }

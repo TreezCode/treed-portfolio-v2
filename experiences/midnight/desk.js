@@ -517,7 +517,9 @@ window.Pit = function ({
     )
     if (index === undefined) return
     const idle =
-      stage.dataset.state === 'garage' && ['drivers', 'home'].includes(screen) && !$('license').open
+      stage.dataset.state === 'garage' &&
+      ['drivers', 'home', 'club'].includes(screen) &&
+      !$('license').open
     if (index !== slot || idle) {
       const latest = readProfile(index)
       profiles[index] = latest
@@ -617,29 +619,59 @@ window.Pit = function ({
     '<div class="bar">' +
     btn('back', '‹ Back', 'back') +
     (screen === 'career' && p.round >= 3 ? btn('underground', 'Underground ↗', 'ugPass') : '') +
+    (screen === 'events' ? btn('club', 'Club events ↗', 'ugPass') : '') +
     (screen === 'quick' ? btn('mastery', 'Track mastery ↗', 'masterLink') : '') +
     driver() +
-    (!['quick', 'drivers', 'night', 'mill', 'mastery', 'afterburn'].includes(screen)
+    (!['quick', 'drivers', 'events', 'night', 'mill', 'mastery', 'afterburn'].includes(screen)
       ? bank()
       : '') +
     '</div>'
+  function careerTicket() {
+    const next = career(p)
+    const label = !next
+      ? 'Start career'
+      : p.handoff
+        ? 'Collect your keys'
+        : p.medal
+          ? 'Replay career finale'
+          : 'Continue career'
+    const cue = !next
+      ? 'Choose your first car in the rented bay'
+      : p.handoff
+        ? 'Move into the ' + cups[p.handoff].bay.toLowerCase()
+        : !next.eligible
+          ? next.round === 14 && next.car.id !== 'solstice'
+            ? 'Final · Bring a Solstice to ' + tracks[next.track].name
+            : next.cup.name + ' · Reach rating ' + next.target
+          : next.title + ' · ' + tracks[next.track].name + ' vs ' + next.opponent.name
+    return btn(
+      'career',
+      '<span><strong>' +
+        label +
+        '</strong><small>' +
+        cue +
+        '</small></span><b aria-hidden="true">↗</b>',
+      'careerTicket'
+    )
+  }
   function main() {
-    const running = p.starter
     return (
       licenseLink() +
       '<h1><span>Midnight</span><span>Motor Club</span></h1>' +
       '<p>' +
-      (running
+      (p.starter
         ? cups[rank(p)].bay +
           ' &nbsp; · &nbsp; ' +
           getCar(p.selected).name +
           ' &nbsp; · &nbsp; ' +
           cash(p.money)
-        : 'Five roads. Eleven cars.<br>One invitation to the club.') +
+        : 'Five roads. Eleven cars.') +
       '</p>' +
+      '<div class="homeGrid">' +
+      careerTicket() +
       '<div class="buttons">' +
-      btn('career', running ? 'Continue career' : 'Career', 'go') +
       btn('quick', 'Quick Play') +
+      btn('club', 'Club events') +
       (connect
         ? btn(
             'live',
@@ -647,11 +679,54 @@ window.Pit = function ({
             'liveLink'
           )
         : '') +
-      '</div><div class="portals">' +
+      '</div></div>' +
+      '<div class="homeLinks"><button id="start" data-action="start">▶ &nbsp;Start race</button><button id="help" data-action="help">How to drive</button>' +
+      driver() +
+      '</div>' +
+      (reminder() ? btn('drivers', 'Back up your driver ↗', 'backupLink') : '') +
+      (p.medal ? btn('credits', '★ &nbsp; Midnight Society · View your key', 'memberKey') : '')
+    )
+  }
+  function clubEvents() {
+    const recent = LegendRuns.week()
+    const weekly = LegendRuns.weekly(recent, 0)
+    const clears = p.legends?.weeks[recent]?.filter((run) => run?.met).length || 0
+    const invites = p.underground?.runs || []
+    const next = Club.gates.findIndex((_, i) => Club.access(p, i) && !invites[i]?.wins)
+    return (
+      '<div class="bar">' +
+      btn('home', '‹ Home', 'back') +
+      driver() +
+      btn('career', p.starter ? 'Career ↗' : 'Start career ↗', 'ugPass') +
+      '</div>' +
+      heading('Club events', 'Race book') +
+      (Club.access(p, 0)
+        ? btn(
+            'underground',
+            '<span>The Underground<small>' +
+              (next < 0 ? '10 of 10 won' : UndergroundRuns.names[next]) +
+              ' · ' +
+              Club.rep(p) +
+              ' REP</small></span><strong>↗</strong>',
+            'invite duelsLink'
+          )
+        : '<p class="fine">Win the Rookie Cup in Career to unlock The Underground.</p>') +
+      '<div class="portals">' +
       btn(
         'legends',
-        '<span>Club Legends<small>Weekly circuit</small></span><strong>↗</strong>',
+        '<span>Club Legends<small>This week · ' +
+          getCar(weekly.id).name +
+          ' · ' +
+          clears +
+          '/3</small></span><strong>↗</strong>',
         'invite legendsLink'
+      ) +
+      btn(
+        'night',
+        '<span>Night shift<small>Neon Harbor · ★ ' +
+          total() +
+          ' / 21</small></span><strong>↗</strong>',
+        'invite'
       ) +
       btn(
         'daybreak',
@@ -663,19 +738,7 @@ window.Pit = function ({
         '<span>Glass District<small>Race Lumen 03</small></span><strong>↗</strong>',
         'invite express'
       ) +
-      btn(
-        'night',
-        '<span>Night shift<small>Neon Harbor · ★ ' +
-          total() +
-          ' / 21</small></span><strong>↗</strong>',
-        'invite'
-      ) +
-      '</div>' +
-      '<div class="homeLinks"><button id="start" data-action="start">▶ &nbsp;Start race</button><button id="help" data-action="help">How to drive</button>' +
-      driver() +
-      '</div>' +
-      (reminder() ? btn('drivers', 'Back up your driver ↗', 'backupLink') : '') +
-      (p.medal ? btn('credits', '★ &nbsp; Midnight Society · View your key', 'memberKey') : '')
+      '</div>'
     )
   }
   function shiftRace() {
@@ -1532,6 +1595,7 @@ window.Pit = function ({
   function back() {
     if (screen === 'mastery' || screen === 'afterburn') return 'quick'
     if (screen === 'standings') return 'events'
+    if (screen === 'night') return 'club'
     if (first()) return 'career'
     if (['studio', 'collection'].includes(screen)) return 'shop'
     if (screen === 'test') return 'shop'
@@ -1576,6 +1640,7 @@ window.Pit = function ({
     root.innerHTML =
       {
         home: main,
+        club: clubEvents,
         quick,
         mastery: trackLedger,
         afterburn,
@@ -1622,6 +1687,7 @@ window.Pit = function ({
       screen === 'underground' ||
       screen === 'legends' ||
       screen === 'home' ||
+      screen === 'club' ||
       screen === 'drivers' ||
       screen === 'standings' ||
       screen === 'second' ||

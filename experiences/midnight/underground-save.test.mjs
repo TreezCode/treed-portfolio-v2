@@ -73,6 +73,31 @@ test('Underground v5 keeps a Tern and earned vinyl, rejecting a hidden, absent o
   }
 })
 
+test('An earlier v5 file keeps Pulse when all three original stamps were earned at 2×', () => {
+  const { profile } = drivers()
+  profile.underground.sponsor = 'voltage'
+  for (const run of profile.underground.runs.slice(0, 3)) {
+    run.marks = 2
+    run.lastLinks = 2
+  }
+  profile.garage.tern.style.livery = 5
+  const file = PortableDriver.validate({
+    game: PortableDriver.game,
+    version: 5,
+    profile,
+    night: {},
+    mill: {},
+    mastery: {},
+    lumen: {},
+    afterburn: {},
+  })
+  assert.equal(Club.rep(file.profile), 45)
+  assert.equal(Club.stamps(file.profile, 'voltage'), 3)
+  assert.equal(Club.voltageGoal(file.profile, 3), 0)
+  assert.equal(CrewKit.from(file.profile, 0, 'tern').style.livery, 5)
+  assert.deepEqual(file.profile.underground, profile.underground)
+})
+
 test('Two browsers compare Underground progress, recover a prior trip and reject an invalid queued update', async (t) => {
   const origin = 'http://127.0.0.1:4487'
   const endpoint = 'http://127.0.0.1:4488'

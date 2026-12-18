@@ -17,7 +17,7 @@ window.Underground = function ({ portrait, profile, slot, save, sound, go, run, 
   }
   const model = () => Club.spec(carId, profile().garage[carId])
   const config = () =>
-    UndergroundRuns.config(index, model(), index % 2 ? pick(index - 1)?.lane : undefined)
+    UndergroundRuns.config(index, model(), index % 2 ? pick(index - 1)?.lane : undefined, profile())
   function open() {
     if (!usable(0)) return go('career')
     index = next()
@@ -98,6 +98,8 @@ window.Underground = function ({ portrait, profile, slot, save, sound, go, run, 
     race.settled = true
     race.advance = !!receipt?.first
     race.award = receipt?.unlocked ? race.partner : null
+    // Race again reuses this invitation. A claimed stamp cannot pay twice.
+    if (receipt?.earned && race.partner === 'voltage') race.links = 0
     if (receipt) save()
     return finish(race, data, receipt)
   }
@@ -435,7 +437,7 @@ window.Underground = function ({ portrait, profile, slot, save, sound, go, run, 
     const text =
       s === 'apex'
         ? 'Win three different races without touching a rail.'
-        : 'Win three different races with the drift chain shown on each invitation.'
+        : 'Win three different races. Alternate left and right drifts to hit each chain target.'
     return (
       '<div class="ugHeading"><h2>' +
       (award === s ? 'Livery earned' : 'Sponsor offers') +
@@ -463,7 +465,11 @@ window.Underground = function ({ portrait, profile, slot, save, sound, go, run, 
           '<span class="' +
           (i < stamps(p, s) ? 'inked' : '') +
           '">' +
-          (i < stamps(p, s) ? '✓' : number(i + 1)) +
+          (i < stamps(p, s)
+            ? '✓'
+            : s === 'voltage'
+              ? Club.voltageTargets[i] + '×'
+              : number(i + 1)) +
           '</span>'
       ).join('') +
       '<b>' +
@@ -597,21 +603,19 @@ window.Underground = function ({ portrait, profile, slot, save, sound, go, run, 
               : receipt.best
                 ? 'New personal best'
                 : 'Win recorded'
-    const stamp = !s
-      ? 'Two offers waiting'
-      : brands[s] +
-        ' ' +
-        stamps(profile(), s) +
-        '/3' +
-        (receipt?.earned
-          ? ' · Stamp earned'
-          : data.won &&
-              stamps(profile(), s) < 3 &&
-              !(pick(race.index)?.marks & (s === 'apex' ? 1 : 2))
-            ? s === 'apex'
-              ? ' · ' + data.impacts + ' rail hits'
-              : ' · Chain ' + data.links + '/' + race.links
-            : '')
+    const n = stamps(profile(), s)
+    let stamp = s ? brands[s] + ' ' + n + '/3' : 'Two offers waiting'
+    if (receipt?.earned) {
+      stamp += ' · Stamp earned'
+      if (s === 'voltage' && n < 3) stamp += ' · Next ' + Club.voltageTargets[n] + '×'
+    } else if (s === 'voltage' && race.links) {
+      stamp +=
+        data.links < race.links
+          ? ' · Best ' + data.links + '× · Need ' + race.links + '×'
+          : ' · Chain met · Win to stamp'
+    } else if (data.won && s === 'apex' && n < 3 && !(pick(race.index)?.marks & 1)) {
+      stamp += ' · ' + data.impacts + ' rail hits'
+    }
     return {
       title: !receipt
         ? 'Check driver'

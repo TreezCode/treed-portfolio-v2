@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { bundleMidnight } from './bundle.mjs'
 import './club.js'
 
-async function open(t, width, height) {
+async function open(t, width, height, returning = true) {
   const [browser, html] = await Promise.all([
     chromium.launch({ channel: 'chrome' }),
     bundleMidnight({
@@ -27,13 +27,14 @@ async function open(t, width, height) {
   assert.ok(Club.purchase(profile, 'tr33z'))
   profile.round = profile.wins = profile.races = 12
   profile.identity = Club.identity(profile, { name: 'MidnightExpress', number: '23' })
-  await p.addInitScript((profile) => {
-    for (let slot = 0; slot < 3; slot++)
-      localStorage.setItem(
-        'treehouse:midnight:drivers:v1:' + slot,
-        JSON.stringify({ version: 1, profile })
-      )
-  }, profile)
+  if (returning)
+    await p.addInitScript((profile) => {
+      for (let slot = 0; slot < 3; slot++)
+        localStorage.setItem(
+          'treehouse:midnight:drivers:v1:' + slot,
+          JSON.stringify({ version: 1, profile })
+        )
+    }, profile)
   p.setDefaultTimeout(12000)
   await p.route('**/*', (route) =>
     route.request().isNavigationRequest()
@@ -97,6 +98,50 @@ async function explore(p, selector) {
   await cue.waitFor()
   return count
 }
+
+test('Career names the next gate and Club events keep a short return route on phones', async (t) => {
+  const p = await open(t, 568, 320)
+  const tap = (action) => p.tap('[data-action="' + action + '"]')
+  const ticket = p.locator('.careerTicket')
+  await ready(p)
+  assert.match(await ticket.innerText(), /Reach rating 211/i)
+  const before = await p.evaluate(() => DriverFiles.snapshot())
+  for (const action of ['career', 'quick', 'club', 'live'])
+    await reachable(p, '[data-action="' + action + '"]')
+  assert.equal(await p.locator('.portals').count(), 0)
+  await tap('career')
+  await tap('events')
+  await tap('club')
+  await ready(p)
+  assert.equal(await explore(p, garage), 0)
+  for (const action of ['underground', 'legends', 'night', 'glass', 'daybreak'])
+    await reachable(p, '[data-action="' + action + '"]')
+  await tap('legends')
+  assert.equal(await p.locator('.lgBack').getAttribute('aria-label'), 'Back to career')
+  await tap('lg-back')
+  await tap('underground')
+  await tap('ug-back')
+  assert.equal(await p.locator('#stage').getAttribute('data-deck'), 'career')
+  await tap('back')
+  await tap('club')
+  await tap('night')
+  await tap('back')
+  await tap('home')
+  assert.ok(await ticket.isVisible())
+  assert.deepEqual(await p.evaluate(() => DriverFiles.snapshot()), before)
+})
+
+test('A guest can drive the weekly without opening a career or writing a slot', async (t) => {
+  const p = await open(t, 390, 844, false)
+  await p.tap('[data-action=club]')
+  assert.equal(await p.locator('[data-action=underground]').count(), 0)
+  assert.match(await p.locator('#garage').innerText(), /Rookie Cup/)
+  await p.tap('[data-action=legends]')
+  await reachable(p, '[data-action=lg-start]')
+  await p.tap('[data-action=lg-back]')
+  assert.match(await p.locator('.careerTicket').innerText(), /Choose your first car/)
+  assert.equal(await p.evaluate(() => DriverFiles.snapshot()), null)
+})
 
 test('Room for drivers, files and license controls across a phone rotation', async (t) => {
   const p = await open(t, 320, 568)

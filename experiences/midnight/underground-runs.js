@@ -25,20 +25,25 @@
   const mill = [road.pins[2].start, road.pins[3].end]
   // Swing is a steering target in metres. Rest is the time between charges.
   const strategies = [
-    { level: 3, swing: 2.06, charge: 0.38, rest: 0.62 },
-    { level: 3, swing: 2.1, charge: 0.36, rest: 0.49 },
-    { level: 4, swing: 2.25, charge: 0.4, rest: 0.42 },
-    { level: 4, swing: 2.6, charge: 0.36, rest: 0.32 },
-    { level: 4, swing: 2.65, charge: 0.34, rest: 0.26 },
-    { level: 4, swing: 2.8, charge: 0.34, rest: 0.22 },
-    { level: 4, swing: 2.75, charge: 0.33, rest: 0.28 },
-    { level: 4, swing: 3.08, charge: 0.31, rest: 0.17 },
-    { level: 4, swing: 3.0, charge: 0.31, rest: 0.18 },
-    { level: 4, swing: 2.96, charge: 0.31, rest: 0.19 },
+    { level: 3, swing: 2.1, charge: 0.26, rest: 0.25 },
+    { level: 3, swing: 2.1, charge: 0.26, rest: 0.25 },
+    { level: 4, swing: 2.8, charge: 0.31, rest: 0.25 },
+    { level: 4, swing: 3.45, charge: 0.31, rest: 0.15 },
+    { level: 4, swing: 3.25, charge: 0.31, rest: 0.15 },
+    { level: 4, swing: 3.45, charge: 0.31, rest: 0.15 },
+    { level: 4, swing: 3, charge: 0.28, rest: 0.15 },
+    { level: 4, swing: 3.25, charge: 0.28, rest: 0.15 },
+    { level: 4, swing: 3.25, charge: 0.28, rest: 0.15 },
+    { level: 4, swing: 2.8, charge: 0.26, rest: 0.08 },
   ]
   const attacks = [
     // Pip holds one clean arc rather than pumping the slide at the Needle.
-    { from: 2840, until: 3090, cue: 'Pip holds', style: { swing: 0, charge: 0, apex: 2.45 } },
+    {
+      from: 2840,
+      until: 3090,
+      cue: 'Pip holds',
+      style: { swing: 0, charge: 0, apex: 3.1, lift: 0.15 },
+    },
     // Vale cuts across the two opposing hairpins at the mill.
     {
       from: 2480,
@@ -75,7 +80,7 @@
     if (driver === 3) return lane ? 'Arcade' : 'Skyway'
     return lane ? 'Service' : 'Ridge'
   }
-  function config(index, model, previousLane) {
+  function config(index, model, previousLane, profile) {
     if (!Number.isInteger(index) || !names[index]) throw Error('Unknown private race')
     const driver = Math.floor(index / 2)
     const second = index % 2 === 1
@@ -108,7 +113,7 @@
       to: road.finish,
       roll: second ? speeds[driver] : 0,
       route,
-      links: index === 9 ? 4 : driver < 2 ? 2 : 3,
+      links: root.Club.voltageGoal(profile, index),
       clean: 0,
     }
   }
@@ -133,6 +138,7 @@
     if (!r.driver) root.Racing.setup(r, race.level, race.rivalTune, race.track)
     r.tune = { ...race.rivalTune }
     const d = r.driver
+    d.duel = true
     d.fixedRoute = true
     d.route = route
     d.launch = race.roll || driver >= 2 ? 0 : 0.14
@@ -277,6 +283,12 @@
       }
       if (p.s > road.split - 330 && p.s < road.commit) return name + (route ? ' right' : ' left')
       if (p.s >= attack.from - 150 && p.s < attack.until) return attack.cue
+      // Keep the fork, rival attack and compulsory rematch cues first. The
+      // live drift meter can reset while the best chain still counts.
+      if (race.partner === 'voltage' && race.links)
+        return p.bestLinks >= race.links
+          ? 'Voltage ' + race.links + '× ✓'
+          : 'Voltage ' + p.bestLinks + '/' + race.links
       return 'Beat ' + name
     }
     return { step, hint }

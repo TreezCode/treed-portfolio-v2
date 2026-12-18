@@ -78,7 +78,12 @@ test('A Tern earns both liveries in ten keyboard duels, then reopens its complet
     const begin = UndergroundRuns.begin
     UndergroundRuns.begin = (race, p, ...rest) => {
       const run = begin(race, p, ...rest)
-      window.driver = { race, p, control: digitalDriver(1.5, { route: race.index === 1 ? 0 : 1 }) }
+      // Release just beyond the charge line to keep a chain going at race pace.
+      window.driver = {
+        race,
+        p,
+        control: digitalDriver(1.5, { route: race.index === 1 ? 0 : 1, releaseAt: 0.245 }),
+      }
       return run
     }
     advance(2)
@@ -104,6 +109,8 @@ test('A Tern earns both liveries in ten keyboard duels, then reopens its complet
   const sign = async (id) => {
     await action('sponsors')
     await action(id)
+    if (id === 'voltage')
+      assert.deepEqual(await page.locator('.ugSeals span').allTextContents(), ['4×', '5×', '6×'])
     await action('sign')
     assert.equal((await save()).profile.underground.sponsor, id)
   }
@@ -158,6 +165,7 @@ test('A Tern earns both liveries in ten keyboard duels, then reopens its complet
   await sign('voltage')
   for (let i = 0; i < 10; i++) {
     if (i === 3) await sign('apex')
+    if (i < 3) assert.ok((await page.textContent('.ugContract')).includes(4 + i + '× drift chain'))
     await action('start')
     if (capture) {
       await shot(i + '-grid')
@@ -187,7 +195,8 @@ test('A Tern earns both liveries in ten keyboard duels, then reopens its complet
     assert.equal(score.wins, 1)
     assert.equal(score.lane, i === 1 ? 0 : 1)
     assert.equal(score.time, result.seconds)
-    assert.equal(score.marks, i < 3 ? 2 : i < 6 ? 1 : 0)
+    assert.equal(score.marks, i < 3 ? 2 : i < 6 ? 1 : 0, JSON.stringify(result))
+    if (i < 3) assert.ok(result.links >= 4 + i)
     await action('next')
     if (i === 2 || i === 5) {
       await shot(i + '-reward')

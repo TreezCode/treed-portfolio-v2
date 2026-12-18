@@ -13,7 +13,7 @@ const invite = (p, index = 0) => ({
   car: { id: p.selected },
   index,
   partner: p.underground?.sponsor ?? null,
-  links: 2,
+  links: Club.voltageGoal(p, index),
 })
 const score = (overrides = {}) => ({
   won: true,
@@ -68,11 +68,16 @@ test('Sponsor checks require distinct victories, preserve earned vinyl and rejec
   assert.equal(finish(p, 0, { impacts: 1 }).points, 10)
   assert.equal(Club.sign(p, 'voltage'), true)
   assert.equal(Club.duel(p, stale, score()), null)
-  assert.equal(finish(p, 0, { links: 1 }).points, 0)
-  assert.equal(finish(p, 0).points, 5)
-  assert.equal(finish(p, 1).points, 15)
+  assert.equal(finish(p, 0, { links: 3 }).points, 0)
+  assert.equal(finish(p, 0, { links: 4 }).points, 5)
+  assert.equal(Club.voltageGoal(p, 0), 0)
+  assert.equal(Club.voltageGoal(p, 1), 5)
+  assert.equal(finish(p, 0, { links: 7 }).points, 0)
+  assert.equal(finish(p, 1, { links: 5 }).points, 15)
   assert.equal(Club.vinyl(p, 5), false)
-  assert.equal(finish(p, 2).unlocked, true)
+  assert.equal(Club.voltageGoal(p, 2), 6)
+  assert.equal(finish(p, 2, { links: 6 }).unlocked, true)
+  assert.equal(Club.voltageGoal(p, 3), 0)
   assert.equal(finish(p, 3).points, 10)
   assert.equal(Club.stamps(p, 'voltage'), 3)
   Club.sign(p, 'apex')
@@ -85,4 +90,39 @@ test('Sponsor checks require distinct victories, preserve earned vinyl and rejec
   assert.deepEqual(reloaded.underground, p.underground)
   p.underground.runs[0] = null
   assert.equal(Club.restore({ version: 1, profile: p }).underground, undefined)
+})
+
+test('Voltage asks for 4×, 5×, then 6× on separate wins regardless of the invitation order', () => {
+  const p = driver()
+  for (let i = 0; i < 6; i++) assert.equal(finish(p, i).points, 10)
+  Club.sign(p, 'voltage')
+  for (const [i, goal] of [
+    [5, 4],
+    [0, 5],
+    [2, 6],
+  ]) {
+    assert.equal(Club.voltageGoal(p, i), goal)
+    const stale = { ...invite(p, i), links: 2 }
+    assert.equal(Club.duel(p, stale, score({ links: goal - 1 })).earned, false)
+    assert.equal(finish(p, i, { won: false, links: goal + 1 }).earned, false)
+    assert.equal(Club.voltageGoal(p, i), goal)
+    assert.equal(finish(p, i, { links: goal }).earned, true)
+    assert.equal(Club.voltageGoal(p, i), 0)
+  }
+  assert.equal(Club.stamps(p, 'voltage'), 3)
+  assert.equal(Club.vinyl(p, 5), true)
+})
+
+test('Two legacy 2× stamps survive reload and require the new 6× chain only on the remaining win', () => {
+  const p = driver()
+  Club.sign(p, 'voltage')
+  for (const i of [0, 1]) {
+    finish(p, i, { links: 2 })
+    p.underground.runs[i].marks = 2 // Previously sufficient for these two invitations.
+  }
+  const newer = Club.restore({ version: 1, profile: p })
+  assert.equal(Club.rep(newer), 30)
+  assert.equal(Club.voltageGoal(newer, 2), 6)
+  assert.equal(finish(newer, 2, { links: 5 }).earned, false)
+  assert.equal(finish(newer, 2, { links: 6 }).unlocked, true)
 })
