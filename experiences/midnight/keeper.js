@@ -60,6 +60,8 @@ window.Keeper = (() => {
     ticket = 0,
     widget,
     remote,
+    link,
+    confirmed,
     pendingKey,
     busy = false
   const art = `<svg class="keyArt" viewBox="0 0 246 135" fill="none" aria-hidden="true">
@@ -163,6 +165,7 @@ window.Keeper = (() => {
     q('#keeperInput').focus()
   }
   function setup() {
+    confirmed = files().snapshot(slot)
     pendingKey = sync.key()
     show(
       'Keep your key',
@@ -298,20 +301,21 @@ window.Keeper = (() => {
   }
   async function home() {
     pendingKey = null
-    remote = null
+    remote = link = confirmed = null
     const seq = ++ticket
     let entry
     try {
       entry = await sync.read(slot)
       if (seq !== ticket) return
       if (!entry) return guest()
+      link = sync.marker(entry)
       show('Safe Keeping', '<p>Checking your garage…</p>')
       let latest
       try {
-        latest = await sync.check(slot, true)
+        latest = await sync.check(slot, true, link)
       } catch (e) {
         if (e.code !== 'conflict') throw e
-        latest = await sync.fetchVersion(slot)
+        latest = await sync.fetchVersion(slot, undefined, link)
       }
       if (seq !== ticket || !latest) return
       if (['newer', 'conflict'].includes(sync.status(slot))) return compare(latest)
@@ -342,6 +346,7 @@ window.Keeper = (() => {
       slot: secret ? undefined : slot,
       secret,
       head: secret ? null : remote,
+      expected: link,
     })
     if (destination == null) return
     slot = destination
@@ -386,8 +391,9 @@ window.Keeper = (() => {
     }
     if (id === 'create') {
       if (!q('#keeperSaved').checked) return
-      const latest = await sync.create(slot, pendingKey, target.dataset.proof)
+      const latest = await sync.create(slot, pendingKey, target.dataset.proof, confirmed)
       pendingKey = null
+      link = latest.link
       dashboard(
         latest,
         'Key linked. Use it in Treehouse account on your next device. Keep the key private.'
@@ -401,18 +407,19 @@ window.Keeper = (() => {
     }
     if (id === 'pull') return restore(remote)
     if (id === 'push') {
+      confirmed = files().snapshot(slot)
       show(
         'Keep this save?',
-        summary('This device', files().snapshot(slot)) +
+        summary('This device', confirmed) +
           '<p>This replaces the current online save. The service keeps the three most recent versions.</p>' +
           button('publish', 'Use this save', 'primary') +
           back()
       )
       return
     }
-    if (id === 'publish') return dashboard(await sync.publish(slot, remote))
+    if (id === 'publish') return dashboard(await sync.publish(slot, remote, link, confirmed))
     if (id.startsWith('revision-')) {
-      const item = await sync.fetchVersion(slot, Number(id.slice(9)))
+      const item = await sync.fetchVersion(slot, Number(id.slice(9)), link)
       return restore(item)
     }
     if (id === 'unlink' || id === 'delete') {
@@ -434,7 +441,7 @@ window.Keeper = (() => {
       return
     }
     if (id === 'erase' || id === 'leave') {
-      await sync.disconnect(slot, id === 'erase' ? remote.revision : null)
+      await sync.disconnect(slot, id === 'erase' ? remote.revision : null, link)
       await home()
     }
   }
@@ -445,7 +452,7 @@ window.Keeper = (() => {
     ticket++
     clearWidget()
     pendingKey = null
-    remote = null
+    remote = link = confirmed = null
     el.replaceChildren()
     refresh()
   })

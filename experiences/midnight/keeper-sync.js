@@ -73,6 +73,22 @@ window.GarageSync = (() => {
     if (state && state.generation !== generation(slot)) return null
     return state
   }
+  // A slot number and a revision can both be reused by another account.
+  // Retain only a local identity marker for the lifetime of the open dialog.
+  const marker = ({ ref, generation }) => ({ ref, generation })
+  function matches(entry, expected) {
+    return (
+      entry && expected && entry.ref === expected.ref && entry.generation === expected.generation
+    )
+  }
+  async function linked(slot, expected) {
+    const entry = await read(slot)
+    if (!matches(entry, expected)) throw problem('changed')
+    return entry
+  }
+  function unchanged(entry) {
+    if (entry.generation !== generation(entry.slot)) throw problem('changed')
+  }
   async function request(secret, method = 'GET', body, version) {
     if (!navigator.onLine) throw problem('offline')
     const controller = new AbortController()
@@ -145,19 +161,22 @@ window.GarageSync = (() => {
     entry.base = response.revision
     entry.at = response.updatedAt
     entry.hash = await fingerprint(snapshot)
-    entry.generation = generation(entry.slot)
+    unchanged(entry)
     entry.pending = null
     await put(entry)
+    unchanged(entry)
     notify(entry.slot, 'saved')
   }
-  async function create(slot, value, challenge) {
+  async function create(slot, value, challenge, confirmed) {
     return lock(slot, async () => {
       if (await read(slot)) throw problem('linked')
-      const snapshot = files().snapshot(slot)
-      if (!snapshot) throw problem('empty')
-      const secret = await credential(value)
-      const entry = { slot, ...(await wrap(secret)) }
       const current = generation(slot)
+      const snapshot = files().committed(slot)
+      if (!snapshot) throw problem('empty')
+      if (JSON.stringify(snapshot) !== JSON.stringify(confirmed)) throw problem('changed')
+      const secret = await credential(value)
+      const entry = { slot, generation: current, ...(await wrap(secret)) }
+      unchanged(entry)
       const data = await request(secret, 'PUT', {
         base: 0,
         snapshot,
@@ -166,27 +185,26 @@ window.GarageSync = (() => {
         mutation: await hash('Treehouse Arcade | first backup | ' + secret),
         challenge,
       })
-      if (current !== generation(slot)) throw problem('changed')
       await accept(entry, data, snapshot)
-      return data
+      return { ...data, link: marker(entry) }
     })
   }
   // A retry reuses the exact body until acknowledged. Newer local edits
   // remain in the save and are compared again after the pending write.
   async function send(entry, secret, snapshot, base, replaceProject = false) {
+    unchanged(entry)
     entry.pending = { base, mutation: base64(random(18)), snapshot }
     // Only the two confirmed restore/override paths can replace a project or trip
     // with a pre-project garage. Persist the choice across a dropped response.
     if (replaceProject && snapshot.version < 4) entry.pending.replaceProject = true
     await put(entry)
     const reply = await request(secret, 'PUT', entry.pending)
-    if (entry.generation !== generation(entry.slot)) throw problem('changed')
     await accept(entry, reply, snapshot)
     return reply
   }
-  async function check(slot, forceRead = false) {
+  async function check(slot, forceRead = false, expected) {
     return lock(slot, async () => {
-      const entry = await read(slot)
+      const entry = expected ? await linked(slot, expected) : await read(slot)
       if (!entry) {
         notify(slot, 'guest')
         return null
@@ -197,7 +215,7 @@ window.GarageSync = (() => {
         if (entry.generation !== generation(slot)) throw problem('changed')
         await accept(entry, reply, entry.pending.snapshot)
       }
-      const snapshot = files().snapshot(slot)
+      const snapshot = files().committed(slot)
       if (!snapshot) throw problem('empty')
       if (entry.hash !== (await fingerprint(snapshot))) {
         notify(slot, 'syncing')
@@ -208,6 +226,7 @@ window.GarageSync = (() => {
         return null
       }
       const remote = await request(secret)
+      unchanged(entry)
       if (remote.revision !== entry.base) {
         if ((await fingerprint(remote.snapshot)) === entry.hash) await accept(entry, remote)
         else notify(slot, 'newer')
@@ -232,52 +251,59 @@ window.GarageSync = (() => {
       })
     return { secret, remote: await request(secret) }
   }
-  async function fetchVersion(slot, revision) {
-    const state = await read(slot)
-    if (!state) throw problem('changed')
-    return request(await unwrap(state), 'GET', null, revision)
-  }
-  async function restore(remote, { secret, slot, head }) {
-    // Any destructive choice happens in the shared restore preview. A joining
-    // account cannot replace another linked slot, even with spare local space.
-    const device = secret ? await wrap(secret) : null
-    let selected
-    const destination = await files().preview(remote.snapshot, slot, async (id) => {
-      if (slot != null && slot !== id) throw problem('slot')
-      selected = await read(id)
-      if (secret ? selected : !selected) throw problem('linked')
-      return true
-    })
-    if (destination == null) return null
-    return lock(destination, async () => {
-      const entry = selected || { slot: destination, ...device }
-      const data = files().snapshot(destination)
-      if (!data) throw problem('invalid')
-      if (head && head.revision !== remote.revision) {
-        // Restore an older version as a new head, without erasing its successor.
-        entry.generation = generation(destination)
-        await send(entry, await unwrap(entry), data, head.revision, true)
-      } else await accept(entry, remote, data)
-      return destination
-    })
-  }
-  async function publish(slot, remote) {
+  async function fetchVersion(slot, revision, expected) {
     return lock(slot, async () => {
-      const entry = await read(slot)
-      const data = files().snapshot(slot)
-      if (!entry || !data) throw problem('changed')
+      const state = await linked(slot, expected)
+      const response = await request(await unwrap(state), 'GET', null, revision)
+      unchanged(state)
+      return response
+    })
+  }
+  async function restore(remote, { secret, slot, head, expected }) {
+    const device = secret ? await wrap(secret) : null
+    const apply = (destination, commit) =>
+      lock(destination, async () => {
+        if (slot != null && slot !== destination) throw problem('slot')
+        const selected = await read(destination)
+        if (secret && selected) throw problem('linked')
+        if (!secret && !matches(selected, expected)) throw problem('changed')
+        const entry = selected || { slot: destination, ...device }
+        commit()
+        entry.generation = generation(destination)
+        const data = files().snapshot(destination)
+        if (!data) throw problem('invalid')
+        if (head && head.revision !== remote.revision) {
+          // Restore an older version as a new head, without erasing its successor.
+          await send(entry, await unwrap(entry), data, head.revision, true)
+        } else await accept(entry, remote, data)
+        return destination
+      })
+    return files().preview(remote.snapshot, slot, null, 'cloud', apply)
+  }
+  async function publish(slot, remote, expected, confirmed) {
+    return lock(slot, async () => {
+      const entry = await linked(slot, expected)
+      const data = files().committed(slot)
+      if (!data || JSON.stringify(confirmed) !== JSON.stringify(data)) throw problem('changed')
       return send(entry, await unwrap(entry), data, remote.revision, true)
     })
   }
-  async function disconnect(slot, revision) {
+  async function disconnect(slot, revision, expected) {
     return lock(slot, async () => {
-      if (revision) {
-        const entry = await read(slot)
-        if (!entry) throw problem('changed')
-        await request(await unwrap(entry), 'DELETE', { base: revision })
-      }
+      const entry = await linked(slot, expected)
+      if (revision) await request(await unwrap(entry), 'DELETE', { base: revision })
       await remove(slot)
       notify(slot, 'guest')
+    })
+  }
+  async function unlinkReplaced(slot) {
+    return lock(slot, async () => {
+      // A delayed file-import event must not remove a newly linked account.
+      const prior = await transact(false, (s) => s.get(slot))
+      if (prior && prior.generation !== generation(slot)) {
+        await remove(slot)
+        notify(slot, 'guest')
+      }
     })
   }
   const timers = new Map()
@@ -290,7 +316,7 @@ window.GarageSync = (() => {
   }
   window.addEventListener('midnight:save', (e) => schedule(e.detail.slot))
   window.addEventListener('midnight:replaced', (e) => {
-    void disconnect(e.detail.slot).catch(() => {})
+    void unlinkReplaced(e.detail.slot).catch(() => {})
   })
   window.addEventListener('midnight:slot', (e) => schedule(e.detail.slot, true))
   window.addEventListener('online', () => {
@@ -305,5 +331,17 @@ window.GarageSync = (() => {
   queueMicrotask(() => {
     for (const i of [0, 1, 2]) schedule(i, true)
   })
-  return { key, read, status, check, create, lookup, fetchVersion, restore, publish, disconnect }
+  return {
+    key,
+    read,
+    marker,
+    status,
+    check,
+    create,
+    lookup,
+    fetchVersion,
+    restore,
+    publish,
+    disconnect,
+  }
 })()

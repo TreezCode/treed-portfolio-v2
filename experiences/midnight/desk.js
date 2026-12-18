@@ -238,8 +238,18 @@ window.Pit = function ({
   }
   // All side records are keyed by stable car or event IDs. The v1 on-device
   // array stays readable by the previous edition, in its original order.
-  function records(index) {
-    const night = Object.fromEntries(shifts.map(({ id }, i) => [id, medals[index][i]]))
+  function records(index, persisted = false) {
+    // A tab in a race can still be displaying an earlier wallet or records.
+    // Automatic backup must reflect the committed slot, not that tab's caches.
+    let profile = profiles[index]
+    if (persisted) {
+      const raw = JSON.parse(read(index))
+      if (temporary || recovered.has(index) || (raw && !readable(raw)))
+        throw Error('Unreadable driver')
+      profile = raw ? restoreLocal(raw) : Club.defaultProfile()
+    }
+    const marks = persisted ? loadNight(index) : medals[index]
+    const night = Object.fromEntries(shifts.map(({ id }, i) => [id, marks[i]]))
     const lumen = {},
       mill = {},
       afterburn = {}
@@ -247,7 +257,7 @@ window.Pit = function ({
       const mark = Number(read('lumen:1:' + index + ':' + id)) & 3
       if (mark) lumen[id] = mark
       for (const i of PineRun.builds.keys()) {
-        const time = record(id, i, index)
+        const time = persisted ? Number(read(millKey(id, i, index))) : record(id, i, index)
         if (time) mill[id + '/' + i + '/' + GhostTape.version(1)] = time
       }
     }
@@ -257,18 +267,20 @@ window.Pit = function ({
     }
     const data = {
       game: PortableDriver.game,
-      profile: profiles[index],
+      profile,
       night,
       lumen,
       mill,
       afterburn,
-      mastery: mastery.exportSlot(index) || {},
+      mastery:
+        (persisted ? TrackMastery.create(read, write, recordKey) : mastery).exportSlot(index) || {},
     }
     return { ...data, version: PortableDriver.format(data) }
   }
-  function snapshot(index = slot) {
+  function snapshot(index = slot, persisted = false) {
     if (!profiles[index] || !currentSlot(index)) return null
-    const data = records(index)
+    const data = records(index, persisted)
+    if (persisted && (temporary || !currentSlot(index))) throw Error('Driver changed')
     return PortableDriver.hasData(data) ? PortableDriver.validate(data) : null
   }
   function hasProgress() {
@@ -335,7 +347,7 @@ window.Pit = function ({
   }
   // A restore is a deliberate replacement. No combining two wallets, retaining
   // someone else's stars or replaying a time trial from a previous driver.
-  async function restorePreview(raw, index, beforeApply, source = 'cloud') {
+  async function restorePreview(raw, index, beforeApply, source = 'cloud', withCommit) {
     const data = PortableDriver.validate(raw)
     const local = source !== 'cloud'
     const slots = listSlots()
@@ -346,9 +358,14 @@ window.Pit = function ({
     const destination = await PortableDriver.choose(data, slots, index, local)
     if (destination === null) return null
     if (beforeApply && (await beforeApply(destination)) === false) return null
+    // Let the account service lock only the selected slot and only after
+    // confirmation. Its identity check and local replacement must stay together.
+    const commit = () => applyRestore(data, destination, initial[destination], source)
+    return withCommit ? withCommit(destination, commit) : commit()
+  }
+  function applyRestore(data, destination, old, source) {
     if (stage.dataset.state !== 'garage' || !currentSlot(destination))
       throw Error('This slot changed in another tab. Reload before restoring.')
-    const old = initial[destination]
     const previous = snapshot(destination)
     const values = slotValues(data, destination)
     if (previous)
@@ -369,7 +386,7 @@ window.Pit = function ({
     round = p.round
     medals[slot] = storedNight(data)
     recovered.delete(slot)
-    if (local) changed('replaced', slot)
+    if (source !== 'cloud') changed('replaced', slot)
     changed('slot', slot)
     if (source === 'file') write('exported:' + slot, milestone())
     message = 'Restored in ' + name() + '.'
@@ -1984,6 +2001,7 @@ window.Pit = function ({
       return listSlots()
     },
     snapshot,
+    committed: (index) => snapshot(index, true),
     validate: PortableDriver.validate,
     describe: PortableDriver.describe,
     preview: restorePreview,

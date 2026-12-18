@@ -320,6 +320,100 @@ test(
   }
 )
 
+async function hostedStore(t, switches = {}) {
+  let challenges = 0
+  const { db, send } = await simulate(t, hosted, {
+    bindings: {
+      KEEPER_ORIGIN: hosted,
+      KEEPER_SIGNUP: '1',
+      KEEPER_TURNSTILE_SECRET: 'simulated',
+      ...switches,
+    },
+    ratelimits: { KEEPER_LIMITER: { namespace_id: '7002', simple: { limit: 30, period: 60 } } },
+    outboundService: async () => {
+      challenges++
+      return cf.Response.json({
+        success: true,
+        action: 'keeper_signup',
+        hostname: 'game.example.org',
+      })
+    },
+  })
+  const headers = { 'CF-Connecting-IP': '192.0.2.5' }
+  return {
+    db,
+    // Seed and inspect the same D1 independently of the hosted shutdown switches.
+    loopback: api((req) =>
+      worker.fetch(req, { KEEPER_DB: db, KEEPER_LOCAL: '1', KEEPER_ORIGIN: origin })
+    ),
+    send: (key, body, options) => send(key, body, { headers, ...options }),
+    meter: () => db.prepare('SELECT writes, signups, drivers FROM keeper_meter').first(),
+    challenges: () => challenges,
+  }
+}
+
+test('Closing hosted registration keeps existing garages available', { skip: !cf }, async (t) => {
+  const { loopback, send, meter, challenges } = await hostedStore(t, { KEEPER_SIGNUP: '0' })
+  const key = secret()
+  const first = write(0)
+  const created = await loopback(key, first)
+  assert.equal(created.status, 200)
+  assert.equal((await send(secret(), { ...write(0), challenge: 'fresh' })).status, 503)
+  // An interrupted signup may still claim its existing receipt after the switch.
+  assert.deepEqual((await send(key, first)).data, created.data)
+  assert.deepEqual(await meter(), { writes: 1, signups: 1, drivers: 1 })
+  const next = write(1, 250)
+  assert.equal((await send(key, next)).data.revision, 2)
+  assert.deepEqual((await send(key)).data.snapshot, next.snapshot)
+  assert.deepEqual((await send(key, null, { query: '?revision=1' })).data.snapshot, first.snapshot)
+  assert.equal((await send(key, { base: 2 }, { method: 'DELETE' })).status, 200)
+  assert.equal((await send(key)).status, 404)
+  assert.deepEqual(await meter(), { writes: 2, signups: 1, drivers: 0 })
+  assert.equal(challenges(), 0)
+})
+
+test('A full pause blocks hosted reads, saves, signup and deletion', { skip: !cf }, async (t) => {
+  const { loopback, send, meter, challenges } = await hostedStore(t, { KEEPER_PAUSED: '1' })
+  const key = secret()
+  const first = write(0)
+  assert.equal((await loopback(key, first)).status, 200)
+  assert.equal((await send(key)).status, 503)
+  assert.equal((await send(key, write(1))).status, 503)
+  assert.equal((await send(key, { base: 1 }, { method: 'DELETE' })).status, 503)
+  assert.equal((await send(secret(), { ...write(0), challenge: 'fresh' })).status, 503)
+  assert.equal(challenges(), 0)
+  assert.deepEqual(await meter(), { writes: 1, signups: 1, drivers: 1 })
+  assert.deepEqual((await loopback(key)).data.snapshot, first.snapshot)
+})
+
+for (const cap of ['daily signup', 'active driver']) {
+  test(`The ${cap} cap admits one final driver and preserves saves`, { skip: !cf }, async (t) => {
+    const { db, send, meter } = await hostedStore(t)
+    const key = secret()
+    assert.equal((await send(key, { ...write(0), challenge: 'first' })).status, 200)
+    const daily = cap === 'daily signup'
+    await db
+      .prepare('UPDATE keeper_meter SET signups = ?, drivers = ?')
+      .bind(daily ? 31 : 1, daily ? 31 : 599)
+      .run()
+    const attempts = await Promise.all(
+      ['second', 'third'].map((challenge) => send(secret(), { ...write(0), challenge }))
+    )
+    assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 429])
+    const full = { writes: 2, signups: daily ? 32 : 2, drivers: daily ? 32 : 600 }
+    assert.deepEqual(await meter(), full)
+    const next = write(1, 350)
+    assert.equal((await send(key, next)).data.revision, 2)
+    assert.deepEqual((await send(key)).data.snapshot, next.snapshot)
+    assert.equal((await send(key, { base: 2 }, { method: 'DELETE' })).status, 200)
+    assert.equal((await send(key)).status, 404)
+    assert.deepEqual(await meter(), { ...full, writes: 3, drivers: full.drivers - 1 })
+    // Deletion frees an active slot, but does not refund today's signup.
+    const replacement = await send(secret(), { ...write(0), challenge: 'replacement' })
+    assert.equal(replacement.status, daily ? 429 : 200)
+  })
+}
+
 test('A missing rate-limit binding blocks hosted requests before reaching D1', async () => {
   const send = api(
     (req) => worker.fetch(req, { KEEPER_ORIGIN: hosted, KEEPER_DB: {} }),
