@@ -435,13 +435,21 @@ window.Homecoming = function ({
     overlook.group.visible = !bay
     glow.visible = false
     const early = ['invitation', 'photo', 'bet'].includes(act)
-    const hero = early ? Club.spec('solstice', driver.garage.solstice) : first
+    const hero = early ? Club.builtSpec(driver, driver.homecoming?.finalCar || 'solstice') : first
     sceneCar(car, hero)
     if (['bay', 'return', 'reply'].includes(act)) {
       const id = driver.starter === 'kestrel' ? 'tr33z' : 'kestrel'
       sceneCar(rival, Club.spec(id), 'NEW')
     } else
-      sceneCar(rival, { ...hero, paint: '#198bff', style: { glow: 1, rim: 1, wheels: 2 } }, 'ASTRA')
+      sceneCar(
+        rival,
+        {
+          ...(early ? Club.spec('solstice') : hero),
+          paint: '#198bff',
+          style: { glow: 1, rim: 1, wheels: 2 },
+        },
+        'ASTRA'
+      )
     staged = act
   }
   function ridge(portrait) {

@@ -78,6 +78,8 @@
       next.first = { id, time, path }
     }
     if (p.round === 15) {
+      if (h.finalCar !== 'solstice' && C.getCar(h.finalCar) && C.finalCar(p, h.finalCar))
+        next.finalCar = h.finalCar
       if (valid(h.merge) && [0, 1].includes(h.lane))
         Object.assign(next, { merge: h.merge, lane: h.lane })
       if (next.merge && valid(h.rivalMerge)) next.rivalMerge = h.rivalMerge
@@ -95,6 +97,14 @@
       const first = { id: race.car.id, time: data.time, path: trace(data.lap) }
       if (unpack(first)) h.first = first
     }
+    if (
+      receipt.advanced &&
+      race.round === 14 &&
+      race.car?.id &&
+      race.car.id !== 'solstice' &&
+      C.finalCar(p, race.car.id)
+    )
+      h.finalCar = race.car.id
     if (receipt.advanced && race.round === 14 && valid(data.merge)) {
       h.merge = data.merge
       h.lane = data.lane
@@ -131,7 +141,14 @@
       10: 'Iris · “There’s an old photo above Pip’s workbench. Blue car, learner plates. Ask her about it.”',
       12: 'Astra · “Pip and I have twenty riding on tonight. Meet me on the coast.”',
       13: 'Astra · “Heard you were asking about that photo. I’ll tell you at the top of Sable.”',
-      14: 'Astra · “Bring the Solstice. I want to see how far you’ve come since Bay 01.”',
+      14:
+        p.selected === 'solstice'
+          ? 'Astra · “Bring the Solstice. I want to see how far you’ve come since Bay 01.”'
+          : C.finalCar(p, p.selected)
+            ? 'Astra · “Pip says you built that ' +
+              C.getCar(p.selected).name +
+              ' yourself. Let’s see what you did.”'
+            : 'Astra · “Borrow my line if you like. Bring your own build.”',
     }
     return beats[race.round] || race.opponent.lines[race.leg]
   }
@@ -206,6 +223,13 @@
     )
   }
   function invitation(h) {
+    if (h.finalCar && C.getCar(h.finalCar))
+      return (
+        (h.merge ? route(h.lane) + '. ' + clock(h.merge) + ' at the merge. ' : '') +
+        'In a ' +
+        C.getCar(h.finalCar).name +
+        '. Pip is going to want a picture.'
+      )
     if (!h.merge) return 'You came back to Sable in a Solstice. I was hoping you would.'
     const opening = route(h.lane) + '. ' + clock(h.merge) + ' at the merge. '
     if (!h.rivalMerge) return opening + 'Pip wrote it on the back of an old photo.'

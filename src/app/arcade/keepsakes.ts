@@ -47,8 +47,19 @@ function readKeys(read: (key: string) => unknown): ClubKeys {
   const journey = save.profile.journey
   const underground = save.profile.underground
   const legends = save.profile.legends
-  if (legends !== undefined) {
-    if (save.version !== 5 || !record(legends) || legends.version !== 1) return {}
+  const builds = save.profile.builds
+  if (builds !== undefined || legends !== undefined) {
+    if (builds !== undefined) {
+      if (
+        save.version !== 6 ||
+        !record(builds) ||
+        builds.version !== 1 ||
+        !record(builds.levels) ||
+        (builds.proven !== undefined && !Array.isArray(builds.proven))
+      )
+        return {}
+    } else if (save.version !== 5) return {}
+    if (legends !== undefined && (!record(legends) || legends.version !== 1)) return {}
     if (underground !== undefined && (!record(underground) || underground.version !== 1)) return {}
   } else if (underground !== undefined) {
     if (save.version !== 4 || !record(underground) || underground.version !== 1) return {}

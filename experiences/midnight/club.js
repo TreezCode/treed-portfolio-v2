@@ -201,6 +201,120 @@
       note,
     })
   )
+  // The eleven championship loaners keep stable indices for old ghosts,
+  // weekly rotations and online rooms. Classified cars are keyed by model.
+  const usedCars = [
+    {
+      id: 'velt',
+      name: 'Velt S4',
+      body: 'Sport sedan',
+      division: 1,
+      price: 5950,
+      rating: 127,
+      paint: '#1859d8',
+      engine: '2.7 L twin-turbo V6',
+      mileage: 184620,
+      sound: 'velt',
+      story:
+        'Two owners. A folder of service notes. The last one circled the boost gauge and wrote “start here.”',
+      note: 'Short gearing and a planted nose. Launch out of a hairpin before the next car can turn in.',
+      curves: [
+        [55, 67, 1.04, 1.1, 1.1],
+        [59, 71, 1.15, 1.13, 1.13],
+        [64, 78, 1.25, 1.22, 1.24],
+        [73, 85, 1.47, 1.39, 1.41],
+      ],
+    },
+    {
+      id: 'pax',
+      name: 'Pax Four',
+      body: 'Rally sedan',
+      division: 1,
+      price: 3950,
+      rating: 116,
+      paint: '#bfcde2',
+      engine: 'Turbo flat four',
+      mileage: 227084,
+      sound: 'pax',
+      story:
+        'There’s still a child’s height chart inside the fuel log. Someone kept this one for a long time.',
+      note: 'Slow off the lot. A rebuilt engine and a big turbo turn it into a sprint winner.',
+      curves: [
+        [49, 61, 0.85, 0.99, 0.97],
+        [55, 67, 1.08, 1.05, 1.01],
+        [63, 78, 1.24, 1.18, 1.2],
+        [76, 90, 1.63, 1.135, 1.09],
+      ],
+    },
+    {
+      id: 'strata',
+      name: 'Strata G6',
+      body: 'Touring coupe',
+      division: 2,
+      price: 11300,
+      rating: 151,
+      paint: '#2d78ee',
+      engine: 'Twin-turbo straight six',
+      mileage: 141932,
+      sound: 'strata',
+      story: 'The roll cage came out before the sale. The timing slips are still in the glove box.',
+      note: 'Early boost and predictable corner exits make this a reliable all-rounder.',
+      curves: [
+        [57, 68, 1.08, 1.08, 1.02],
+        [62, 74, 1.16, 1.12, 1.12],
+        [66, 80, 1.26, 1.27, 1.26],
+        [75, 89, 1.49, 1.24, 1.32],
+      ],
+    },
+    {
+      id: 'caldera',
+      name: 'Caldera X',
+      body: 'Turbo fastback',
+      division: 2,
+      price: 12250,
+      rating: 148,
+      paint: '#ff8425',
+      engine: 'Single-turbo straight six',
+      mileage: 116521,
+      sound: 'caldera',
+      story: 'Fresh rear tires. The last three invoices are for the same thing.',
+      note: 'Long gears and the highest boost ceiling in the yard. Brake early and catch the tail.',
+      curves: [
+        [58, 72, 1, 0.96, 0.94],
+        [62, 77, 1.1, 1, 1.02],
+        [68, 82, 1.22, 1.08, 1.21],
+        [80, 96, 1.58, 1.05, 1.18],
+      ],
+    },
+    {
+      id: 'kite',
+      name: 'Kite R',
+      body: 'Mid-engine coupe',
+      division: 3,
+      price: 19400,
+      rating: 179,
+      paint: '#ea3142',
+      engine: 'High-revving V6',
+      mileage: 83540,
+      sound: 'kite',
+      story:
+        'One set of keys. A hand-drawn map of the four Blackpine hairpins is folded behind the visor.',
+      note: 'A light nose, fast steering and a high grip ceiling. Give up straight-line speed for the inside line.',
+      curves: [
+        [60, 71, 1.18, 1.21, 1.18],
+        [63, 74, 1.24, 1.26, 1.32],
+        [66, 78, 1.32, 1.39, 1.42],
+        [70, 82, 1.48, 1.59, 1.52],
+      ],
+    },
+  ].map((car) => {
+    const [cruise, top, power, grip, braking] = car.curves[0]
+    const base = { cruise, top, power, grip, braking }
+    if (car.id === 'caldera') Object.assign(base, { rookery: true, relay: true })
+    return { ...car, base }
+  })
+  const roster = [...cars, ...usedCars]
+  const isUsed = (id) => usedCars.some((c) => c.id === id)
   const parts = [
     {
       id: 'engine',
@@ -337,7 +451,7 @@
       12200,
       [4, 3, 0],
       'Monarch',
-      'Win in a Solstice.',
+      'Win in a Solstice or certified Stage III.',
     ],
   ].map(([name, bay, title, rating, purse, rounds, sponsor, goal], d) => ({
     name,
@@ -395,12 +509,12 @@
       lines: [
         'Astra · “I saw your first race. Pip still owes me twenty. Meet me on the coast.”',
         'Astra · “The city’s waking up. There’s time for one more run here before we head back.”',
-        'Astra · “Midnight. Sable Pass. Bring your Solstice.”',
+        'Astra · “Midnight. Sable Pass. Bring your best build.”',
       ],
     },
   ]
   const cash = (n) => '$' + n.toLocaleString('en-US')
-  const getCar = (id) => cars.find((c) => c.id === id)
+  const getCar = (id) => roster.find((c) => c.id === id)
   const paints = [
     '#ff5827',
     '#f6f4df',
@@ -507,7 +621,7 @@
   }
   const isTrip = (id) => Object.hasOwn(trips, id)
   const raceNightCar = (id, extended = false) =>
-    !!getCar(id) && (extended || (!isTrip(id) && id !== 'rookery'))
+    !!getCar(id) && !isUsed(id) && (extended || (!isTrip(id) && id !== 'rookery'))
   const hasAccess = (p, id) => isTrip(id) && !!p.starter && rank(p) >= getCar(id).division
   const stops = (p, id) =>
     isTrip(id) ? trips[id].filter((k) => !!p.journey?.[id]?.times[k]).length : 0
@@ -684,7 +798,7 @@
     (n < 4 ||
       ((n === 4 || n === 5) && stamps(p, n === 4 ? 'apex' : 'voltage') === 3) ||
       (n === 6 && legendsSummary(p).weeks > 0) ||
-      (n === 7 && !!p.legends?.signatures[id]?.met))
+      (n === 7 && (isUsed(id) ? certified(p, id) : !!p.legends?.signatures[id]?.met)))
   const book = () => ({ version: 1, sponsor: null, runs: Array(gates.length).fill(null) })
   function sign(p, name) {
     if (!access(p, 0) || !seal(name) || p.underground?.sponsor === name) return false
@@ -847,7 +961,7 @@
     const valid = (r) =>
       hasFields(r, ['time', 'met']) && validLap(r.time) && typeof r.met === 'boolean'
     for (const [id, r] of Object.entries(src.signatures)) {
-      if (!getCar(id) || !valid(r)) return null
+      if (!getCar(id) || isUsed(id) || !valid(r)) return null
       book.signatures[id] = { ...r }
     }
     for (const [k, row] of Object.entries(src.weeks)) {
@@ -873,6 +987,7 @@
       race.car?.id !== spec.id ||
       race.track !== spec.track ||
       !getCar(spec.id) ||
+      isUsed(spec.id) ||
       !tracks[spec.track] ||
       typeof data.met !== 'boolean' ||
       !validLap(data.time)
@@ -955,7 +1070,8 @@
         return { won, mark }
       })
     }
-    for (const car of cars) {
+    const buildsOK = validBuilds(src)
+    for (const car of buildsOK ? roster : cars) {
       const item = src.garage?.[car.id]
       if (!item || car.division > rank(p)) continue
       if (car.id === 'rookery' && buildStage(p) !== 3) continue
@@ -972,6 +1088,13 @@
       }
     }
     if (!p.garage[src.starter]) return defaultProfile()
+    if (buildsOK && src.builds) {
+      p.builds = JSON.parse(JSON.stringify(src.builds))
+      if (!validBuilds(p)) {
+        delete p.builds
+        for (const car of usedCars) delete p.garage[car.id]
+      }
+    }
     p.selected = getCar(src.selected) && p.garage[src.selected] ? src.selected : p.starter
     const underground = readBook(p, src.underground)
     if (underground) p.underground = underground
@@ -990,6 +1113,9 @@
   ]
   const palette = (p) => [...new Set([getCar(p.selected).paint, ...finishes(p)])]
   function spec(id, item) {
+    return item && isUsed(id) ? buildSpec(id, item) : baseSpec(id, item)
+  }
+  function baseSpec(id, item) {
     const car = getCar(id),
       tune = { ...car.base }
     let rating = car.rating
@@ -1014,6 +1140,10 @@
     if (id === 'rookery' || isTrip(id)) return false
     const car = getCar(id)
     if (!car || p.garage[id] || p.money < car.price || rank(p) < car.division) return false
+    if (isUsed(id)) {
+      if (!p.starter) return false
+      p.builds ??= { version: 1, levels: {} }
+    }
     p.money -= car.price
     p.garage[id] = { parts: [], paint: car.paint }
     p.starter ??= id
@@ -1035,6 +1165,301 @@
     p.money -= price
     item.parts.push(id)
     return true
+  }
+  // Plain Stage I parts keep their original storage and prices. Only a
+  // new chassis, extra part, certificate or higher stage opts into v7.
+  const buildParts = [
+    ...parts,
+    { id: 'turbo', name: 'Turbo', price: 1450, rating: 10, spec: 'Boost ceiling and acceleration' },
+    {
+      id: 'suspension',
+      name: 'Suspension',
+      price: 850,
+      rating: 6,
+      spec: 'Turn-in and braking stability',
+    },
+  ]
+  const buildPart = (id) => buildParts.find((part) => part.id === id)
+  function partLevel(p, id, key) {
+    if (!buildPart(key)) return 0
+    return p.builds?.levels?.[id]?.[key] ?? (p.garage[id]?.parts.includes(key) ? 1 : 0)
+  }
+  const certified = (p, id) =>
+    !!(
+      p.garage[id] &&
+      (p.builds?.proven?.includes(id) || (!isUsed(id) && p.legends?.signatures?.[id]?.met))
+    )
+  // Clean Stage II reference plus a little room for thumbs. Both roads must
+  // stay attainable without the hardware they unlock. See build-balance.mjs.
+  const targets = {
+    tr33z: [26.1, 17.1],
+    kestrel: [25.8, 17.2],
+    hammer: [26.0, 16.8],
+    comet: [24.8, 16.4],
+    vesper: [24.8, 15.9],
+    specter: [24.5, 15.4],
+    solstice: [24.1, 15.3],
+    rookery: [25.5, 16.3],
+    tern: [24.0, 15.9],
+    relay: [24.5, 15.7],
+    meridian: [23.1, 15.2],
+    velt: [25.4, 16.7],
+    pax: [25.5, 16.6],
+    strata: [24.9, 16.4],
+    caldera: [26.0, 16.6],
+    kite: [24.4, 16.5],
+  }
+  const worksTarget = (id, track) =>
+    getCar(id) && [1, 2].includes(track) ? targets[id][track - 1] : null
+  function certify(p, id, track, time, impacts) {
+    const target = worksTarget(id, track)
+    if (
+      !target ||
+      p.selected !== id ||
+      !p.garage[id] ||
+      rank(p) < 1 ||
+      certified(p, id) ||
+      impacts !== 0 ||
+      !Number.isFinite(time) ||
+      time < (track === 2 ? 10 : 15) ||
+      time > target
+    )
+      return false
+    const book = (p.builds ??= { version: 1, levels: {} })
+    ;(book.proven ??= []).push(id)
+    return true
+  }
+  function validBuilds(p) {
+    if (!p || typeof p !== 'object') return false
+    const used = usedCars.filter((c) => Object.hasOwn(p.garage || {}, c.id))
+    if (!Object.hasOwn(p, 'builds')) return used.length === 0
+    const b = p.builds
+    const map = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
+    if (
+      !map(b) ||
+      b.version !== 1 ||
+      !map(b.levels) ||
+      !map(p.garage) ||
+      !p.starter ||
+      !Number.isInteger(p.round) ||
+      p.round < 3 ||
+      p.round > 15 ||
+      !Object.keys(b).every((k) => ['version', 'levels', 'proven'].includes(k))
+    )
+      return false
+    const owned = (id) =>
+      !!getCar(id) &&
+      Object.hasOwn(p.garage, id) &&
+      map(p.garage[id]) &&
+      Array.isArray(p.garage[id].parts) &&
+      getCar(id).division <= rank(p)
+    if (used.some((c) => !owned(c.id))) return false
+    if (
+      Object.hasOwn(b, 'proven') &&
+      (!Array.isArray(b.proven) ||
+        !b.proven.length ||
+        b.proven.length > roster.length ||
+        new Set(b.proven).size !== b.proven.length ||
+        b.proven.some((id) => !owned(id)))
+    )
+      return false
+    const entries = Object.entries(b.levels)
+    if (!used.length && !entries.length && !b.proven?.length) return false
+    for (const [id, row] of entries) {
+      if (!owned(id) || !map(row) || !Object.keys(row).length) return false
+      for (const [key, level] of Object.entries(row)) {
+        if (
+          !buildPart(key) ||
+          !Number.isInteger(level) ||
+          level < 1 ||
+          level > 3 ||
+          level > rank(p)
+        )
+          return false
+        if (parts.some((x) => x.id === key) && (level === 1 || !p.garage[id].parts.includes(key)))
+          return false
+        if (level === 3 && !certified(p, id)) return false
+      }
+    }
+    return true
+  }
+  // A car's four target setups are split by subsystem. The softer Stage III
+  // figures on a high-boost sleeper are penalties from the turbo, never from
+  // buying better pads or tires. Mixing parts is the point of the workshop.
+  const weights = {
+    engine: [0.34, 0.22, 0.58, 0, 0],
+    gears: [0.36, 0.26, 0.1, 0, 0],
+    turbo: [0.3, 0.52, 0.32, 0, 0],
+    grip: [0, 0, 0, 0.72, 0],
+    brake: [0, 0, 0, 0, 0.82],
+    suspension: [0, 0, 0, 0.28, 0.18],
+  }
+  const axes = ['cruise', 'top', 'power', 'grip', 'braking']
+  const nextParts = {
+    engine: [
+      [0, 0, 0, 0, 0],
+      [2, 2, 0.052, 0, 0],
+      [2, 2, 0.061, 0, 0],
+    ],
+    gears: [
+      [0, 0, 0, 0, 0],
+      [1, 1.5, 0.018, 0, 0],
+      [1, 1.5, 0.023, 0, 0],
+    ],
+    grip: [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0.045, 0],
+      [0, 0, 0, 0.045, 0],
+    ],
+    brake: [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0.052],
+      [0, 0, 0, 0, 0.065],
+    ],
+    turbo: [
+      [1, 1.5, 0.025, 0, 0],
+      [1, 2, 0.03, 0, 0],
+      [1, 2, 0.05, -0.015, 0],
+    ],
+    suspension: [
+      [0, 0, 0, 0.025, 0.015],
+      [0, 0, 0, 0.024, 0.022],
+      [0, 0, 0, 0.025, 0.01],
+    ],
+  }
+  function buildSpec(id, item, levels) {
+    const car = getCar(id)
+    const out = baseSpec(id, car.curves ? { ...item, parts: [] } : item)
+    const tune = out.tune
+    let stage = 0
+    for (const part of buildParts) {
+      const key = part.id
+      const highest = levels?.[key] ?? (item?.parts?.includes(key) ? 1 : 0)
+      stage = Math.max(stage, highest)
+      for (let n = 1; n <= highest; n++) {
+        if (n === 1 && parts.includes(part) && !car.curves) continue
+        out.rating += Math.max(3, Math.round(part.rating * [1, 0.72, 0.67][n - 1]))
+        for (let axis = 0; axis < axes.length; axis++) {
+          let change = nextParts[key][n - 1][axis]
+          if (car.curves) {
+            const delta = car.curves[n][axis] - car.curves[n - 1][axis]
+            const share = weights[key][axis]
+            if (axis >= 3 && delta <= 0) {
+              const fitted = 0.045
+              change = key === 'turbo' ? delta - fitted : share * fitted
+            } else change = delta * share
+            // On the Velt, running high boost through the front axle asks
+            // more of the tires. The matching compound restores that grip.
+            if (id === 'velt' && n === 3 && axis === 3) {
+              if (key === 'turbo') change -= 0.065
+              if (key === 'grip') change += 0.065
+            }
+          }
+          // The factory exotics already run close to their limits. A street
+          // motor has more headroom than a homologated car on its last tune.
+          if (!car.curves && (n > 1 || !parts.includes(part)) && axis < 3)
+            change *= [1.15, 1, 0.84, 0.63, 0.47][car.division]
+          tune[axes[axis]] += change
+        }
+      }
+    }
+    if (car.curves) {
+      const fitted = (key) => levels?.[key] ?? (item?.parts?.includes(key) ? 1 : 0)
+      const kite = id === 'kite'
+      if (fitted('gears') && !kite) tune.gears = true
+      if (fitted('brake') >= (kite ? 1 : 2)) tune.trackPads = true
+      if (fitted('grip') >= 2) tune.sportTires = true
+      if (kite && fitted('suspension') >= 2) tune.tern = true
+      if (kite && fitted('suspension') === 3) tune.meridian = true
+    }
+    if (car.curves || levels) for (const axis of axes) tune[axis] = +tune[axis].toFixed(5)
+    if (stage && (car.curves || levels)) out.style.stage = stage
+    if (levels?.turbo) tune.boostStage = levels.turbo
+    if (stage || car.curves) out.stage = stage
+    return out
+  }
+  const builtSpec = (p, id = p.selected) => buildSpec(id, p.garage[id], p.builds?.levels?.[id])
+  function projectSpec(id, stage) {
+    if (!getCar(id) || !Number.isInteger(stage) || stage < 0 || stage > 3) return null
+    const item = { parts: stage ? parts.map((part) => part.id) : [] }
+    return buildSpec(id, item, Object.fromEntries(buildParts.map((part) => [part.id, stage])))
+  }
+  function buildPrice(p, part, stage) {
+    const unit = parts.includes(part) ? partPrice(p, part.id) : part.price
+    return Math.round(unit * [1, 3.25, 9.5][stage - 1])
+  }
+  function buildCost(p, id, stage) {
+    if (!getCar(id) || !Number.isInteger(stage) || stage < 0 || stage > 3) return null
+    let total = 0
+    for (const part of buildParts)
+      for (let n = partLevel(p, id, part.id) + 1; n <= stage; n++) total += buildPrice(p, part, n)
+    return total
+  }
+  function upgrade(p, id, key) {
+    const part = buildPart(key),
+      item = p.garage[id]
+    if (!part || !item || !getCar(id)) return null
+    const level = partLevel(p, id, key)
+    const next = level === 3 ? null : level + 1
+    const normal = parts.includes(part)
+    const current = builtSpec(p, id)
+    const lock = !next
+      ? ''
+      : next === 3 && rank(p) < 3
+        ? 'Reach Elite'
+        : next === 3 && !certified(p, id)
+          ? 'Pass the Works test'
+          : next === 2 && rank(p) < 2
+            ? 'Reach Club'
+            : !normal && rank(p) < 1
+              ? 'Win the Rookie Cup'
+              : ''
+    const price = next ? buildPrice(p, part, next) : 0
+    const preview = !next
+      ? current
+      : buildSpec(
+          id,
+          normal && !level ? { ...item, parts: [...item.parts, key] } : item,
+          normal && !level ? p.builds?.levels[id] : { ...p.builds?.levels[id], [key]: next }
+        )
+    const canBuy = !!next && !lock && p.money >= price
+    let description = part.spec
+    if (key === 'engine')
+      description = id === 'specter' ? 'More torque off the line' : 'Stronger launch and top speed'
+    if (key === 'gears')
+      description =
+        id === 'specter'
+          ? 'Higher final drive speed'
+          : next === 1 && id !== 'kite'
+            ? 'Close ratios · earlier shifts'
+            : 'More speed in each gear'
+    if (key === 'turbo') {
+      const { grip, braking } = preview.tune
+      description =
+        id === 'specter'
+          ? 'More power at speed'
+          : grip < current.tune.grip && braking < current.tune.braking
+            ? 'More boost · less grip and braking'
+            : grip < current.tune.grip
+              ? 'More boost · less cornering grip'
+              : braking < current.tune.braking
+                ? 'More boost · longer stops'
+                : 'Higher boost speed and quicker launch'
+    }
+    return { level, next, price, lock, canBuy, current, preview, description }
+  }
+  function fitUpgrade(p, key) {
+    const id = p.selected
+    const offer = upgrade(p, id, key)
+    if (!offer?.canBuy) return false
+    if (offer.next === 1 && parts.some((part) => part.id === key)) return install(p, key)
+    const book = (p.builds ??= { version: 1, levels: {} })
+    ;(book.levels[id] ??= {})[key] = offer.next
+    p.money -= offer.price
+    return true
+  }
+  function finalCar(p, id) {
+    return id === 'solstice' || (certified(p, id) && builtSpec(p, id).stage === 3)
   }
   // One position per event, including the stock rematch. Pro rivals borrow
   // the player's tune at the grid and never adjust their pace mid-race.
@@ -1080,7 +1505,7 @@
       leg = round % 3
     const rematch = round === 15,
       id = rematch ? p.starter : p.selected
-    const car = spec(id, rematch ? { ...p.garage[id], parts: [] } : p.garage[id])
+    const car = rematch ? spec(id, { ...p.garage[id], parts: [] }) : builtSpec(p, id)
     const target = rematch ? 0 : cup.rating
     return {
       mode: 'career',
@@ -1092,7 +1517,7 @@
       rematch,
       car,
       target,
-      eligible: car.rating >= target && (round !== 14 || id === 'solstice'),
+      eligible: car.rating >= target && (round !== 14 || finalCar(p, id)),
       track: rematch ? 0 : cup.rounds[leg],
       level: (p.pro ? proLadder : ladder)[round],
       pro: p.pro,
@@ -1136,9 +1561,9 @@
       [
         impacts === 0,
         Number.isSafeInteger(links) && links >= streetChain,
-        won && p.garage[p.selected].parts.length > 0,
+        won && current.car.stage > 0,
         won && lane === 0,
-        won && p.selected === 'solstice',
+        won && finalCar(p, p.selected),
       ][d]
     const previous = p.season[round]
     const mark = qualifies && !previous?.mark
@@ -1230,7 +1655,17 @@
   }))
   const hornTarget = (car) =>
     shifts.find((s) => s.id === car.id)?.horn ??
-    { rookery: 51, tern: 48, relay: 45, meridian: 43 }[car.id]
+    {
+      rookery: 51,
+      tern: 48,
+      relay: 45,
+      meridian: 43,
+      velt: 50,
+      pax: 53,
+      strata: 49,
+      caldera: 48,
+      kite: 47,
+    }[car.id]
   function evaluateShift(invite, result) {
     if (!result.done) return 0
     return (
@@ -1259,7 +1694,22 @@
     driverCar,
     options,
     appearance,
+    buildParts,
+    partLevel,
+    certified,
+    certify,
+    worksTarget,
+    validBuilds,
+    projectSpec,
+    builtSpec,
+    buildCost,
+    upgrade,
+    fitUpgrade,
+    finalCar,
     cars,
+    roster,
+    usedCars,
+    isUsed,
     rivals,
     parts,
     paints,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
-test('garage models keep their identity, render all eleven shells, and release GPU assets', async (t) => {
+test('garage models keep their identity, render the entire roster, and release GPU assets', async (t) => {
   const browser = await chromium.launch({ channel: 'chrome' })
   t.after(() => browser.close())
   const page = await browser.newPage()
@@ -37,7 +37,7 @@ test('garage models keep their identity, render all eleven shells, and release G
     }
     const shellSizes = []
     const faces = new Set()
-    for (const model of Club.cars) {
+    for (const model of Club.roster) {
       for (const [i, car] of cars.entries()) {
         car.configure(model.id, model.paint)
         const body = car.group.children[0]
@@ -131,7 +131,15 @@ test('garage models keep their identity, render all eleven shells, and release G
     if (new Set(stages).size !== 4) throw Error('Each restoration needs a distinct appearance')
     if (stages[3] !== view({}, 'rookery', '#ed872e')) throw Error('Missing finished Rookery')
     const factory = view({}, 'rookery')
-    for (const model of ['tern', 'relay', 'meridian']) {
+    const projects = ['velt', 'strata', 'pax', 'caldera', 'kite']
+    for (const model of projects) {
+      if (!Club.usedCars.some((car) => car.id === model)) throw Error('Missing project ' + model)
+      const stock = view({}, model)
+      const setups = [0, 1, 2, 3].map((stage) => view(Club.projectSpec(model, stage).style, model))
+      if (new Set(setups).size !== 4) throw Error(model + ' build stages look identical')
+      if (stock !== view({ stage: 4 }, model)) throw Error(model + ' accepted invalid stage')
+    }
+    for (const model of ['tern', 'relay', 'meridian', ...projects]) {
       const options = [0, 1, 2, 3].map((livery) => view({ livery }, model))
       if (new Set(options).size !== 4)
         throw Error(model + ' wraps must differ from the factory livery')
@@ -158,7 +166,7 @@ test('garage models keep their identity, render all eleven shells, and release G
     for (const key in frame) {
       if (frame[key] !== renderer.info.memory[key]) throw Error('Live recolor allocated ' + key)
     }
-    for (const { id } of Club.cars) view(custom, id)
+    for (const { id } of Club.roster) view(custom, id)
     // Compile all panoramic roof shader variants beside the previous player.
     for (const livery of [1, 2, 3]) view({ ...custom, livery }, 'specter')
     if (
@@ -180,11 +188,11 @@ test('garage models keep their identity, render all eleven shells, and release G
     for (const map of [INK.glow, INK.shine, INK.shadow]) map.dispose()
     const memory = { ...renderer.info.memory }
     renderer.dispose()
-    return { shellSizes, fog, memory, factoryFaces: faces.size }
+    return { shellSizes, fog, memory, factoryFaces: faces.size, count: Club.roster.length }
   })
   assert.deepEqual(errors, [])
-  assert.equal(new Set(result.shellSizes).size, 11)
-  assert.equal(result.factoryFaces, 11)
+  assert.equal(new Set(result.shellSizes).size, result.count)
+  assert.equal(result.factoryFaces, result.count)
   assert.equal(new Set(result.fog).size, 5)
   assert.equal(result.memory.geometries, 0)
   assert.equal(result.memory.textures, 0)

@@ -211,6 +211,92 @@ test('Club Legends v6 permits a loaner first and prevents implicit v5 rollback',
   await legendsBackups(api(service.fetch))
 })
 
+async function builtBackups(send) {
+  const key = secret()
+  const old = write(0)
+  Object.assign(old.snapshot, {
+    version: 6,
+    profile: {
+      starter: 'tr33z',
+      selected: 'tr33z',
+      money: 5800,
+      round: 9,
+      garage: { tr33z: { parts: ['engine'] } },
+      legends: { version: 1, weeks: {}, signatures: { tr33z: { time: 5500, met: true } } },
+    },
+    mastery: {},
+    night: {},
+    mill: {},
+    lumen: {},
+    afterburn: {},
+  })
+  assert.equal((await send(key, old)).data.revision, 1)
+  const next = { ...write(1), snapshot: { ...structuredClone(old.snapshot), version: 7 } }
+  const p = next.snapshot.profile
+  p.selected = 'velt'
+  p.garage.velt = { parts: ['engine'] }
+  const levels = { tr33z: { engine: 3 }, velt: { engine: 3, suspension: 1, turbo: 2 } }
+  const book = { version: 1, levels, proven: ['velt'] }
+  for (const invalid of [
+    undefined,
+    { ...book, version: 2 },
+    { ...book, extra: 1 },
+    { ...book, proven: [] },
+    { ...book, proven: ['tr33z'] },
+    { ...book, proven: ['pax'] },
+    { ...book, proven: ['velt', 'velt'] },
+    { ...book, levels: { velt: { grip: 2 } } },
+    { ...book, levels: { velt: { engine: 1 } } },
+    { ...book, levels: { velt: { engine: 2.5 } } },
+    { ...book, levels: { velt: { turbo: 4 } } },
+    { ...book, levels: { velt: { unknown: 1 } } },
+    { ...book, levels: { velt: {} } },
+    { ...book, levels: { kite: { turbo: 2 } } },
+  ]) {
+    p.builds = invalid
+    assert.equal((await send(key, next)).status, 400)
+  }
+  p.builds = book
+  for (const change of [
+    (s) => (s.version = 6),
+    (s) => {
+      s.version = 6
+      delete s.profile.builds
+    },
+    (s) => (s.profile.round = 8),
+    (s) => (s.profile.garage.velt.parts = ['engine', 'engine']),
+    (s) => (s.profile.selected = 'pax'),
+    (s) => (s.profile.legends.signatures.tr33z.met = false),
+    (s) => delete s.mill,
+  ]) {
+    const invalid = structuredClone(next)
+    change(invalid.snapshot)
+    assert.equal((await send(key, invalid)).status, 400)
+  }
+  assert.equal((await send(key, next)).data.revision, 2)
+  const stale = { ...write(2), snapshot: old.snapshot }
+  assert.equal((await send(key, stale)).status, 409)
+  assert.deepEqual((await send(key)).data.snapshot, next.snapshot)
+  stale.replaceProject = true
+  assert.equal((await send(key, stale)).data.revision, 3)
+  assert.deepEqual((await send(key, null, { query: '?revision=2' })).data.snapshot, next.snapshot)
+  // A stock Classifieds purchase or a Works result can arrive before either book.
+  delete p.legends
+  p.builds = { version: 1, levels: {} }
+  assert.equal((await send(secret(), { ...next, base: 0 })).status, 200)
+  p.selected = p.starter
+  delete p.garage.velt
+  assert.equal((await send(secret(), { ...next, base: 0 })).status, 400)
+  p.builds.proven = [p.starter]
+  assert.equal((await send(secret(), { ...next, base: 0 })).status, 200)
+}
+
+test('Built, Not Bought v7 validates ranks and installed parts and protects builds from v6 tabs', async (t) => {
+  const service = createKeeper({ origin })
+  t.after(() => service.close())
+  await builtBackups(api(service.fetch))
+})
+
 test('Only the configured origin can send private data and the service fails closed', async (t) => {
   const service = createKeeper({ origin })
   t.after(() => service.close())
@@ -368,6 +454,7 @@ test('Miniflare executes the same CAS, retention and deletion on D1', { skip: !c
   assert.equal(meter.writes, 5)
   assert.equal(meter.signups, 1)
   await legendsBackups(send)
+  await builtBackups(send)
 })
 
 test(

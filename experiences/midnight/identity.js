@@ -64,7 +64,7 @@ window.EditLicense = function ({ profile, slot, portrait, saveIdentity, onClose 
   name.value = id.name
   number.value = id.number
   favorite.add(new Option('Follow current car', ''))
-  for (const c of Club.cars) if (profile.garage[c.id]) favorite.add(new Option(c.name, c.id))
+  for (const c of Club.roster) if (profile.garage[c.id]) favorite.add(new Option(c.name, c.id))
   favorite.value = id.favorite || ''
   el('favField').hidden = !profile.starter
   const badges = [...dialog.querySelectorAll('[data-symbol]')]

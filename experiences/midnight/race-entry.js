@@ -4,6 +4,7 @@ window.RaceEntry = (() => {
   function source(profile, slot, active = false, extended = false) {
     return {
       active,
+      ...(profile.builds ? { built: true } : {}),
       name: Club.driverName(profile, slot),
       number: profile.identity?.number || '0' + (slot + 1),
       selected: Club.raceNightCar(profile.selected, extended) ? profile.selected : profile.starter,
@@ -131,6 +132,9 @@ window.RaceEntry = (() => {
               : count
                 ? 'Fitted parts are off. The host can switch to Tuned.'
                 : 'Stock performance. Each driver chooses their own car.'
+      if (garage.built || garage.source?.built)
+        $('kitRule').textContent +=
+          ' Original cars only. Tuned caps the four parts shown at Stage I.'
     }
     function changeCar() {
       plate.value = selected().plate
@@ -249,8 +253,9 @@ window.RaceEntry = (() => {
         if (!dialog.open || request !== sequence) return
         if (
           raw.game !== 'Midnight Motor Club' ||
-          ![1, 2, 3, 4, 5, 6].includes(raw.version) ||
-          (raw.version >= 5 && !portable)
+          ![1, 2, 3, 4, 5, 6, 7].includes(raw.version) ||
+          (raw.version >= 5 && !portable) ||
+          (!portable && (raw.profile?.builds !== undefined || !Club.validBuilds(raw.profile)))
         )
           throw Error()
         // Validate the portable envelope when available. The standalone grid

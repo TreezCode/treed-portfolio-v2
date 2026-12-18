@@ -53,11 +53,99 @@ function validLegends(book) {
     signatures.every(([id, r]) => /^[a-z][a-z0-9]{0,15}$/.test(id) && result(r))
   )
 }
-function validChapter({ version, profile }) {
-  if (version === 6 ? !validLegends(profile.legends) : Object.hasOwn(profile, 'legends'))
+// The Worker is deployed separately from the game. Keep the admission rules
+// here independent of the browser's rendering and handling code.
+const classifieds = ['velt', 'pax', 'strata', 'caldera', 'kite']
+const divisions = [
+  ['tr33z', 'kestrel', 'hammer'],
+  ['comet', 'rookery', 'velt', 'pax'],
+  ['vesper', 'tern', 'strata', 'caldera'],
+  ['specter', 'relay', 'kite'],
+  ['solstice', 'meridian'],
+]
+const firstParts = ['engine', 'gears', 'grip', 'brake']
+function validBuilds({ profile, night, mastery, mill, lumen, afterburn }) {
+  const { builds, garage, round, selected, starter, money } = profile
+  if (
+    ![night, mastery, mill, lumen, afterburn].every(plain) ||
+    !plain(builds) ||
+    builds.version !== 1 ||
+    !plain(builds.levels) ||
+    Object.keys(builds).some((key) => !['version', 'levels', 'proven'].includes(key)) ||
+    !plain(garage) ||
+    !divisions[0].includes(starter) ||
+    !Object.hasOwn(garage, starter) ||
+    typeof selected !== 'string' ||
+    !Object.hasOwn(garage, selected) ||
+    !Number.isInteger(round) ||
+    round < 3 ||
+    round > 15 ||
+    !Number.isSafeInteger(money) ||
+    money < 0 ||
+    money > 1e9
+  )
+    return false
+  const rank = Math.floor(round / 3)
+  for (const [id, item] of Object.entries(garage)) {
+    const division = divisions.findIndex((row) => row.includes(id))
+    if (
+      division < 0 ||
+      division > rank ||
+      !plain(item) ||
+      !Array.isArray(item.parts) ||
+      item.parts.length > firstParts.length ||
+      new Set(item.parts).size !== item.parts.length ||
+      item.parts.some((key) => !firstParts.includes(key))
+    )
+      return false
+  }
+  const { proven, levels } = builds
+  if (
+    proven !== undefined &&
+    (!Array.isArray(proven) ||
+      !proven.length ||
+      proven.length > Object.keys(garage).length ||
+      new Set(proven).size !== proven.length ||
+      proven.some((id) => typeof id !== 'string' || !Object.hasOwn(garage, id)))
+  )
+    return false
+  if (
+    !proven &&
+    !Object.keys(levels).length &&
+    !classifieds.some((id) => Object.hasOwn(garage, id))
+  )
+    return false
+  for (const [id, row] of Object.entries(levels)) {
+    if (!Object.hasOwn(garage, id) || !plain(row) || !Object.keys(row).length) return false
+    for (const [part, level] of Object.entries(row)) {
+      if (!Number.isInteger(level) || level < 1 || level > 3 || level > rank) return false
+      if (firstParts.includes(part)) {
+        if (level === 1 || !garage[id].parts.includes(part)) return false
+      } else if (part !== 'turbo' && part !== 'suspension') return false
+      if (
+        level === 3 &&
+        !proven?.includes(id) &&
+        (classifieds.includes(id) || !profile.legends?.signatures[id]?.met)
+      )
+        return false
+    }
+  }
+  return true
+}
+function validChapter(snapshot) {
+  const { version, profile } = snapshot
+  if (Object.hasOwn(profile, 'legends')) {
+    if (version < 6 || !validLegends(profile.legends)) return false
+  } else if (version === 6) return false
+  if (version === 7) {
+    if (!validBuilds(snapshot)) return false
+  } else if (
+    Object.hasOwn(profile, 'builds') ||
+    classifieds.some((id) => Object.hasOwn(profile.garage ?? {}, id))
+  )
     return false
   if (version < 5) return !Object.hasOwn(profile, 'underground')
-  if (version === 6 && !Object.hasOwn(profile, 'underground')) return true
+  if (version >= 6 && !Object.hasOwn(profile, 'underground')) return true
   const book = profile.underground
   return (
     plain(book) &&
@@ -237,7 +325,7 @@ async function handle(request, url, env, loopback) {
   if (
     !plain(snapshot) ||
     snapshot.game !== 'Midnight Motor Club' ||
-    ![1, 2, 3, 4, 5, 6].includes(snapshot.version) ||
+    ![1, 2, 3, 4, 5, 6, 7].includes(snapshot.version) ||
     !plain(snapshot.profile) ||
     !validChapter(snapshot) ||
     Object.keys(snapshot).some(

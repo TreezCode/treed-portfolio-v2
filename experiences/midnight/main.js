@@ -487,7 +487,7 @@
   function licensePortrait(profile, outdoor, front) {
     const id = Club.driverCar(profile)
     if (!id) return null
-    const model = Club.spec(id, profile.garage[id])
+    const model = Club.builtSpec(profile, id)
     const print = document.createElement('canvas')
     print.width = 1152
     print.height = 648
@@ -750,11 +750,21 @@
     })
   }
   function launch(config) {
+    if (config.mode === 'shakedown')
+      Object.assign(config, { from: 0, to: config.track === 2 ? 1000 : 1460, solo: true })
     race = config
     changeTrack(config.track)
     if (workshop) workshop.group.visible = false
     course.visible = true
-    const style = ['career', 'memory', 'test', 'second', 'way', 'underground'].includes(config.mode)
+    const style = [
+      'career',
+      'memory',
+      'test',
+      'shakedown',
+      'second',
+      'way',
+      'underground',
+    ].includes(config.mode)
       ? {
           ...config.car.style,
           number:
@@ -800,6 +810,7 @@
           config.mode === 'live' ||
           config.mode === 'duel' ||
           config.mode === 'free' ||
+          config.mode === 'shakedown' ||
           config.mode === 'test' ||
           config.mode === 'descent' ||
           config.mode === 'second' ||
@@ -822,6 +833,16 @@
                   config.rematch ? 'stock' : 'tuned',
                   config.car.tune.grip,
                   config.car.tune.braking,
+                  ...(config.car.stage >= 2 ||
+                  Club.isUsed(config.car.id) ||
+                  desk.profile.builds?.levels?.[config.car.id]
+                    ? [
+                        config.car.tune.cruise,
+                        config.car.tune.top,
+                        config.car.tune.power,
+                        +!!config.car.tune.gears,
+                      ]
+                    : []),
                 ].join('-')
               : config.grid || config.traffic || (config.mode === 'race' && config.level === 5)
                 ? [config.grid ? 4 : 2, MotorField.record(config.traffic), config.level].join('-')
@@ -868,6 +889,10 @@
     reel = MotorHighlights.tape()
     finishState = shot = null
     p = spawn()
+    if (race.mode === 'shakedown') {
+      p.x = 0
+      race.challenge = testTimes.get(testKey(race))
+    }
     // Leave the recorded grid spot for the driver from First Night.
     if (race.mode === 'memory') p.x = -p.x
     p.tune = { ...race.car.tune }
@@ -902,15 +927,17 @@
     }
     resetField()
     splits =
-      race.mill || secondRun || wayRun || ugRun
-        ? []
-        : shown === 1
-          ? [1370, Pass.join, PineRun.finish]
-          : shown === 3
-            ? [Pass.join, 3660]
-            : shown === 2
-              ? [Pass.join, 3470]
-              : [Pass.tunnelEnd, Pass.join, 3470]
+      race.mode === 'shakedown'
+        ? [0.25, 0.5, 0.75].map((f) => f * race.to)
+        : race.mill || secondRun || wayRun || ugRun
+          ? []
+          : shown === 1
+            ? [1370, Pass.join, PineRun.finish]
+            : shown === 3
+              ? [Pass.join, 3660]
+              : shown === 2
+                ? [Pass.join, 3470]
+                : [Pass.tunnelEnd, Pass.join, 3470]
     pierTime = branchPeak = exitSpeed = mergeTime = rivalMerge = 0
     lap = []
     count = 2.4
@@ -1429,6 +1456,66 @@
     if (data.won) director.celebrate()
     radio.play(data.won ? 'win' : 'finish')
   }
+  // Keep comparisons in this tab only. A dealer loan can't post a record,
+  // award credits, or certify a car in the driver's garage.
+  const testTimes = new Map()
+  const testKey = (run) => desk.recordKey([run.slot, run.car.id, run.track].join(':'), run.slot)
+  function endShakedown(before) {
+    const elapsed = p.time - (dt * (p.s - race.to)) / (p.s - before)
+    const owned = race.driveKind === 'owned'
+    const target = Club.worksTarget(race.car.id, race.track)
+    const awarded = owned && desk.settleWorks(race, { time: elapsed, impacts: p.impacts })
+    const previous = race.challenge
+    const diff = previous ? elapsed - previous.time : 0
+    const margin = awarded
+      ? 'Clean run · ' + target.toFixed(1) + ' s target met.'
+      : previous
+        ? abs(diff) < 0.005
+          ? 'Matched your last run.'
+          : abs(diff).toFixed(2) + (diff < 0 ? ' s quicker' : ' s slower') + ' than your last run.'
+        : ''
+    // Reuse the ordinary ghost renderer and equal-distance sector timing.
+    // Store the previous setup, even when the new one was slower.
+    testTimes.set(testKey(race), { lap, time: elapsed })
+    const title = awarded ? 'Works certified' : owned ? 'Works test' : 'Test drive'
+    const goal = awarded
+      ? (Club.rank(desk.profile) >= 3
+          ? 'Stage III parts are ready to fit.'
+          : 'Reach Elite to fit Stage III parts.') +
+        (Club.isUsed(race.car.id) ? ' Laureate wrap unlocked.' : '')
+      : owned && !Club.certified(desk.profile, race.car.id)
+        ? p.impacts
+          ? 'Keep it clean. Beat ' + target.toFixed(1) + ' s without contact.'
+          : elapsed > target
+            ? 'Cut ' + (elapsed - target).toFixed(2) + ' s to earn your certificate.'
+            : 'Garage changed. Check your driver and try again.'
+        : owned
+          ? 'Certified · ' + Club.getCar(race.car.id).name
+          : 'Loan returned · Your garage is unchanged.'
+    dialog(
+      'result',
+      race.title + ' / ' + (race.track === 2 ? 'Neon Harbor' : 'Blackpine'),
+      title,
+      '<span class="finishTime"><strong>' +
+        elapsed.toFixed(2) +
+        ' s</strong><span>' +
+        Math.round(p.speed * 3.6) +
+        ' km/h at the line · ' +
+        (p.impacts ? p.impacts + (p.impacts === 1 ? ' hit' : ' hits') : 'Clean') +
+        '</span></span>' +
+        (margin ? '<br>' + margin : '') +
+        '<br><span class="receipt">' +
+        goal +
+        '</span>',
+      [
+        [race.screen === 'lot' ? 'Back to the lot' : 'Back to tuning', () => garage()],
+        ['Drive again', start],
+      ]
+    )
+    director.present(p, race, title, awarded, { clock: elapsed })
+    if (awarded) director.celebrate()
+    radio.play(awarded ? 'win' : 'finish')
+  }
   function endTest() {
     const other = desk.compare(race, { pierTime, exitSpeed, lane: p.lane })
     const delta = other?.lane === p.lane ? pierTime - other.pierTime : null
@@ -1571,6 +1658,7 @@
     heatPeak = p.combo
     tick++
     feedback.observe(p, field, tick)
+    if (race.mode === 'shakedown' && p.s >= race.to) return endShakedown(before)
     if (mountain) {
       mountain.step(p, brake, p.impacts !== prev)
       if (secondRun) {
@@ -1625,13 +1713,16 @@
     const ghostTime = (i - 1 + (at - a) / (b - a)) * dt * 6
     const margin = p.time - ghostTime
     $('splitTime').classList.toggle('ahead', margin <= 0)
-    const name = race.challenge?.memory
-      ? 'First night'
-      : race.challenge?.apex
-        ? 'Apex'
-        : race.challenge?.astra
-          ? 'Astra'
-          : 'Ghost'
+    const name =
+      race.mode === 'shakedown'
+        ? 'Last run'
+        : race.challenge?.memory
+          ? 'First night'
+          : race.challenge?.apex
+            ? 'Apex'
+            : race.challenge?.astra
+              ? 'Astra'
+              : 'Ghost'
     text('splitTime', name + '  ' + (margin > 0 ? '+' : '−') + abs(margin).toFixed(2) + ' s')
     splitUntil = p.time + 2.7
   }
@@ -1640,6 +1731,7 @@
     const horn = $('horn')
     const active =
       docks &&
+      race.mode !== 'shakedown' &&
       !legendRun &&
       !wayRun &&
       !ugRun &&
@@ -1716,7 +1808,7 @@
     const near = order?.[rank ? rank - 1 : 1]
     const other = near?.state || r
     const lead = p.s >= other.s,
-      m = (secondRun || wayRun || ugRun ? race.to : finish) - p.s,
+      m = (secondRun || wayRun || ugRun || race.mode === 'shakedown' ? race.to : finish) - p.s,
       delta = Math.round(abs(p.s - other.s))
     const section = city
       ? Lumen.section(p)
@@ -1753,7 +1845,7 @@
                       : sectors[5]
     const ghostS =
       (stockTrace || race.challenge)?.lap?.[Math.floor(tick / 6)]?.[0] ??
-      (race.mill ? PineRun.finish : finish)
+      (race.mode === 'shakedown' ? race.to : race.mill ? PineRun.finish : finish)
     text(
       'sector',
       legendRun
@@ -1768,29 +1860,31 @@
     )
     text(
       'gap',
-      race.challenge
-        ? (race.challenge.memory
-            ? 'First night'
-            : race.challenge.apex
-              ? 'Apex'
-              : race.challenge.astra
-                ? 'Astra'
-                : 'Ghost') +
+      race.mode === 'shakedown'
+        ? race.title
+        : race.challenge
+          ? (race.challenge.memory
+              ? 'First night'
+              : race.challenge.apex
+                ? 'Apex'
+                : race.challenge.astra
+                  ? 'Astra'
+                  : 'Ghost') +
             ' ' +
             (p.s >= ghostS ? '−' : '+') +
             Math.round(abs(ghostS - p.s)) +
             ' m'
-        : stockTrace
-          ? PineRun.margin(stockTrace, p)
-          : race.solo
-            ? race.mode === 'drift'
-              ? points + ' pts'
-              : race.mode === 'duel'
-                ? 'Driver ' + race.player
-                : race.title
-            : delta
-              ? (near?.name || rivalName) + ' ' + (lead ? '−' : '+') + delta + ' m'
-              : 'Level with ' + (near?.name || rivalName)
+          : stockTrace
+            ? PineRun.margin(stockTrace, p)
+            : race.solo
+              ? race.mode === 'drift'
+                ? points + ' pts'
+                : race.mode === 'duel'
+                  ? 'Driver ' + race.player
+                  : race.title
+              : delta
+                ? (near?.name || rivalName) + ' ' + (lead ? '−' : '+') + delta + ' m'
+                : 'Level with ' + (near?.name || rivalName)
     )
     if ($('pos').firstChild.data !== String(rank + 1)) $('pos').firstChild.data = String(rank + 1)
     text('timer', time(p.time))
@@ -1800,15 +1894,21 @@
         ? Math.ceil(m) + ' m to bridge'
         : race.mill
           ? Math.ceil(PineRun.finish - p.s) + ' m to bridge'
-          : race.mode === 'test'
-            ? Math.ceil(Club.pierStation - p.s) + ' m to pier'
-            : Math.ceil(m) + ' m to go'
+          : race.mode === 'shakedown' && race.driveKind === 'owned'
+            ? Math.ceil(m) +
+              ' m · ' +
+              (p.impacts
+                ? 'Contact'
+                : Club.worksTarget(race.car.id, race.track).toFixed(1) + ' s target')
+            : race.mode === 'test'
+              ? Math.ceil(Club.pierStation - p.s) + ' m to pier'
+              : Math.ceil(m) + ' m to go'
     )
     text('km', Math.round(p.speed * 3.6) + '')
     text('gear', 'G' + p.gear)
     $('meter').firstElementChild.style.width = clamp(p.speed / p.tune.top) * 100 + '%'
     const progress =
-      secondRun || wayRun || ugRun
+      secondRun || wayRun || ugRun || race.mode === 'shakedown'
         ? (p.s - race.from) / (race.to - race.from)
         : race.mill
           ? (p.s - PineRun.start) / (PineRun.finish - PineRun.start)
@@ -1816,8 +1916,8 @@
     $('you').style.left = $('course').style.width = clamp(progress) * 100 + '%'
     $('bot').style.left =
       clamp(
-        secondRun || wayRun || ugRun
-          ? (r.s - race.from) / (race.to - race.from)
+        secondRun || wayRun || ugRun || race.mode === 'shakedown'
+          ? ((race.mode === 'shakedown' ? ghostS : r.s) - race.from) / (race.to - race.from)
           : stockTrace && race.mill
             ? (ghostS - PineRun.start) / (PineRun.finish - PineRun.start)
             : (race.challenge || stockTrace ? ghostS : r.s) / finish
@@ -2563,6 +2663,7 @@
     if (location.hash === '#long-way-home' || Club.isTrip(location.hash.slice(1)))
       return desk.openWay(location.hash.slice(1))
     if (location.hash === '#legends') return desk.go('legends')
+    if (location.hash === '#used') return desk.openUsed()
     if (location.hash === '#underground') return desk.go('underground')
     if (location.hash === '#second-keys') return desk.go('second')
     if (location.hash === '#drivers') return desk.go('drivers')

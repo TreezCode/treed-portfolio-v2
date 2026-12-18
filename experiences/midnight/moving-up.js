@@ -44,7 +44,7 @@ window.MovingUp = function ({
   ][previous]
   const bench = shelfOnly ? null : PitBench({ driver, slot, level, photo, accent })
   const lens = new T.PerspectiveCamera(38, 1, 0.09, 90)
-  const model = Club.spec(driver.selected, driver.garage[driver.selected])
+  const model = Club.builtSpec(driver)
   const parked = Pass.spawn()
   const fog = scene.fog
   scene.fog = null

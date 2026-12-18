@@ -199,7 +199,7 @@ window.GarageSync = (() => {
     entry.pending = { base, mutation: base64(random(18)), snapshot }
     // Only a confirmed restore or override can replace a later chapter's
     // format with an earlier one. Keep this choice across a dropped response.
-    if (replaceProject && snapshot.version < 6) entry.pending.replaceProject = true
+    if (replaceProject && snapshot.version < 7) entry.pending.replaceProject = true
     await put(entry)
     const reply = await request(secret, 'PUT', entry.pending)
     await accept(entry, reply, snapshot)

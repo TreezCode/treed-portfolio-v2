@@ -186,7 +186,38 @@ export function shadowTexture() {
     c.fillRect(0, 0, 256, 256)
   })
 }
+// The fifth bay uses the same coachwork as Career and Quick Race. Keep the
+// test scene independent of the game's road atlas and long-course camera.
+function velt(spec) {
+  const g = new T.Group()
+  const halo = graphic(128, 128, (c) => {
+    const glow = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+    glow.addColorStop(0, '#ffff')
+    glow.addColorStop(0.26, '#fff5')
+    glow.addColorStop(1, '#fff0')
+    c.fillStyle = glow
+    c.fillRect(0, 0, 128, 128)
+  })
+  const body = window.buildCoupe(g, 'parked', T, {
+    surface: graphic,
+    glow: halo,
+    shine: halo,
+    shadow: shadowTexture(),
+  })
+  let distance = 0
+  return {
+    g,
+    stage(stage) {
+      body.configure('velt', spec.color, null, 'VELT', { stage })
+    },
+    roll(speed, steer, brake, dt) {
+      distance += speed * dt
+      body.roll({ speed, s: distance, steer }, 0, brake)
+    },
+  }
+}
 export function vehicle(id, env) {
+  if (cars[id].model === 'velt') return velt(cars[id])
   const spec = cars[id],
     { axles, radius, belt, cabin, door, spokes } = shell[id]
   const g = new T.Group(),

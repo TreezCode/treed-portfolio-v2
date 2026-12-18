@@ -9,6 +9,9 @@ const routes = new Map([
   ['/', 'index.html'],
   ['/drive.js', '../../drive.js'],
   ['/engine.js', '../../engine.js'],
+  ['/coupe.js', '../../coupe.js'],
+  ['/club.js', '../../club.js'],
+  ['/dyno.js', '../../dyno.js'],
   ['/three.module.min.js', '../../../../node_modules/three/build/three.module.min.js'],
   ['/three.core.min.js', '../../../../node_modules/three/build/three.core.min.js'],
 ])

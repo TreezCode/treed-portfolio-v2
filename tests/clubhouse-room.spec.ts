@@ -259,6 +259,37 @@ test('the brass key and other painted objects keep their touch targets', () =>
     }
   }, true))
 
+test('a Stage III Velt keeps the original key and license on the shelf', () =>
+  room(async (page) => {
+    const profile = {
+      starter: 'tr33z',
+      selected: 'velt',
+      identity: { name: 'Vega', number: '42', color: '#65edff' },
+      garage: {
+        tr33z: { paint: '#ff5827', parts: [] },
+        velt: { paint: '#1859d8', parts: ['engine'] },
+      },
+      round: 9,
+      builds: { version: 1, levels: { velt: { engine: 3 } }, proven: ['velt'] },
+    }
+    for (const version of [6, 7]) {
+      const slot = JSON.stringify({ version, profile })
+      await page.evaluate(
+        ({ key, slot }) => {
+          localStorage.setItem(key, slot)
+          window.dispatchEvent(new Event('storage'))
+        },
+        { key: saves + '0', slot }
+      )
+      const key = page.locator('[data-key="starter"]')
+      await expect(key).toHaveText(version === 6 ? 'TR33Z' : 'M/C')
+      await expect(page.getByRole('link', { name: /Vega, number 42/ })).toHaveCount(
+        version === 6 ? 1 : 0
+      )
+      expect(await page.evaluate((k) => localStorage.getItem(k), saves + '0')).toBe(slot)
+    }
+  }))
+
 test('a damaged or blocked save leaves the games playable', () =>
   room(async (page) => {
     await page.evaluate((key) => localStorage.setItem(key, '{bad'), saves + '0')

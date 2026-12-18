@@ -25,7 +25,7 @@ const studio = garage(),
   map = studioMap()
 const models = [],
   stages = []
-let id = 0,
+let id = cars.findIndex((c) => c.model === 'velt'),
   stage = 0,
   course = 0,
   car,
@@ -54,7 +54,11 @@ const ready = (parent, n) =>
 const score = (i = id, t = stage, c = course) => [i, t, c].join('-')
 const stock = () => best.get(score(id, 0))
 let dirty = true
-const fmt = (n, i) => (i === 0 ? two(n) + ' s' : i === 1 ? n + ' km/h' : n.toFixed(1) + ' m')
+function fmt(n, i, delta = false) {
+  const value = i === 1 ? n.toFixed(1) : two(n)
+  const unit = [' s', ' km/h', ' m'][i]
+  return value + (delta ? '<span class="full">' + unit + '</span>' : unit)
+}
 const cameraAim = new T.Vector3()
 function resize() {
   const region =
@@ -83,7 +87,7 @@ function pick() {
   car.g.rotation.set(0, 0, 0)
   car.roll(0, 0, false, 0)
   html('name', c.name + ' <em>' + c.mark + '</em>')
-  label('index', 'BAY 0' + (id + 1) + '   /   04')
+  label('index', 'BAY 0' + (id + 1) + '   /   ' + String(cars.length).padStart(2, '0'))
   label('engine', c.engine)
   label('description', stage ? c.stages[stage - 1] : c.story)
   label('badge', stageNames[stage].toUpperCase())
@@ -100,10 +104,11 @@ function pick() {
         const base = baseline[i],
           positive = (i === 1 ? 1 : -1) * (value - base)
         const pct = (n) => (i === 0 ? 1.05 / n : i === 2 ? 9.3 / n : n / 365) * 100 + '%'
-        const d = positive === 0 ? '' : (value > base ? '+' : '−') + fmt(Math.abs(value - base), i)
+        const d =
+          positive === 0 ? '' : (value > base ? '+' : '−') + fmt(Math.abs(value - base), i, true)
         return (
           '<div class="stat"><div><span>' +
-          ['0–100 km/h', 'Boost ceiling', '100–0 km/h'][i] +
+          ['0–100 km/h', 'Boost<span class="full"> ceiling</span>', '100–0 km/h'][i] +
           '</span><strong>' +
           fmt(value, i) +
           '</strong><b title="Change from stock" class="' +
@@ -125,7 +130,7 @@ function pick() {
     const t = best.get(score(i))
     $('roster').children[i].querySelector('small').textContent = t
       ? time(t) + '  /  ' + stageNames[stage]
-      : ['Early boost', 'Top speed', 'Sleeper', 'Corner grip'][i]
+      : ['Early boost', 'Top speed', 'Rally grip', 'Corner grip', 'Sleeper'][i]
   }
   ready('roster', id)
   ready('courses', course)
@@ -331,7 +336,7 @@ function tick(t) {
       gear: p.gear,
       rpm: p.rpm,
       tune: p.tune,
-      carId: cars[id].sound,
+      carId: cars[id].model,
     })
   requestAnimationFrame(tick)
 }

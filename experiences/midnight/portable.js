@@ -34,6 +34,7 @@ globalThis.PortableDriver = (() => {
   }
   // Races in a borrowed car can set a record before a player starts its chapter.
   function format(data) {
+    if (data.profile.builds) return 7
     if (data.profile.legends) return 6
     if (data.profile.underground) return 5
     if (
@@ -48,29 +49,37 @@ globalThis.PortableDriver = (() => {
   function validate(raw) {
     check(record(raw) && raw.game === game)
     if (
-      ![1, 2, 3, 4, 5, 6].includes(raw.version) ||
+      ![1, 2, 3, 4, 5, 6, 7].includes(raw.version) ||
+      (raw.version === 7 && raw.profile?.builds?.version !== 1) ||
       (raw.version === 6 && raw.profile?.legends?.version !== 1) ||
       (raw.version === 5 && raw.profile?.underground?.version !== 1)
     )
       throw Error('This file needs another game version. Your drivers are unchanged.')
     check(new TextEncoder().encode(JSON.stringify(raw)).length <= limit)
-    const src = raw.profile
-    check(record(src))
+    const profile = restoreProfile(raw.profile, raw.version)
+    return restoreRecords(raw, profile)
+  }
+  function restoreProfile(src, version) {
+    check(record(src) && Club.validBuilds(src))
     const profile = Club.restore({ version: 1, profile: src })
+    check(Club.validBuilds(profile))
     check(
       src.starter === profile.starter && src.round === profile.round && src.money === profile.money
     )
     check(src.selected === profile.selected && (!src.identity || profile.identity))
     // Club.restore can discard malformed side records. File imports fail
     // as a whole before replacing an existing garage.
+    if (Object.hasOwn(src, 'builds')) {
+      check(version === 7 && profile.builds?.version === 1)
+    }
     if (Object.hasOwn(src, 'legends')) {
-      check(raw.version === 6 && profile.legends?.version === 1)
+      check(version >= 6 && profile.legends?.version === 1)
     }
     if (Object.hasOwn(src, 'underground')) {
-      check(raw.version >= 5 && profile.underground?.version === 1)
+      check(version >= 5 && profile.underground?.version === 1)
     }
     if (src.second) {
-      check(raw.version >= 3 && profile.second && Club.buildStage(profile) === Club.buildStage(src))
+      check(version >= 3 && profile.second && Club.buildStage(profile) === Club.buildStage(src))
     }
     check(
       record(src.garage) && Object.keys(src.garage).length === Object.keys(profile.garage).length
@@ -81,7 +90,7 @@ globalThis.PortableDriver = (() => {
       if (old.style?.livery >= 4) check(Club.vinyl(profile, old.style.livery, id))
     }
     if (src.journey) {
-      check(raw.version >= 4 && profile.journey && src.journey.version === 1)
+      check(version >= 4 && profile.journey && src.journey.version === 1)
       check(Object.keys(src.journey).length === Object.keys(profile.journey).length)
       for (const id of Object.keys(Club.trips)) {
         const old = src.journey[id]
@@ -91,6 +100,9 @@ globalThis.PortableDriver = (() => {
         check(run.price === old.price && !!run.price === !!profile.garage[id])
       }
     }
+    return profile
+  }
+  function restoreRecords(raw, profile) {
     const cars = Club.cars.map((c) => c.id)
     const roads = Club.tracks.map((_, i) => i + '/' + GhostTape.version(i))
     const builds = PineRun.builds.map((_, i) => i + '/' + GhostTape.version(1))
@@ -144,6 +156,12 @@ globalThis.PortableDriver = (() => {
       money: profile.money,
       reputation: profile.underground ? Club.rep(profile) : null,
       legends: profile.legends ? Club.legendsSummary(profile) : null,
+      ...(profile.builds
+        ? {
+            build:
+              Club.getCar(profile.selected).name + ' · Rating ' + Club.builtSpec(profile).rating,
+          }
+        : {}),
     }
   }
   function date(value) {
@@ -194,7 +212,8 @@ globalThis.PortableDriver = (() => {
       info.round +
       '/15 rounds' +
       (info.reputation == null ? '' : ' · Underground ' + info.reputation + ' REP') +
-      (info.legends ? ' · ' + legendsLabel(info.legends) : '')
+      (info.legends ? ' · ' + legendsLabel(info.legends) : '') +
+      (info.build ? ' · ' + info.build : '')
     const select = part('restoreSlot')
     const confirm = part('confirmRestore')
     const replace = part('replaceCheck')
@@ -277,5 +296,17 @@ globalThis.PortableDriver = (() => {
       throw Error('Storage unavailable. Free up space and try again.')
     }
   }
-  return { game, limit, format, validate, describe, legendsLabel, date, hasData, choose, apply }
+  return {
+    game,
+    limit,
+    format,
+    validate,
+    restoreProfile,
+    describe,
+    legendsLabel,
+    date,
+    hasData,
+    choose,
+    apply,
+  }
 })()

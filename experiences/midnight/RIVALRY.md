@@ -2,6 +2,10 @@
 
 18 December 2026 · Local evaluation after the first family runs of The Underground and Club Legends.
 
+## Release 26 follow-up
+
+[Built, Not Bought](BUILT_NOT_BOUGHT.md) brings the four driving studies and the new Velt S4 into a local Career build. It includes the used lot, individual stages, certification, timed road comparisons, the alternate finale and the local save upgrade. The decision below records the earlier family evaluation.
+
 ## The next decision
 
 Keep the current family preview as a comparison until the players try the new passing behavior. Ship the rival, sponsor and navigation changes together if the passes feel earned. The four study cars use isolated test roads. They need ownership, pricing and full-track balancing before they join the eleven-car garage.

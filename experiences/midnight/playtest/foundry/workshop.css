@@ -276,6 +276,10 @@ aside {
   font-size: 12px;
   color: var(--acid);
 }
+.stat .full {
+  font: inherit;
+  color: inherit;
+}
 .stat b.worse {
   color: var(--signal);
 }
@@ -336,7 +340,7 @@ dialog.finished #again {
 nav {
   grid-column: 1/-1;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 9px;
   padding: 18px 3.1vw;
   border-top: 1px solid var(--edge2);
@@ -658,16 +662,20 @@ dialog button {
   }
   nav {
     order: 1;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 5px;
     padding: 8px;
   }
+  nav button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
   nav button {
+    grid-column: span 2;
     min-height: 48px;
     padding: 6px 9px;
   }
   nav strong {
-    font-size: 16px;
+    font-size: clamp(13px, 4vw, 16px);
   }
   nav small {
     font-size: 11px;
@@ -720,7 +728,8 @@ dialog button {
 @media (orientation: landscape) and (max-height: 540px) {
   main {
     grid-template-columns: 1fr 34vw;
-    grid-template-rows: 42px minmax(244px, 1fr) 65px;
+    grid-template-rows: 42px minmax(198px, 1fr) 65px;
+    height: 100dvh;
   }
   header {
     padding: 0 15px;
@@ -779,7 +788,7 @@ dialog button {
     padding: 5px 7px;
   }
   nav strong {
-    font-size: 14px;
+    font-size: clamp(10px, 1.66vw, 14px);
     white-space: nowrap;
   }
   nav small {
@@ -882,6 +891,103 @@ dialog button {
   dialog button {
     margin-top: 5px;
     min-height: 38px;
+  }
+}
+@media (orientation: portrait) and (max-width: 378px) {
+  header {
+    gap: 7px;
+    padding: 0 9px;
+  }
+  .brand {
+    font-size: 12px;
+    gap: 6px;
+  }
+  #audio {
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+  nav i {
+    display: none;
+  }
+  nav button {
+    padding-inline: 6px;
+  }
+}
+@media (orientation: portrait) and (max-height: 769px) and (max-width: 770px) {
+  #bay {
+    height: clamp(185px, 31dvh, 218px);
+  }
+  #start {
+    position: sticky;
+    bottom: 8px;
+    z-index: 1;
+    box-shadow:
+      0 8px 0 8px #0c0e1b,
+      0 -6px 14px 8px #0c0e1b;
+  }
+}
+@media (orientation: landscape) and (max-height: 395px) {
+  aside {
+    padding: 7px 10px;
+  }
+  #numbers {
+    margin-block: 3px;
+  }
+  .stat {
+    margin-top: 3px;
+  }
+  #start {
+    margin: 7px 0 4px;
+  }
+  #local {
+    font-size: 10px;
+    letter-spacing: -0.025em;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 770px) {
+  .stat div {
+    gap: 3px;
+  }
+  .stat .full {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 342px) {
+  main {
+    grid-template-rows: 37px minmax(180px, 1fr) 60px;
+  }
+  aside {
+    padding: 4px 8px;
+  }
+  .choices {
+    margin-top: 3px;
+  }
+  #description {
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.17;
+  }
+  #start {
+    min-height: 35px;
+    margin: 5px 0 0;
+  }
+  #local {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 633px) {
+  nav button {
+    padding-inline: 3px;
+  }
+  nav strong {
+    white-space: normal;
+  }
+  nav small {
+    display: none;
+  }
+  #angles #rotate,
+  #local {
+    display: none;
   }
 }
 @media (max-width: 550px) {

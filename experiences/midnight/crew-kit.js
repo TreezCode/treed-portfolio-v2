@@ -23,6 +23,7 @@
     const name = club.alias(input.name)
     if (
       !model ||
+      club.isUsed(id) ||
       !name ||
       typeof number !== 'string' ||
       !/^(?:0[1-9]|[1-9]\d)$/.test(number) ||
@@ -46,7 +47,7 @@
   // wallet, other car, career result or recording is attached to an entry.
   function from(profile, slot, id) {
     const item = profile.garage[id]
-    if (!item || !club.getCar(id)) return null
+    if (!item || !club.raceNightCar(id, true)) return null
     const { paint, plate, style } = club.spec(id, item)
     return read({
       id,
@@ -76,6 +77,12 @@
     tern: [60.9, 73.5, 1.13, 1.1, 1.12],
     relay: [61.1, 74, 1.125, 1.08, 1.12],
     meridian: [61.1, 73.6, 1.135, 1.03, 1.13],
+    // Offline Underground duels only. Online admission uses raceNightCar.
+    velt: [60.9, 74, 1.13, 1.1, 1.12],
+    pax: [60.8, 73.9, 1.14, 1.12, 1.1],
+    strata: [61, 74, 1.13, 1.08, 1.11],
+    caldera: [61.1, 74.2, 1.125, 1.07, 1.09],
+    kite: [60.8, 73.6, 1.12, 1.15, 1.14],
   }
   function car(id, kit, rule) {
     const parts = rule === 'tuned' && kit?.id === id ? kit.parts : []

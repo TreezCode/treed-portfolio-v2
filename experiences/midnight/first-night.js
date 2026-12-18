@@ -26,6 +26,10 @@ window.FirstNight = function ({ btn, bar, heading }) {
     gears:
       '<path d="M5 6v12m7-12v12m7-12v6H5"/><circle cx="5" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="5" cy="20" r="2"/><circle cx="12" cy="20" r="2"/>',
     grip: '<rect x="5" y="2" width="14" height="20" rx="4"/><path d="m5 6 5 3m-5 2 5 3m-5 2 5 3m9-13-5 3m5 2-5 3m5 2-5 3M12 2v20"/>',
+    turbo:
+      '<path d="M4 14a8 8 0 1 1 15 3h3v5h-10a8 8 0 0 1-8-8Zm13-7V2h-5v4"/><circle cx="12" cy="14" r="4"/><path d="m10 11 4 6m1-5-6 4"/>',
+    suspension:
+      '<path d="m8 4 8 1m-8 4 8 1m-8 4 8 1m-8 4 8 1M6 7l12-2M6 12l12-2M6 17l12-2M12 2v2m0 16v2"/>',
     brake:
       '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M5 12h1m6-7v1m0 12v1M16 4l-2 3 3 4 3-1M7 7l1 1m0 8-1 1"/>',
   }
@@ -334,6 +338,7 @@ window.FirstNight = function ({ btn, bar, heading }) {
               ]
             : [...options[key]],
         color = colors[key]
+      if (key === 'livery' && Club.isUsed(p.selected)) names[7] = 'Works · Laureate'
       if (key === 'livery' && p.selected === 'rookery') names[0] = 'Flight · Pip'
       if (key === 'livery' && p.selected === 'tern') names[0] = 'Breakwater'
       if (key === 'livery' && p.selected === 'relay') names[0] = 'Express'
@@ -454,9 +459,9 @@ window.FirstNight = function ({ btn, bar, heading }) {
       '<div class="tuneCaption">Collection <small>' +
       count +
       ' / ' +
-      Club.cars.length +
+      Club.roster.length +
       '</small></div><div class="fleet">' +
-      Club.cars
+      Club.roster
         .filter((c) => p.garage[c.id])
         .map(
           (c) =>
@@ -470,9 +475,13 @@ window.FirstNight = function ({ btn, bar, heading }) {
             c.name +
             '<small>' +
             (p.starter === c.id ? 'First car · ' : '') +
-            p.garage[c.id].parts.length +
-            ' / 4 parts</small></span><b>' +
-            spec(c.id, p.garage[c.id]).rating +
+            (p.round < 3
+              ? p.garage[c.id].parts.length + ' / 4 parts'
+              : Club.buildParts.filter((part) => Club.partLevel(p, c.id, part.id)).length +
+                ' / 6 parts' +
+                (Club.certified(p, c.id) ? ' · Certified' : '')) +
+            '</small></span><b>' +
+            Club.builtSpec(p, c.id).rating +
             '</b></button>'
         )
         .join('') +
@@ -485,5 +494,5 @@ window.FirstNight = function ({ btn, bar, heading }) {
       '</div>'
     )
   }
-  return { keys, story, tuning, studio, recipe, collection }
+  return { keys, story, tuning, studio, recipe, collection, header, icon }
 }

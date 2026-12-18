@@ -21,6 +21,14 @@ Every call uses the configured game Origin and the `Authorization` bearer header
 
 The [D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/) contains the conditional insert, accounting triggers, retention and returned state. The first writer wins. A retry receives its original acknowledgment only while that exact mutation is the current head. A stale writer gets 409 and must read again. A missing account gives 404. A malformed or oversized save gives 400 or 413. A limit or unavailable backend gives 429 or 503. Keep the local driver and pending write in those cases. The Worker validates the envelope and size. The game validates the full save before showing a restore preview. Snapshots are readable to database operators. This is not end-to-end encryption.
 
+## Release 26 compatibility
+
+The local slot uses v6 and the portable file and Safe Keeping use v7 once a driver buys a Classifieds car, installs a higher stage or a new subsystem, or passes a Works test. Earlier garages keep their existing formats, including Stage I parts on the original four systems. The active slot, backup key and D1 schema stay unchanged.
+
+Roll out the v7-capable save Worker before enabling the garage update on each site. An older Worker rejects a v7 write. An older game leaves a newer slot read-only. Keep v7 support on the Worker if the site rolls back. An automatic write cannot lower the snapshot version. The game sends `replaceProject: true` only after the driver confirms replacing an online garage with an earlier format.
+
+Run `node --test experiences/midnight/built-save.test.mjs experiences/midnight/keeper-service/keeper.test.mjs` from the repository root to exercise the two-device comparison, restore, Race Night import, and refusal of incomplete builds and silent downgrades.
+
 ## Free-plan staging checklist
 
 Use a separate save Worker and dedicated D1 for each environment. The following are setup notes only. No paid tier or production rollout is implied.

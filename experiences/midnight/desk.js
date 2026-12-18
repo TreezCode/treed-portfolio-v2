@@ -34,9 +34,12 @@ window.Pit = function ({
   // A personal best can change in another tab without a file restore. Keep
   // the local envelope we actually loaded, including loaner-only drivers.
   const loaded = []
-  function legendsRecord(value) {
+  function protectedRecord(value) {
     try {
-      return JSON.stringify(JSON.parse(value)?.profile?.legends)
+      const profile = JSON.parse(value)?.profile
+      // Two different purchases can have identical levels. Compare the whole
+      // save once a car or a part depends on this edition of the workshop.
+      return profile?.builds !== undefined ? value : JSON.stringify(profile?.legends)
     } catch {
       return undefined
     }
@@ -45,23 +48,27 @@ window.Pit = function ({
   // garages on v1, but never let those tabs strip a restoration from a save.
   const localSave = (profile) =>
     JSON.stringify({
-      version: profile.legends
-        ? 5
-        : profile.underground
-          ? 4
-          : profile.journey
-            ? 3
-            : profile.second
-              ? 2
-              : 1,
+      version: profile.builds
+        ? 6
+        : profile.legends
+          ? 5
+          : profile.underground
+            ? 4
+            : profile.journey
+              ? 3
+              : profile.second
+                ? 2
+                : 1,
       profile,
     })
   function readable(raw) {
     const profile = raw?.profile
-    if (profile?.legends !== undefined)
+    if (profile?.builds !== undefined || profile?.legends !== undefined)
       return (
-        raw.version === 5 &&
-        profile.legends?.version === 1 &&
+        (profile.builds !== undefined
+          ? raw.version === 6 && profile.builds?.version === 1
+          : raw.version === 5) &&
+        (profile.legends === undefined || profile.legends?.version === 1) &&
         (profile.underground === undefined || profile.underground?.version === 1)
       )
     if (profile?.underground !== undefined)
@@ -77,18 +84,23 @@ window.Pit = function ({
       (!raw.profile.second || profile.second) &&
       (!raw.profile.journey || profile.journey) &&
       (!raw.profile.underground || profile.underground) &&
-      (!raw.profile.legends || profile.legends)
+      (!raw.profile.legends || profile.legends) &&
+      (!raw.profile.builds || profile.builds)
     )
   }
   function restoreLocal(raw) {
+    // Local v6 uses the same garage as a portable v7 driver. Reject a
+    // partial restore before it can be written back over the original slot.
+    if (raw.version === 6) return PortableDriver.restoreProfile(raw.profile, 7)
+    if (!Club.validBuilds(raw.profile)) throw Error('Invalid build')
     const driver = Club.restore({ version: 1, profile: raw.profile })
-    if (!keepsChapters(raw, driver)) throw Error('Invalid restoration')
+    if (!keepsChapters(raw, driver) || !Club.validBuilds(driver)) throw Error('Invalid restoration')
     return driver
   }
   function currentSlot(i) {
     if (generations[i] !== read('records:' + i)) protectedSlots.add(i)
     const current = read(i)
-    if (current !== loaded[i] && legendsRecord(current) !== legendsRecord(loaded[i]))
+    if (current !== loaded[i] && protectedRecord(current) !== protectedRecord(loaded[i]))
       protectedSlots.add(i)
     return !protectedSlots.has(i)
   }
@@ -261,7 +273,8 @@ window.Pit = function ({
   const milestone = () =>
     [p.starter, Math.floor(p.round / 3), Number(p.medal), Math.floor(p.races / 10)].join('/') +
     (p.underground ? '/' + Club.rep(p) : '') +
-    (p.legends ? '/legends/' + JSON.stringify(Club.legendsSummary(p)) : '')
+    (p.legends ? '/legends/' + JSON.stringify(Club.legendsSummary(p)) : '') +
+    (p.builds ? '/builds/' + JSON.stringify([Object.keys(p.garage).sort(), p.builds]) : '')
   const reminder = () => (p.starter || p.legends) && read('exported:' + slot) !== milestone()
   function changed(type, index) {
     window.dispatchEvent(new CustomEvent('midnight:' + type, { detail: { slot: index } }))
@@ -489,12 +502,18 @@ window.Pit = function ({
       slot,
       portrait,
       saveIdentity(identity) {
-        const target = profiles[originalSlot]
+        let target = profiles[originalSlot]
         // Another tab may have finished a race while the editor was open.
         // Only the identity is mine to replace.
         if (!temporary && read(originalSlot) !== snapshot) {
-          Object.assign(target, readProfile(originalSlot))
-          if (originalSlot === slot) round = p.round
+          if (generations[originalSlot] !== read('records:' + originalSlot)) return false
+          target = readProfile(originalSlot)
+          if (!currentSlot(originalSlot) || recovered.has(originalSlot)) return false
+          profiles[originalSlot] = target
+          if (originalSlot === slot) {
+            p = target
+            round = p.round
+          }
         }
         target.identity = Club.identity(target, identity, originalSlot)
         write(originalSlot, localSave(target))
@@ -580,7 +599,17 @@ window.Pit = function ({
       'licenseLink'
     )
   const bank = () => '<b class="bank">' + cash(p.money) + '</b>'
-  const current = () => cars[choice]
+  let used = false,
+    project = 0,
+    road = 2
+  // Keep clocks, daily seeds and mastery on the original roster.
+  const catalog = () =>
+    screen === 'lot' && used && p.starter
+      ? Club.usedCars
+      : screen === 'quick' && ['race', 'drift', 'free'].includes(mode)
+        ? Club.roster
+        : cars
+  const current = () => catalog()[choice]
   const shopIndex = () => cars.findIndex((c) => c.id === p.selected)
   const day = () => Math.floor(Date.now() / 86400000)
   let daily
@@ -640,8 +669,8 @@ window.Pit = function ({
       : p.handoff
         ? 'Move into the ' + cups[p.handoff].bay.toLowerCase()
         : !next.eligible
-          ? next.round === 14 && next.car.id !== 'solstice'
-            ? 'Final · Bring a Solstice to ' + tracks[next.track].name
+          ? next.round === 14 && !Club.finalCar(p, next.car.id)
+            ? 'Solstice or certified Stage III · ' + next.target + '+'
             : next.cup.name + ' · Reach rating ' + next.target
           : next.title + ' · ' + tracks[next.track].name + ' vs ' + next.opponent.name
     return btn(
@@ -665,7 +694,7 @@ window.Pit = function ({
           getCar(p.selected).name +
           ' &nbsp; · &nbsp; ' +
           cash(p.money)
-        : 'Five roads. Eleven cars.') +
+        : 'Five roads. ' + Club.roster.length + ' cars.') +
       '</p>' +
       '<div class="homeGrid">' +
       careerTicket() +
@@ -921,7 +950,14 @@ window.Pit = function ({
       d = r.mode === 'daily'
     return (
       bar() +
-      heading('Quick Play', 'Stock cars &nbsp; / &nbsp; All unlocked') +
+      heading(
+        'Quick Play',
+        d
+          ? 'Daily &nbsp; / &nbsp; Stock loan'
+          : catalog().length +
+              ' stock cars &nbsp; / &nbsp; ' +
+              (catalog() === cars ? 'Club series' : 'All unlocked')
+      ) +
       tabs(
         Object.entries(modes).map(([k, n]) => ['mode-' + k, n]),
         'mode-' + mode
@@ -1060,6 +1096,7 @@ window.Pit = function ({
   }
   function lot() {
     if (!p.starter) return nightUI.keys(choice, p)
+    if (used) return bar() + built.dealer(p, choice, project, road)
     const car = current(),
       owned = p.garage[car.id],
       locked = car.division > rank(p),
@@ -1074,13 +1111,13 @@ window.Pit = function ({
             : 'Buy for ' + cash(car.price)
     return (
       bar() +
+      built.stockTabs(false) +
       heading('Dealership', 'Club collection') +
-      '<p>Keep every car you buy. Switch between them here.</p>' +
       pair('car', car.body + ' &nbsp; · &nbsp; ' + (choice + 1) + ' / ' + cars.length, car.name) +
       '<p>' +
       car.note +
       '</p>' +
-      summary(spec(car.id, owned)) +
+      summary(Club.builtSpec(p, car.id)) +
       '<div class="contract">' +
       (owned ? 'In your garage' : cash(car.price) + ' &nbsp; / &nbsp; ' + cups[car.division].name) +
       '</div>' +
@@ -1097,6 +1134,7 @@ window.Pit = function ({
     )
   }
   const nightUI = FirstNight({ btn, bar, heading })
+  const built = Built({ btn, header: nightUI.header, icon: nightUI.icon })
   let phase = 'garage',
     seconds = 0,
     replay = false,
@@ -1150,7 +1188,7 @@ window.Pit = function ({
           ? 'rookery'
           : Object.keys(p.garage).find((c) => c !== id)
     if (!backup || !p.garage[backup]) return null
-    const model = spec(backup, p.garage[backup])
+    const model = Club.builtSpec(p, backup)
     model.style.number = p.identity?.number
     return model
   }
@@ -1279,6 +1317,7 @@ window.Pit = function ({
       id === 'drive' ? 'rookery' : id === 'starter' ? p.starter : id === 'comet' ? 'comet' : null
     if (model) {
       if (model === 'comet' && !p.garage.comet) {
+        used = false
         choice = cars.findIndex((c) => c.id === 'comet')
         return render('lot')
       }
@@ -1457,7 +1496,7 @@ window.Pit = function ({
               ? 'Race final'
               : 'Start heat'
           : round === 14
-            ? 'Solstice required · Dealership'
+            ? 'Solstice or certified Stage III · ' + r.target + '+'
             : 'Raise your rating'
       ) +
       (rematch
@@ -1632,6 +1671,7 @@ window.Pit = function ({
     screen = target
     if (screen === 'career' && !p.starter) screen = 'lot'
     if (screen === 'lot' && !p.starter) choice = cycle(choice, 3)
+    if (!current()) choice = 0
     stage.dataset.deck = screen
     delete stage.dataset.bayCut
     delete stage.dataset.wayCut
@@ -1650,7 +1690,7 @@ window.Pit = function ({
         legends: legends.sheet,
         mill,
         lot,
-        shop: () => nightUI.tuning(p, fit, message),
+        shop: () => (p.round >= 3 ? built.workshop(p, fit, road) : nightUI.tuning(p, fit, message)),
         studio: () => nightUI.studio(p, draft, category),
         collection: () => nightUI.collection(p),
         story: () => nightUI.story(phase, p.starter, reply, replay),
@@ -1722,7 +1762,14 @@ window.Pit = function ({
               : p.selected || 'tr33z'
     const model = r
       ? r.car
-      : spec(id, screen === 'studio' ? { ...p.garage[id], ...draft } : p.garage[id])
+      : screen === 'lot' && used && p.starter
+        ? Club.projectSpec(id, project)
+        : screen === 'studio'
+          ? Club.builtSpec(
+              { ...p, garage: { ...p.garage, [id]: { ...p.garage[id], ...draft } } },
+              id
+            )
+          : Club.builtSpec(p, id)
     if (model.style && !r?.event)
       model.style.number =
         p.identity?.number ?? (model.style.livery >= 6 ? '0' + (slot + 1) : model.style.number)
@@ -1801,10 +1848,22 @@ window.Pit = function ({
       draft = { paint: item.paint, style: Club.appearance(item.style) }
     }
     if (next === 'shop' && screen !== 'test') {
-      fit = Math.max(
-        0,
-        parts.findIndex((part) => !p.garage[p.selected].parts.includes(part.id))
+      const available = p.round >= 3 ? Club.buildParts : parts
+      // A missing Stage I comes first. Later, favor a part the player can fit now.
+      // Follow the note in the Velt's service folder on its first visit.
+      const untouched = p.selected === 'velt' && !Club.builtSpec(p).stage
+      const firstPart = available.findIndex((part) =>
+        untouched ? part.id === 'turbo' : !Club.partLevel(p, p.selected, part.id)
       )
+      fit =
+        firstPart >= 0
+          ? firstPart
+          : p.round < 3
+            ? 0
+            : Math.max(
+                0,
+                available.findIndex((part) => Club.upgrade(p, p.selected, part.id).canBuy)
+              )
     }
     if (next === 'quick' && !['mastery', 'afterburn'].includes(screen)) {
       grid = false
@@ -1815,7 +1874,11 @@ window.Pit = function ({
       mode = 'race'
       daily = day()
     }
-    if (next === 'lot' || (next === 'career' && !p.starter)) choice = Math.max(0, shopIndex())
+    if (next === 'lot' || (next === 'career' && !p.starter)) {
+      used = p.round >= 3 && (p.round !== 14 || Club.isUsed(p.selected))
+      project = 0
+      choice = Math.max(0, used ? Club.usedCars.findIndex((c) => c.id === p.selected) : shopIndex())
+    }
     if (next === 'career') round = p.round
     rotation = 0
     render(next)
@@ -1868,6 +1931,100 @@ window.Pit = function ({
       screen,
       player: 1,
       repeated: race.mode === 'career' && race.round < p.round,
+    })
+  }
+  function shakedown(tryPart) {
+    const car = screen === 'lot' ? current() : getCar(p.selected)
+    const loan = screen === 'lot' || tryPart
+    const model =
+      screen === 'lot'
+        ? Club.projectSpec(car.id, project)
+        : tryPart
+          ? Club.upgrade(p, car.id, Club.buildParts[fit].id).preview
+          : Club.builtSpec(p)
+    const driveKind = !loan ? 'owned' : screen === 'lot' && project === 0 ? 'stock' : 'project'
+    const title =
+      car.name +
+      ' · ' +
+      (!loan
+        ? 'Works test'
+        : tryPart
+          ? built.partName(car.id, Club.buildParts[fit])
+          : ['Stock', 'Stage I', 'Stage II', 'Stage III'][project])
+    launch({
+      mode: 'shakedown',
+      solo: true,
+      track: road,
+      level: 1,
+      title,
+      car: model,
+      driveKind,
+      screen,
+      slot,
+      player: 1,
+    })
+  }
+  function settleWorks(race, data) {
+    if (
+      race.mode !== 'shakedown' ||
+      race.driveKind !== 'owned' ||
+      race.slot !== slot ||
+      !currentSlot(slot) ||
+      (!temporary && loaded[slot] !== read(slot))
+    )
+      return false
+    if (!Club.certify(p, race.car.id, race.track, data.time, data.impacts)) return false
+    save()
+    return true
+  }
+  // Capture the offer and driver. A garage can change in another tab or
+  // through a restore while the confirmation sheet is open.
+  function order(car, part) {
+    const quote = part && Club.upgrade(p, car.id, part.id)
+    if (part && !quote?.canBuy) return
+    const price = part ? quote.price : car.price
+    const driver = p,
+      driverSlot = slot,
+      before = p.money,
+      selected = p.selected
+    const title = part ? car.name + ' / Workshop' : 'Used cars / Stock'
+    const item = part
+      ? built.partName(car.id, part) + ' · Stage ' + ['', 'I', 'II', 'III'][quote.next]
+      : car.name
+    built.confirmOrder(stage, title, item, price, before, () => {
+      if (
+        driver !== p ||
+        driverSlot !== slot ||
+        before !== p.money ||
+        p.selected !== selected ||
+        !currentSlot(slot) ||
+        (!temporary && loaded[slot] !== read(slot))
+      ) {
+        render(screen, true)
+        root.insertAdjacentHTML(
+          'afterbegin',
+          '<div role="alert" class="warn">Garage changed. Reload before buying.</div>'
+        )
+        root.scrollTop = 0
+        return
+      }
+      if (part) {
+        const latest = Club.upgrade(p, car.id, part.id)
+        if (
+          screen !== 'shop' ||
+          latest.price !== price ||
+          latest.next !== quote.next ||
+          !Club.fitUpgrade(p, part.id)
+        )
+          return
+      } else if (screen !== 'lot' || !used || current() !== car || !Club.purchase(p, car.id)) return
+      sound('purchase')
+      save()
+      if (part) {
+        render(screen, true)
+        root.querySelector('[data-action="part-' + part.id + '"]').focus({ preventScroll: true })
+      } else go('shop')
+      garageReceipt(item + (part ? ' fitted' : ' purchased'), before)
     })
   }
   root.onclick = (e) => {
@@ -1962,6 +2119,25 @@ window.Pit = function ({
       if (reply === 'rev') rev(false)
       return
     }
+    if (screen === 'lot' && p.starter && act.startsWith('dealer-')) {
+      used = act === 'dealer-used'
+      project = 0
+      choice = Math.max(
+        0,
+        catalog().findIndex((c) => c.id === p.selected)
+      )
+      return render('lot')
+    }
+    if (screen === 'lot' && used && act.startsWith('dyno-')) {
+      project = Number(act.slice(5))
+      return render(screen, true)
+    }
+    if (act.startsWith('road-')) {
+      road = Number(act.slice(5))
+      return render(screen, true)
+    }
+    if (act === 'shakedown' || act === 'try-fit') return shakedown(act === 'try-fit')
+    if (act === 'install' && p.round >= 3) return order(getCar(p.selected), Club.buildParts[fit])
     if (act === 'install') {
       const before = p.money
       if (Club.install(p, parts[fit].id)) {
@@ -2008,6 +2184,7 @@ window.Pit = function ({
       const owned = p.garage[id]
       const before = p.money
       if (owned) p.selected = id
+      else if (!start && used) return order(current())
       else if (!Club.purchase(p, id)) return
       else if (!start) sound('purchase')
       save()
@@ -2066,13 +2243,13 @@ window.Pit = function ({
       mode = value
       daily = day()
     } else if (field === 'part') {
-      fit = parts.findIndex((part) => part.id === value)
+      fit = Club.buildParts.findIndex((part) => part.id === value)
     } else if (field === 'paint' && screen === 'studio') {
       draft.paint = Club.palette(p)[+value]
     } else if (act.endsWith('+') || act.endsWith('-')) {
       const n = act.endsWith('+') ? 1 : -1
       if (act.startsWith('car'))
-        choice = cycle(choice + n, screen === 'lot' && !p.starter ? 3 : cars.length)
+        choice = cycle(choice + n, screen === 'lot' && !p.starter ? 3 : catalog().length)
       if (act.startsWith('track')) track = cycle(track + n, tracks.length)
       if (act.startsWith('tier')) level = cycle(level + n, levels.length)
       if (act.startsWith('fit')) fit = cycle(fit + n, parts.length)
@@ -2215,6 +2392,7 @@ window.Pit = function ({
     firstNight,
     openLicense,
     settleSecond,
+    settleWorks,
     openWay: journey.open,
     settleUnderground: circuit.settle,
     finishLegends: legends.finish,
@@ -2230,6 +2408,16 @@ window.Pit = function ({
       return inspecting
     },
     rotate,
+    openUsed() {
+      if (!p.starter) return go('career')
+      used = true
+      choice = 0
+      project = 0
+      road = 2
+      rotation = 0
+      message = ''
+      render('lot')
+    },
     openNight() {
       if (p.starter) introduction(true)
       else go('career')
@@ -2264,6 +2452,7 @@ window.Pit = function ({
       }
       round = p.round
       if (destination === 'lot' && rank(p) >= level) {
+        used = false
         choice = cars.findIndex((car) => car.division === level)
         rotation = 0
         message = ''

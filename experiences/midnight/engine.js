@@ -48,6 +48,62 @@
     // combustion pressures in firing order. A boxer and a cross-plane eight
     // have different collector timing, even at the same speed and throttle.
     const profiles = {
+      // Unequal bank pressure and a quiet low pipe for the twin-turbo sedan.
+      velt: {
+        order: [1, 0.52, 0.87, 0.62, 0.96, 0.56],
+        pipe: 111,
+        airbox: 426,
+        idle: 832,
+        spool: 0.111,
+        rasp: 0.14,
+        turbo: 1.04,
+        cut: 0.115,
+        level: 1.04,
+      },
+      pax: {
+        order: [1, 0.91, 0.36, 0.48],
+        pipe: 103,
+        airbox: 389,
+        idle: 988,
+        spool: 0.227,
+        rasp: 0.35,
+        turbo: 1.17,
+        cut: 0.098,
+        level: 1.08,
+      },
+      strata: {
+        order: [1, 0.76, 0.87, 0.97, 0.74, 0.83],
+        pipe: 147,
+        airbox: 641,
+        idle: 928,
+        spool: 0.147,
+        rasp: 0.28,
+        turbo: 0.86,
+        cut: 0.101,
+        level: 1,
+      },
+      caldera: {
+        order: [1, 0.69, 0.9, 0.96, 0.62, 0.78],
+        pipe: 121,
+        airbox: 557,
+        idle: 871,
+        spool: 0.292,
+        rasp: 0.22,
+        turbo: 1.34,
+        cut: 0.157,
+        level: 1.08,
+      },
+      kite: {
+        order: [1, 0.54, 0.94, 0.72, 0.8, 0.66],
+        pipe: 179,
+        airbox: 832,
+        idle: 1130,
+        spool: 0.072,
+        rasp: 0.36,
+        turbo: 0,
+        cut: 0.082,
+        level: 0.98,
+      },
       tr33z: {
         order: [1, 0.59, 0.95, 0.67],
         pipe: 150,
@@ -780,7 +836,9 @@
       if (disposed || !p) return
       const id = Object.hasOwn(profiles, carId) ? carId : 'tr33z'
       const spec = profiles[id],
-        hot = !!(tune || p.tune)?.gears
+        hot = !!(tune || p.tune)?.gears,
+        boostStage = (tune || p.tune)?.boostStage || 0,
+        turboGain = spec.electric ? 0 : spec.turbo + boostStage * 0.13
       const t = c.currentTime
       const race = mode === 'driving'
       const grid = mode === 'countdown'
@@ -830,7 +888,7 @@
           rush(hot ? 614 : 395, 120, hot ? 0.47 : 0.36, hot ? 0.129 : 0.186)
           if (hot) rush(2130, 542, 0.254, 0.115, 0.003, 0.05, 1.34, 0.035)
           if (up && load) {
-            rush(3960, 710, 0.061 + spec.turbo * 0.143, 0.536, 0.021)
+            rush(3960, 710, 0.061 + turboGain * 0.143, 0.536, 0.021)
             if (id === 'hammer' || id === 'comet')
               rush(256, 98, 0.39, 0.18, 0.005, -0.1, 0.78, 0.058)
           }
@@ -856,7 +914,7 @@
         t - releaseAt > 0.29
       ) {
         releaseAt = t
-        rush(4110, 474, 0.058 + spec.turbo * 0.221, 0.642, 0.017, 0.26, 1.22)
+        rush(4110, 474, 0.058 + turboGain * 0.221, 0.642, 0.017, 0.26, 1.22)
         // Small, irregular combustion discharges on the overrun.
         const count = id === 'hammer' ? 4 : id === 'comet' ? 3 : id === 'solstice' ? 1 : 2
         for (let j = 0; j < count; j++) {
@@ -946,7 +1004,7 @@
         mesh((brake ? 0.22 : load ? 0.123 : 0.065) * pace, 540 + 1920 * pace)
       } else mesh((hot ? 0.166 : 0.028) * load * spin, 745 + 1510 * spin)
       turboAir(
-        0.14 * spec.turbo * spin * load * (boost ? 1.29 : 1),
+        0.14 * turboGain * spin * load * (boost ? 1.29 : 1),
         1150 + 2610 * spin,
         load ? spec.spool : 0.041
       )

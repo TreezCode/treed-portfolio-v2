@@ -292,10 +292,36 @@ window.Keeper = (() => {
     }
     return changes
   }
+  function buildChanges(profile, other) {
+    const rows = []
+    if (!profile.builds && !other.builds) return rows
+    for (const { id, name } of Club.roster) {
+      const owned = !!profile.garage[id]
+      const previous = !!other.garage[id]
+      if (!owned && !previous) continue
+      const details = []
+      if (owned !== previous) details.push(owned ? 'Owned' : 'Not owned')
+      if (owned) {
+        for (const part of Club.buildParts) {
+          const stage = Club.partLevel(profile, id, part.id)
+          if (previous ? stage !== Club.partLevel(other, id, part.id) : stage)
+            details.push(part.name + ' ' + ['stock', 'I', 'II', 'III'][stage])
+        }
+        if (!!profile.builds?.proven?.includes(id) !== !!other.builds?.proven?.includes(id))
+          details.push(profile.builds?.proven?.includes(id) ? 'Works test passed' : 'No Works test')
+      }
+      if (details.length) rows.push(name + ' · ' + details.join(' · '))
+    }
+    return rows
+  }
   // A faster split or a new road test need not change the balance or race count.
   // Compare the same events on both devices, in chapter order.
   function roadChanges(profile, other) {
-    const changes = [...legendsChanges(profile, other), ...undergroundChanges(profile, other)]
+    const changes = [
+      ...buildChanges(profile, other),
+      ...legendsChanges(profile, other),
+      ...undergroundChanges(profile, other),
+    ]
     for (const id of ['rookery', ...Object.keys(Club.trips)]) {
       const pine = id === 'rookery'
       const a = pine ? profile.second : profile.journey?.[id]
@@ -312,7 +338,7 @@ window.Keeper = (() => {
       }
       if (before === changes.length && !!a !== !!b)
         changes.push(car + (a ? ' · Discovered' : ' · Unopened'))
-      if (!!profile.garage[id] !== !!other.garage[id])
+      if (!profile.builds && !other.builds && !!profile.garage[id] !== !!other.garage[id])
         changes.push(car + (profile.garage[id] ? ' · Owned' : ' · Not owned'))
     }
     return changes

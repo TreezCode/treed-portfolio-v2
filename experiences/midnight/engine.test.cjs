@@ -161,6 +161,11 @@
         'tern',
         'relay',
         'meridian',
+        'velt',
+        'pax',
+        'strata',
+        'caldera',
+        'kite',
       ]) {
         const samples = await acceleration(id)
         for (const prev of runs) closest = Math.min(closest, delta(samples, prev, 0.25, 0.95))

@@ -15,7 +15,7 @@ window.Underground = function ({ portrait, profile, slot, save, sound, go, run, 
     const first = Club.gates.findIndex((_, i) => usable(i) && !pick(i)?.wins)
     return first < 0 ? 9 : first
   }
-  const model = () => Club.spec(carId, profile().garage[carId])
+  const model = () => Club.builtSpec(profile(), carId)
   const config = () =>
     UndergroundRuns.config(index, model(), index % 2 ? pick(index - 1)?.lane : undefined, profile())
   function open() {
