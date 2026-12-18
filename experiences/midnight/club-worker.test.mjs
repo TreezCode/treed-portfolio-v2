@@ -347,6 +347,73 @@ test(
 )
 
 test(
+  'The packed referee accepts every earned wrap, preserves parts on resume and rejects unknown styles',
+  localRuntime,
+  async (t) => {
+    // Exercise the code actually shipped in the Worker, not just the browser's
+    // CrewKit module. A previous Grid 2 bundle accepted only the first four.
+    const { issue, join } = await worker(t, { trustedOrigin: clubhouse, secondaryOrigin: keeper })
+    const host = await join(await issue({ ...hostHeaders, Origin: keeper }), keeper)
+    const invite = new URL(host.seat.url).hash.slice(6)
+    const guest = await join(await issue({ ...visitor('join', invite), Origin: keeper }), keeper)
+    const drivers = [host, guest]
+    const entry = (i, livery) => ({
+      id: i ? 'relay' : 'tern',
+      paint: i ? '#9577ff' : '#23e8c2',
+      name: i ? 'River' : 'Rowan',
+      plate: i ? 'GLASS' : 'HARBOR',
+      number: i ? '24' : '25',
+      style: { livery, wheels: 2, accent: 3 },
+      parts: i ? ['brake', 'grip'] : ['engine', 'gears'],
+    })
+    const expectBoth = (match) => Promise.all(drivers.map(({ ws }) => waitFor(ws, 'state', match)))
+    let revision
+    for (const first of [0, 2, 4, 6]) {
+      const updates = expectBoth((s) => s.kits?.every((kit, i) => kit?.style.livery === first + i))
+      drivers.forEach(({ ws }, i) => send(ws, { type: 'choose', kit: entry(i, first + i) }))
+      const [a, b] = await updates
+      revision = a.revision
+      assert.deepEqual(a.kits, b.kits)
+      assert.deepEqual(a.cars, ['tern', 'relay'])
+    }
+
+    // A subsequent valid ballot on the same socket is a barrier for the
+    // malformed choice. Neither an invalid style nor a private field can
+    // change the kit or advance the starting grid's revision.
+    const current = waitFor(host.ws, 'state', (s) => s.rule === 'tuned')
+    send(host.ws, { type: 'choose', kit: entry(0, 8) })
+    send(host.ws, { type: 'choose', kit: { ...entry(0, 0), money: 90000 } })
+    send(host.ws, { type: 'choose', rule: 'tuned' })
+    const grid = await current
+    assert.equal(grid.revision, revision + 1)
+    assert.deepEqual(
+      grid.kits.map((k) => k.style.livery),
+      [6, 7]
+    )
+    const launch = expectBoth((s) => s.phase === 'running' && s.raceKits)
+    for (const { ws } of drivers)
+      send(ws, { type: 'ready', revision: grid.revision, round: grid.round })
+    const [a, b] = await launch
+    assert.deepEqual(a.raceKits, grid.kits)
+    assert.deepEqual(b.raceKits, a.raceKits)
+    assert.equal(a.players[1].car.tune.trackPads, true)
+    assert.equal(a.players[1].car.tune.sportTires, true)
+
+    const offline = waitFor(host.ws, 'state', (s) => !s.online[1])
+    guest.ws.close()
+    await offline
+    const resume = await issue({ ...visitor('resume', guest.seat.token), Origin: keeper })
+    const restored = waitFor(host.ws, 'state', (s) => s.online[1] && s.raceKits)
+    const back = await join(resume, keeper)
+    assert.equal(back.seat.seat, 1)
+    const state = await restored
+    assert.equal(state.startAt, a.startAt)
+    assert.deepEqual(state.raceKits, a.raceKits)
+    assert.deepEqual(state.players[1].car.tune, a.players[1].car.tune)
+  }
+)
+
+test(
   'Simulated TLS Clubhouse starts a three-seat heat and rotates the returning seat proof',
   localRuntime,
   async (t) => {
