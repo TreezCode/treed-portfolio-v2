@@ -1,0 +1,765 @@
+/* Midnight Circuit. A lacquered strip for each road and two permanent
+   slots in the studio, using the same ink as the cars. */
+#garage .portals .legendsLink {
+  background:
+    repeating-linear-gradient(
+      -54deg,
+      transparent 0 20px,
+      #52efef14 21px 25px,
+      transparent 26px 30px
+    ),
+    linear-gradient(110deg, #153c49fa, #272752f0);
+  border-color: #70ede388;
+  border-left-color: #77fcee;
+}
+#garage .portals .legendsLink small {
+  color: #7bf8ea;
+}
+#garage .portals .legendsLink:hover {
+  border-color: #a0fff4;
+}
+#garage .portals .dawn {
+  grid-column: auto;
+  margin: 0;
+}
+#garage .portals .dawn small {
+  display: block;
+  padding-left: 0;
+}
+#garage .graphic.g6 {
+  background: linear-gradient(
+    122deg,
+    #70f7ef 0 21%,
+    #173765 22% 30%,
+    #40bcff 31% 52%,
+    #101836 53% 61%,
+    #916bff 62%
+  );
+}
+#garage .graphic.g7 {
+  background: linear-gradient(
+    125deg,
+    #141527 36%,
+    #f5cd79 37% 50%,
+    #141527 51% 60%,
+    #f9d896 61% 68%,
+    #141527 69%
+  );
+}
+#stage[data-state='garage'][data-deck='legends'] #wash {
+  background:
+    linear-gradient(90deg, #06081afc 2%, #080b20f4 28%, #07092142 56%, transparent 78%),
+    linear-gradient(0deg, #0608189e, transparent 54%);
+}
+#stage[data-state='garage'][data-deck='legends'] #garage {
+  position: absolute;
+  inset: max(70px, 9dvh, calc(env(safe-area-inset-top) + 60px)) auto
+    max(2dvh, env(safe-area-inset-bottom)) var(--pad);
+  width: clamp(480px, 43vw, 686px);
+  max-width: 92vw;
+  height: auto;
+  max-height: none;
+  transform: none;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 6px 10px;
+}
+#garage .lgSheet {
+  --lg: #71f8eb;
+  --panel: #161b33e8;
+  --rule: #a6baed42;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: auto;
+  gap: clamp(9px, 1.55dvh, 16px);
+  color: #fff8ec;
+  font-size: clamp(14px, 1.1vw, 18px);
+}
+#garage .lgGarage {
+  --lg: #ffda89;
+}
+#garage .lgSheet :is(h2, h3, p, button, small) {
+  margin: 0;
+  min-width: 0;
+  line-height: 1.18;
+  max-width: none;
+}
+#garage .lgSheet button {
+  min-height: 42px;
+  color: #faf6eb;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font:
+    800 1em/1.12 Arial,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+#garage .lgSheet button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#garage .lgSheet button:hover:enabled {
+  border-color: var(--lg);
+  color: white;
+}
+#garage .lgSheet button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#garage .lgSheet svg {
+  display: block;
+  pointer-events: none;
+}
+.lgHeader,
+.lgChooser,
+.lgFoil,
+.lgProgress,
+.lgGoal > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+#garage .lgHeader h2,
+#garage .lgFoil h3,
+#garage .lgChooser strong {
+  font:
+    italic 1000 clamp(30px, 3.1vw, 54px)/1 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.057em;
+}
+#garage .lgHeader h2 {
+  font-size: clamp(23px, 2.4vw, 43px);
+  flex: 1;
+}
+#garage .lgHeader .lgBack {
+  padding-inline: 12px;
+}
+.lgBadge {
+  width: 42px;
+  color: var(--lg);
+}
+.lgTabs,
+.lgTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#garage .lgTabs button[aria-pressed='true'] {
+  color: #091229;
+  background: var(--lg);
+  border-color: transparent;
+}
+#garage .lgChooser {
+  background:
+    repeating-linear-gradient(
+      -60deg,
+      transparent 0 19px,
+      #ffffff06 20px 24px,
+      transparent 25px 32px
+    ),
+    linear-gradient(115deg, color-mix(in srgb, var(--lg) 17%, #10152d), #171935 76%);
+  border: 1px solid var(--rule);
+  padding: 9px;
+  border-radius: 7px;
+  text-align: center;
+}
+#garage .lgChooser button {
+  width: 45px;
+  font-size: 23px;
+  height: 100%;
+  padding: 0;
+  color: var(--lg);
+}
+#garage .lgSheet small {
+  font:
+    900 clamp(10px, 0.79vw, 13px)/1.25 Arial,
+    sans-serif;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  display: block;
+  color: var(--lg);
+}
+#garage .lgChooser strong {
+  display: block;
+  margin-top: 4px;
+}
+.lgLegs,
+.lgTracks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#garage .lgSheet .lgRoute {
+  padding: 0 0 9px;
+  overflow: hidden;
+  background: #13182ee8;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  align-content: start;
+}
+#garage .lgRoute .lgScene {
+  width: 100%;
+  height: clamp(30px, 6dvh, 72px);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--hue) 72%, #0b1233), #1d2149);
+  color: var(--hue);
+}
+#garage .lgRoute span {
+  padding-inline: 10px;
+  min-width: 0;
+}
+#garage .lgRoute span strong {
+  font-weight: 850;
+  display: block;
+}
+#garage .lgRoute span small {
+  color: var(--hue);
+  margin-top: 4px;
+}
+#garage .lgRoute:not([aria-pressed='true']) .lgScene {
+  opacity: 0.68;
+}
+#garage .lgSheet :is(.lgRoute, .lgTrack)[aria-pressed='true'] {
+  border-color: var(--hue, var(--lg));
+  box-shadow: inset 0 0 0 1px var(--hue, var(--lg));
+  background: #232947f5;
+}
+#garage .lgTracks {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+#garage .lgSheet .lgTrack {
+  padding: 8px 2px;
+  color: #f4f4fb;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  font-size: clamp(11px, 0.96vw, 16px);
+}
+#garage .lgTrack svg {
+  width: 22px;
+  color: #8596b2;
+}
+#garage .lgTrack[data-tier='1'] svg {
+  color: #efab72;
+}
+#garage .lgTrack[data-tier='2'] svg {
+  color: #e0e8ff;
+}
+#garage .lgTrack[data-tier='3'] svg {
+  color: #ffce70;
+}
+#garage .lgTrack small {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.035em;
+  color: #c4d0e9;
+}
+#garage .lgSheet .lgGoal,
+#garage .lgSheet .lgCertificate {
+  background: #0d1129ed;
+  border-left: 3px solid var(--lg);
+  padding: 14px 16px;
+  border-radius: 0 6px 6px 0;
+}
+#garage .lgGoal > div {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+#garage .lgGoal b {
+  font:
+    italic 950 1.23em/1 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.05em;
+}
+#garage .lgGoal strong {
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lg);
+  margin-left: auto;
+}
+#garage .lgSheet p {
+  line-height: 1.38;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-top: 7px;
+  font-size: 1.06em;
+  color: #e3eafa;
+}
+#garage .lgTools .lgPrize {
+  color: var(--lg);
+}
+#garage .lgSheet .lgStart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #0b1020;
+  background: var(--lime);
+  font-size: 1.14em;
+  padding: 12px 17px;
+  min-height: 50px;
+}
+#garage .lgSheet .lgStart:hover:enabled {
+  color: #0b1020;
+  background: white;
+}
+#garage .lgFine {
+  font-size: 0.9em;
+  line-height: 1.3;
+  color: #d0dbef;
+  font-weight: 600;
+  text-shadow: 0 1px 5px #030514;
+}
+#garage .lgFoil {
+  justify-content: flex-start;
+  gap: 15px;
+  padding: 22px 12px;
+  background:
+    repeating-linear-gradient(-60deg, transparent 0 6px, #ffffff09 6px 7px),
+    linear-gradient(122deg, #023c56, #3f2984);
+  border-radius: 6px;
+}
+#garage .lgGarage .lgFoil {
+  background:
+    repeating-linear-gradient(-60deg, transparent 0 6px, #ffffff0c 6px 7px),
+    linear-gradient(122deg, #473121, #342a37);
+}
+#garage .lgFoil .lgBadge {
+  width: 62px;
+}
+#garage .lgFoil h3 {
+  color: var(--lg);
+  margin-top: 3px;
+}
+#garage .lgCertificate p {
+  margin: 14px 0;
+}
+.lgProgress span {
+  flex: 1;
+  text-align: center;
+  padding: 8px 1px;
+  font-size: 0.88em;
+  border-top: 3px solid #59627f;
+  font-weight: 700;
+}
+.lgProgress .lgYes {
+  border-color: var(--lg);
+  color: var(--lg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lgRoute[aria-pressed='true'] .lgScene,
+  .lgFoil .lgBadge {
+    animation: lgLight 0.45s ease-out both;
+  }
+  @keyframes lgLight {
+    0% {
+      filter: brightness(1.75);
+      transform: translateY(3px);
+    }
+    100% {
+      filter: none;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 1080px) {
+  #stage[data-state='garage'][data-deck='legends'] #garage {
+    width: 50vw;
+  }
+  #garage .lgRoute span {
+    padding-inline: 6px;
+  }
+}
+@media (orientation: portrait) {
+  #stage[data-state='garage'][data-deck='legends'] #garage {
+    inset: max(70px, calc(env(safe-area-inset-top) + 58px)) 4vw
+      max(2dvh, env(safe-area-inset-bottom));
+    width: auto;
+    justify-content: flex-start;
+  }
+  #stage[data-state='garage'][data-deck='legends'] #wash {
+    background: linear-gradient(180deg, #080a1cf9, #090c20e6 43%, transparent 82%);
+  }
+  #garage .lgSheet {
+    margin: 0 auto;
+    width: min(97%, 560px);
+    font-size: 13px;
+    gap: 9px;
+  }
+  #garage .lgRoute span {
+    padding-inline: 6px;
+  }
+  #garage .lgHeader .lgBack {
+    padding-inline: 9px;
+  }
+  #garage .lgSheet .lgRoute {
+    font-size: 12px;
+  }
+  #garage .lgRoute .lgScene {
+    height: 35px;
+  }
+  #garage .lgSheet .lgGoal {
+    padding: 10px;
+  }
+  #garage .lgSheet .lgGoal small {
+    display: none;
+  }
+  #garage .lgSheet .lgTrack {
+    font-size: 11px;
+  }
+  #garage .lgTrack small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #garage .lgChooser strong {
+    font-size: 26px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  #garage .lgSheet {
+    gap: 6px;
+    width: 100%;
+  }
+  #garage .lgSheet .lgRoute {
+    gap: 5px;
+    padding-bottom: 5px;
+  }
+  #garage .lgRoute .lgScene {
+    height: 22px;
+  }
+  #garage .lgSheet .lgStart {
+    min-height: 42px;
+    padding: 8px 10px;
+  }
+  #garage .lgChooser {
+    padding: 5px;
+  }
+  #garage .lgChooser strong {
+    font-size: 22px;
+  }
+  #garage .lgSheet .lgCertificate {
+    padding: 8px;
+  }
+  #garage .lgFoil {
+    padding: 10px;
+  }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  #garage .lgSheet {
+    font-size: 12px;
+  }
+  #garage .lgHeader .lgBack span {
+    display: none;
+  }
+  #garage .lgHeader .lgBack {
+    width: 38px;
+    font-size: 19px;
+  }
+  #garage .lgSheet small {
+    font-size: 9px;
+  }
+  #garage .lgSheet .lgRoute {
+    font-size: 11px;
+  }
+  #garage .lgRoute span {
+    padding-inline: 3px;
+  }
+  #garage .lgTracks {
+    gap: 2px;
+  }
+  #garage .lgSheet .lgTrack {
+    font-size: 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 605px) {
+  #stage[data-deck='home'] #garage .portals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #stage[data-deck='home'] #garage .portals .invite {
+    font-size: 13px;
+    padding: 6px;
+    min-width: 0;
+    margin: 0;
+  }
+  #stage[data-state='garage'][data-deck='legends'] #garage {
+    inset: max(52px, calc(env(safe-area-inset-top) + 48px)) 3vw
+      max(1dvh, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    padding: 4px;
+  }
+  #garage .lgSheet {
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+    grid-template-rows: auto auto auto auto auto;
+    gap: 7px 18px;
+    margin-block: 0;
+    height: 100%;
+    font-size: 13px;
+  }
+  .lgHeader {
+    grid-area: 1/1;
+  }
+  .lgTabs {
+    grid-area: 2/1;
+  }
+  .lgChooser {
+    grid-area: 3/1;
+  }
+  .lgLegs,
+  .lgTracks {
+    grid-area: 4/1;
+  }
+  .lgGoal {
+    grid-area: 5/1;
+  }
+  .lgTools {
+    grid-area: 4/2;
+    align-self: end;
+  }
+  #garage .lgSheet .lgStart {
+    grid-area: 5/2;
+    align-self: end;
+    padding: 9px;
+    min-height: 43px;
+  }
+  #garage .lgSheet .lgFine {
+    grid-area: 1/2/3/3;
+    text-align: center;
+    align-self: start;
+    line-height: 1.2;
+  }
+  #garage .lgAward .lgCertificate {
+    grid-area: 3/1/6/2;
+    align-self: start;
+  }
+  #garage .lgSheet .lgHeader h2 {
+    font-size: 21px;
+  }
+  #garage .lgSheet .lgBadge {
+    width: 32px;
+  }
+  #garage .lgSheet button {
+    min-height: 34px;
+    padding: 5px;
+  }
+  #garage .lgSheet .lgRoute {
+    font-size: 12px;
+    padding: 0 0 5px;
+    gap: 4px;
+  }
+  #garage .lgSheet .lgRoute .lgScene {
+    height: 26px;
+  }
+  #garage .lgSheet .lgTrack {
+    padding: 4px;
+    gap: 2px;
+  }
+  #garage .lgChooser {
+    padding: 4px;
+  }
+  #garage .lgChooser strong {
+    font-size: 21px;
+    margin: 0;
+  }
+  #garage .lgSheet .lgGoal {
+    padding: 7px 10px;
+    align-self: start;
+  }
+  #garage .lgGoal small {
+    display: none;
+  }
+  #garage .lgSheet p {
+    font-size: 13px;
+    line-height: 1.2;
+    margin-top: 4px;
+  }
+  #garage .lgSheet .lgFoil {
+    padding: 9px;
+  }
+  #garage .lgSheet .lgFoil h3 {
+    font-size: 23px;
+  }
+  #garage .lgSheet .lgCertificate {
+    padding: 10px;
+  }
+  #garage .lgSheet .lgTools button {
+    min-height: 40px;
+  }
+  #garage .lgSheet .lgCertificate p {
+    margin: 9px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 356px) {
+  #garage .lgSheet {
+    gap: 4px 13px;
+  }
+  #garage .lgSheet .lgRoute .lgScene {
+    height: 15px;
+  }
+  #garage .lgSheet .lgRoute small {
+    margin-top: 1px;
+  }
+  #garage .lgSheet .lgGoal {
+    padding: 6px 8px;
+  }
+  #garage .lgSheet .lgChooser {
+    padding: 2px 4px;
+  }
+  #garage .lgSheet .lgTrack svg {
+    width: 15px;
+  }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #stage[data-deck='home'] #garage .portals .invite {
+    font-size: 12px;
+    padding: 4px;
+  }
+  #stage[data-deck='home'] #garage .portals .invite small {
+    display: none;
+  }
+  #garage .lgSheet {
+    font-size: 12px;
+    column-gap: 11px;
+  }
+  #garage .lgSheet small {
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+  #garage .lgSheet .lgRoute {
+    font-size: 11px;
+  }
+  #garage .lgSheet .lgRoute span {
+    padding-inline: 3px;
+  }
+  #garage .lgSheet .lgTrack {
+    padding: 4px 1px;
+    font-size: 10px;
+  }
+  #garage .lgTracks {
+    gap: 2px;
+  }
+  #garage .lgSheet .lgGoal b {
+    font-size: 14px;
+  }
+  #garage .lgSheet .lgGoal p {
+    font-size: 12px;
+  }
+  #garage .lgSheet .lgHeader h2 {
+    font-size: 19px;
+  }
+}
+
+#garage .portals .legendsLink {
+  margin: 0;
+}
+#garage .lgSheet .lgRivals {
+  grid-template-columns: 1.18fr 1fr 1fr;
+  gap: 6px;
+}
+#garage .lgSheet .lgRivals button {
+  font-size: 0.95em;
+  padding-inline: 4px;
+  line-height: 1.09;
+}
+#garage .lgSheet .lgRivals [aria-pressed='true'] {
+  border-color: var(--lg);
+  background: #12364a;
+  color: var(--lg);
+}
+#garage .lgFine {
+  background: #090e20aa;
+  justify-self: start;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+#garage .lgSheet .lgChooser small {
+  letter-spacing: 0.045em;
+}
+#garage .lgSheet .lgGoal strong {
+  white-space: nowrap;
+}
+#garage .lgSheet .lgRoute small {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+#garage .lgSheet.lgAward .lgStart:only-of-type {
+  justify-content: center;
+}
+@media (orientation: landscape) and (max-height: 605px) {
+  #garage .lgSheet .lgFine {
+    justify-self: center;
+    padding: 2px 5px;
+  }
+  #garage .lgSheet .lgRivals {
+    gap: 4px;
+  }
+  #garage .lgSheet .lgRivals button {
+    font-size: 12px;
+  }
+  #garage .lgHeader .lgBack {
+    min-width: 48px;
+  }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #garage .lgSheet .lgRivals button {
+    font-size: 11px;
+    line-height: 1.1;
+    padding: 3px;
+  }
+  #garage .lgSheet .lgChooser small {
+    letter-spacing: 0;
+  }
+  #garage .lgSheet .lgRivals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #stage[data-deck='home'] #garage .portals .invite {
+    min-height: 34px;
+  }
+}
+@media (orientation: portrait) and (max-width: 365px) {
+  #garage .lgSheet .lgChooser small {
+    letter-spacing: 0;
+  }
+  #garage .lgSheet .lgRivals button {
+    font-size: 11px;
+    padding: 4px;
+  }
+}
+
+#garage .lgSheet .lgRivals [data-action='lg-pace'] {
+  padding-block: 5px;
+}
+#garage .lgSheet .lgRivals [data-action='lg-pace'] small {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  margin-top: 2px;
+}
+#garage .lgSheet .lgChooser small {
+  text-wrap: balance;
+}
+#garage .lgSheet .lgGoal p {
+  text-wrap: pretty;
+}
+#garage .portals .legendsLink,
+#garage .portals .dawn {
+  align-self: stretch;
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #garage .lgSheet .lgRivals [data-action='lg-pace'] small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  #garage .lgSheet .lgRivals button {
+    overflow-wrap: normal;
+  }
+  #garage .lgSheet .lgRivals {
+    grid-template-columns: 1.05fr 1fr 1fr;
+  }
+}

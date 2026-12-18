@@ -112,8 +112,20 @@ test('A busy tab coming back online cannot upload its older wallet over a newer 
     localStorage.setItem(k, JSON.stringify(save))
   }, storage)
   await b.reload()
-  await b.waitForFunction(async () => (await GarageSync.read(0))?.base === 2)
+  // waitForFunction sees an async predicate's Promise as truthy before the
+  // IndexedDB read resolves. Wait for the receipt before counting any retries.
+  await b.evaluate(async () => {
+    const deadline = performance.now() + 10000
+    while (performance.now() < deadline) {
+      const entry = await GarageSync.read(0)
+      if (entry?.base === 2 && !entry.pending) return
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    throw Error('The newer wallet did not finish backing up')
+  })
   assert.equal(await b.evaluate(() => DriverFiles.snapshot().profile.money), original + 500)
+  assert.equal(await a.evaluate(() => DriverFiles.snapshot().profile.money), original)
+  assert.equal(await a.evaluate(() => DriverFiles.committed(0).profile.money), original + 500)
   calls.length = 0
   await a.evaluate(() => GarageSync.check(0, true).catch(() => {}))
   assert.equal(calls.includes('PUT'), false)

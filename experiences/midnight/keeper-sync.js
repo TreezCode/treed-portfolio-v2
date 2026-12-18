@@ -94,6 +94,9 @@ window.GarageSync = (() => {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 12000)
     try {
+      // An offline retry may have been queued by another build. Check the
+      // envelope before sending it but keep its exact bytes for idempotency.
+      if (method === 'PUT') files().validate(body.snapshot)
       const headers = { Authorization: 'Bearer ' + secret }
       if (body) headers['Content-Type'] = 'application/json'
       const response = await fetch(
@@ -194,9 +197,9 @@ window.GarageSync = (() => {
   async function send(entry, secret, snapshot, base, replaceProject = false) {
     unchanged(entry)
     entry.pending = { base, mutation: base64(random(18)), snapshot }
-    // Only the two confirmed restore/override paths can replace a project or trip
-    // with a pre-project garage. Persist the choice across a dropped response.
-    if (replaceProject && snapshot.version < 4) entry.pending.replaceProject = true
+    // Only a confirmed restore or override can replace a later chapter's
+    // format with an earlier one. Keep this choice across a dropped response.
+    if (replaceProject && snapshot.version < 6) entry.pending.replaceProject = true
     await put(entry)
     const reply = await request(secret, 'PUT', entry.pending)
     await accept(entry, reply, snapshot)

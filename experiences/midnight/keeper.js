@@ -216,10 +216,86 @@ window.Keeper = (() => {
       },
     })
   }
+  const clock = (time) => {
+    const cs = Math.floor(time * 100)
+    return Math.floor(cs / 6000) + ':' + digits(Math.floor(cs / 100) % 60) + '.' + digits(cs % 100)
+  }
+  function legendsChanges(profile, other) {
+    const a = profile.legends
+    const b = other.legends
+    if (!a && !b) return []
+    if (!a) return ['Club Legends · No runs']
+    const rows = []
+    function compare(label, run, rival) {
+      if (run?.time === rival?.time && run?.met === rival?.met) return
+      const mark = run
+        ? TrackMastery.format(run.time) + (run.met ? ' · Cleared' : ' · Open')
+        : 'No time'
+      rows.push(label + ' · ' + mark)
+    }
+    const weeks = new Set([...Object.keys(a.weeks), ...Object.keys(b?.weeks || {})])
+    for (const week of [...weeks].sort((x, y) => y - x)) {
+      const monday = new Date(Date.UTC(1970, 0, 5 + Number(week) * 7))
+      const date = monday.toLocaleDateString(undefined, {
+        timeZone: 'UTC',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
+      for (let i = 0; i < 3; i++) {
+        const stage = LegendRuns.weekly(Number(week), i)
+        compare(
+          date + ' · ' + Club.tracks[stage.track].name,
+          a.weeks[week]?.[i],
+          b?.weeks[week]?.[i]
+        )
+      }
+    }
+    for (const { id, name } of Club.cars)
+      compare(name + ' signature', a.signatures[id], b?.signatures[id])
+    if (!rows.length) return []
+    return [PortableDriver.legendsLabel(Club.legendsSummary(profile)), ...rows]
+  }
+  function undergroundChanges(profile, other) {
+    const a = profile.underground
+    const b = other.underground
+    if (JSON.stringify(a) === JSON.stringify(b)) return []
+    if (!a) return ['Underground · Unopened']
+    const sponsor = { apex: 'Apex Rubber', voltage: 'Voltage' }[a.sponsor] || 'No sponsor'
+    const changes = ['Underground · ' + Club.rep(profile) + ' REP · ' + sponsor]
+    for (const [i, run] of a.runs.entries()) {
+      const otherRun = b?.runs[i] ?? null
+      if (JSON.stringify(run) === JSON.stringify(otherRun)) continue
+      const title = UndergroundRuns.names[i]
+      if (!run) {
+        changes.push(title + ' · No attempts')
+        continue
+      }
+      const details = [title]
+      if (run.time) details.push(clock(run.time))
+      if (!run.time || run.attempts > 1) details.push(run.wins + '/' + run.attempts + ' won')
+      if (run.marks & 1) details.push('Apex stamp')
+      if (run.marks & 2) details.push('Voltage stamp')
+      if (otherRun) {
+        if (run.car !== otherRun.car) details.push(Club.getCar(run.car).name)
+        if (run.lane !== otherRun.lane) details.push(run.lane ? 'Right fork' : 'Left fork')
+        if (run.lastWon !== otherRun.lastWon)
+          details.push(run.lastWon ? 'Won last race' : 'Lost last race')
+        if (run.lastCar !== otherRun.lastCar)
+          details.push('Last car ' + Club.getCar(run.lastCar).name)
+        if (run.lastLane !== otherRun.lastLane)
+          details.push(run.lastLane ? 'Last fork right' : 'Last fork left')
+        if (run.lastLinks !== otherRun.lastLinks) details.push('Last chain ×' + run.lastLinks)
+        if (run.lastImpacts !== otherRun.lastImpacts) details.push('Hits ' + run.lastImpacts)
+      }
+      changes.push(details.join(' · '))
+    }
+    return changes
+  }
   // A faster split or a new road test need not change the balance or race count.
   // Compare the same events on both devices, in chapter order.
   function roadChanges(profile, other) {
-    const changes = []
+    const changes = [...legendsChanges(profile, other), ...undergroundChanges(profile, other)]
     for (const id of ['rookery', ...Object.keys(Club.trips)]) {
       const pine = id === 'rookery'
       const a = pine ? profile.second : profile.journey?.[id]
@@ -232,11 +308,7 @@ window.Keeper = (() => {
       for (const [i, key] of (pine ? ['cold', 'line', 'mill'] : Club.trips[id]).entries()) {
         const time = times(a, key)
         if (time === times(b, key)) continue
-        const cs = Math.floor(time * 100)
-        const clock = time
-          ? Math.floor(cs / 6000) + ':' + digits(Math.floor(cs / 100) % 60) + '.' + digits(cs % 100)
-          : 'No time'
-        changes.push(events[i].title + ' · ' + clock)
+        changes.push(events[i].title + ' · ' + (time ? clock(time) : 'No time'))
       }
       if (before === changes.length && !!a !== !!b)
         changes.push(car + (a ? ' · Discovered' : ' · Unopened'))

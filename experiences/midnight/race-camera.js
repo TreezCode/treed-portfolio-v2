@@ -189,7 +189,11 @@
       return true
     }
     function grid(race, count, name) {
-      if (count <= 1.15 || race.solo || !['race', 'live', 'career', 'night'].includes(race.mode)) {
+      if (
+        count <= 1.15 ||
+        race.solo ||
+        !['race', 'live', 'career', 'night', 'underground'].includes(race.mode)
+      ) {
         if (mode === 'grid') cut('')
         return
       }

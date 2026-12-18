@@ -82,6 +82,8 @@
     mountain,
     secondRun,
     wayRun,
+    ugRun,
+    legendRun,
     stockTrace,
     express,
     field,
@@ -357,6 +359,8 @@
       delete course.userData.stockLines
       delete course.userData.secondSigns
       delete course.userData.waySigns
+      delete course.userData.legendSigns
+      delete course.userData.undergroundSigns
       delete course.userData.harbor
     }
     Pass.selectTrack(index)
@@ -750,8 +754,13 @@
     changeTrack(config.track)
     if (workshop) workshop.group.visible = false
     course.visible = true
-    const style = ['career', 'memory', 'test', 'second', 'way'].includes(config.mode)
-      ? { ...config.car.style, number: desk.profile.identity?.number }
+    const style = ['career', 'memory', 'test', 'second', 'way', 'underground'].includes(config.mode)
+      ? {
+          ...config.car.style,
+          number:
+            desk.profile.identity?.number ??
+            (config.car.style?.livery >= 6 ? '0' + (config.slot + 1) : undefined),
+        }
       : config.car.style
     car.configure(config.car.id, config.car.paint, undefined, config.car.plate, style)
     modelId = config.car.id
@@ -795,6 +804,7 @@
           config.mode === 'descent' ||
           config.mode === 'second' ||
           config.mode === 'way' ||
+          config.mode === 'underground' ||
           config.mill
         ? null
         : [
@@ -848,6 +858,10 @@
       return
     }
     if (race.mode === 'career' && race.settled) race = { ...race, settled: false, repeated: true }
+    if (race.screen === 'legends' && race.settled)
+      race = { ...race, settled: false, advance: false, award: null }
+    if (race.mode === 'underground' && race.settled)
+      race = { ...race, settled: false, advance: false, award: null }
     if (race.mode === 'way' && race.settled) race = { ...race, settled: false, passed: false }
     if (race.mode === 'second' && race.settled)
       race = { ...race, settled: false, returnToBuild: false, fit: false }
@@ -875,7 +889,10 @@
     if (race.mode === 'live') {
       p = { ...race.lineup }
       r = rivals[0]
-    } else Racing.setup(r, race.level, tune, race.track)
+    } else
+      Racing.setup(r, race.level, race.mode === 'underground' ? race.rivalTune : tune, race.track)
+    legendRun = race.legend ? LegendRuns.begin(race.legend, course) : null
+    ugRun = race.mode === 'underground' ? UndergroundRuns.begin(race, p, r, course) : null
     wayRun = race.mode === 'way' ? LongRuns.begin(race, p, r, course) : null
     secondRun = race.mode === 'second' ? SecondRuns.begin(race, p, r, course) : null
     if (race.mode === 'career') Racing.champion(r, race)
@@ -885,7 +902,7 @@
     }
     resetField()
     splits =
-      race.mill || secondRun || wayRun
+      race.mill || secondRun || wayRun || ugRun
         ? []
         : shown === 1
           ? [1370, Pass.join, PineRun.finish]
@@ -1285,6 +1302,33 @@
         ])
       else extra = 'Only trials under four minutes can be shared.'
     }
+    if (race.screen === 'legends') {
+      const goal = legendRun?.result(p)
+      const finish = desk.finishLegends(race, p.time, goal)
+      const actions = [
+        ...(finish.next
+          ? [
+              [
+                finish.next,
+                () => {
+                  race.advance = true
+                  garage()
+                },
+              ],
+            ]
+          : []),
+        ['Race again', start],
+        ['Club Legends', () => garage()],
+        ['Watch highlights', watch],
+        ...(buttons[4] ? [buttons[4]] : []),
+      ]
+      dialog('result', race.title, finish.title, finish.body, actions)
+      finishState.won = finish.celebrate
+      director.present(p, race, finish.title, finish.celebrate)
+      if (finish.celebrate) director.celebrate()
+      radio.play(finish.celebrate ? 'win' : 'finish')
+      return
+    }
     if (trial) extra = desk.medalLine(race, p.time) + '<br>' + extra
     let transit = ''
     if (meridianTime) {
@@ -1330,6 +1374,22 @@
     director.present(p, race, title, celebrate)
     if (celebrate) director.celebrate()
     radio.play(celebrate ? 'win' : 'finish')
+  }
+  function endUnderground(data) {
+    const { title, body, next } = desk.settleUnderground(race, data)
+    const actions = data.won
+      ? [
+          [next, () => garage()],
+          ['Race again', start],
+        ]
+      : [
+          ['Retry', start],
+          ['Invitations', () => garage()],
+        ]
+    dialog('result', race.opponent.name + '  /  ' + race.title, title, body, actions)
+    director.present(p, race, title, data.won, { clock: data.time })
+    if (data.won) director.celebrate()
+    radio.play(data.won ? 'win' : 'finish')
   }
   function endWay(data) {
     const { title, body, next } = desk.settleWay(race, data)
@@ -1519,6 +1579,11 @@
       }
       if (race.mill && p.s >= PineRun.finish) return endMill(before)
     }
+    if (legendRun) legendRun.step(p, before)
+    if (ugRun) {
+      const outcome = ugRun.step(p, r, before, rivalBefore, mountain)
+      if (outcome) return endUnderground(outcome)
+    }
     if (wayRun) {
       const outcome = wayRun.step(p, r, before, rivalBefore, mountain)
       if (outcome) return endWay(outcome)
@@ -1575,13 +1640,17 @@
     const horn = $('horn')
     const active =
       docks &&
+      !legendRun &&
       !wayRun &&
+      !ugRun &&
       ((pierTime ? p.time - pierTime < 3.4 : p.s < Club.pierStation) ||
         (p.time >= targetTime && p.time < targetTime + 1.4))
     horn.hidden = !active
     const city = shown === 3
     const schedule =
       city &&
+      (!legendRun || race.legend.rule.section === 'train') &&
+      !ugRun &&
       !(wayRun && race.leg === 1) &&
       (meridianTime ? p.time - meridianTime < 3 : p.s < Lumen.gate)
     $('lumen').hidden = !schedule
@@ -1647,7 +1716,7 @@
     const near = order?.[rank ? rank - 1 : 1]
     const other = near?.state || r
     const lead = p.s >= other.s,
-      m = (secondRun || wayRun ? race.to : finish) - p.s,
+      m = (secondRun || wayRun || ugRun ? race.to : finish) - p.s,
       delta = Math.round(abs(p.s - other.s))
     const section = city
       ? Lumen.section(p)
@@ -1685,7 +1754,18 @@
     const ghostS =
       (stockTrace || race.challenge)?.lap?.[Math.floor(tick / 6)]?.[0] ??
       (race.mill ? PineRun.finish : finish)
-    text('sector', wayRun ? wayRun.hint(p) : secondRun ? secondRun.hint(p) : section)
+    text(
+      'sector',
+      legendRun
+        ? legendRun.hint(p)
+        : ugRun
+          ? ugRun.hint(p)
+          : wayRun
+            ? wayRun.hint(p)
+            : secondRun
+              ? secondRun.hint(p)
+              : section
+    )
     text(
       'gap',
       race.challenge
@@ -1728,7 +1808,7 @@
     text('gear', 'G' + p.gear)
     $('meter').firstElementChild.style.width = clamp(p.speed / p.tune.top) * 100 + '%'
     const progress =
-      secondRun || wayRun
+      secondRun || wayRun || ugRun
         ? (p.s - race.from) / (race.to - race.from)
         : race.mill
           ? (p.s - PineRun.start) / (PineRun.finish - PineRun.start)
@@ -1736,7 +1816,7 @@
     $('you').style.left = $('course').style.width = clamp(progress) * 100 + '%'
     $('bot').style.left =
       clamp(
-        secondRun || wayRun
+        secondRun || wayRun || ugRun
           ? (r.s - race.from) / (race.to - race.from)
           : stockTrace && race.mill
             ? (ghostS - PineRun.start) / (PineRun.finish - PineRun.start)
@@ -1914,7 +1994,17 @@
         (interior ? 0 : carAngle) -
         (coast ? v.a - 0.49 : city ? v.a - 0.76 : mill ? v.a + 0.52 : berth ? v.a - 0.6 : 0.74) +
         0.055 * sin(t * 0.32)
-      const distance = portrait ? (deck ? 9.0 : 7.7) : deck ? 8.55 : 7.75
+      const ticket = desk.screen === 'underground' || desk.screen === 'legends'
+      const shortTicket = ticket && portrait && h < 720
+      const distance = shortTicket
+        ? 9 + Math.max(0, 625 - h) / 28
+        : portrait
+          ? deck
+            ? 9.0
+            : 7.7
+          : deck
+            ? 8.55
+            : 7.75
       camera.position.set(
         v.x + distance * sin(orbit),
         v.y + 1.55 + 0.08 * cos(t * 0.42),
@@ -1926,18 +2016,28 @@
         h,
         portrait
           ? 0
-          : (desk.screen === 'afterburn' && h <= 530 ? -0.245 : deck ? -0.204 : -0.175) * w,
-        (coast && deck
-          ? portrait
-            ? -0.35
-            : -0.105
-          : portrait
-            ? deck
-              ? -0.31
-              : -0.21
-            : deck
-              ? -0.052
-              : -0.105) * h,
+          : (ticket && h <= 605
+              ? -0.266
+              : desk.screen === 'afterburn' && h <= 530
+                ? -0.245
+                : deck
+                  ? -0.204
+                  : -0.175) * w,
+        (shortTicket
+          ? -Math.min(0.425, 0.31 + (720 - h) * 0.00076)
+          : ticket && !portrait && h <= 605
+            ? 0.038
+            : coast && deck
+              ? portrait
+                ? -0.35
+                : -0.105
+              : portrait
+                ? deck
+                  ? -0.31
+                  : -0.21
+                : deck
+                  ? -0.052
+                  : -0.105) * h,
         w,
         h
       )
@@ -2052,6 +2152,9 @@
     ghost.group.visible = false
     const racing = mode === 'race' || mode === 'pause'
     if (course.userData.stockLines) course.userData.stockLines.visible = racing && !!stockTrace
+    if (course.userData.legendSigns) course.userData.legendSigns.visible = !menu && !!race?.legend
+    if (course.userData.undergroundSigns)
+      course.userData.undergroundSigns.visible = !menu && race?.mode === 'underground'
     if (course.userData.waySigns) course.userData.waySigns.visible = !menu && race?.mode === 'way'
     if (course.userData.secondSigns)
       course.userData.secondSigns.visible = !menu && race?.mode === 'second'
@@ -2459,6 +2562,8 @@
     }
     if (location.hash === '#long-way-home' || Club.isTrip(location.hash.slice(1)))
       return desk.openWay(location.hash.slice(1))
+    if (location.hash === '#legends') return desk.go('legends')
+    if (location.hash === '#underground') return desk.go('underground')
     if (location.hash === '#second-keys') return desk.go('second')
     if (location.hash === '#drivers') return desk.go('drivers')
     if (location.hash === '#radio') return radio.open()

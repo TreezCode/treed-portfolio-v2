@@ -327,7 +327,11 @@ window.FirstNight = function ({ btn, bar, heading }) {
     function chips(key, label) {
       const names =
           key === 'livery' && p.identity
-            ? [...options.livery.slice(0, 3), 'Number ' + p.identity.number]
+            ? [
+                ...options.livery.slice(0, 3),
+                'Number ' + p.identity.number,
+                ...options.livery.slice(4),
+              ]
             : [...options[key]],
         color = colors[key]
       if (key === 'livery' && p.selected === 'rookery') names[0] = 'Flight · Pip'
@@ -343,31 +347,32 @@ window.FirstNight = function ({ btn, bar, heading }) {
         names[draft.style[key]] +
         '</span></legend><div>' +
         names
-          .map(
-            (name, i) =>
-              '<button aria-label="' +
-              label +
-              ' ' +
-              name +
-              '" title="' +
-              name +
-              '" data-action="' +
-              key +
-              '-' +
-              i +
-              '" aria-pressed="' +
-              (i === draft.style[key]) +
-              '">' +
-              (color
-                ? '<i style="background:' + color[i] + '"></i>'
-                : key === 'wheels'
-                  ? wheel(i) + name
-                  : key === 'livery'
-                    ? '<i class="graphic g' + i + '"></i>' + name
-                    : key === 'aero'
-                      ? '<i class="foil f' + i + '"></i>' + name
-                      : name) +
-              '</button>'
+          .map((name, i) =>
+            key === 'livery' && !Club.vinyl(p, i)
+              ? ''
+              : '<button aria-label="' +
+                label +
+                ' ' +
+                name +
+                '" title="' +
+                name +
+                '" data-action="' +
+                key +
+                '-' +
+                i +
+                '" aria-pressed="' +
+                (i === draft.style[key]) +
+                '">' +
+                (color
+                  ? '<i style="background:' + color[i] + '"></i>'
+                  : key === 'wheels'
+                    ? wheel(i) + name
+                    : key === 'livery'
+                      ? '<i class="graphic g' + i + '"></i>' + name
+                      : key === 'aero'
+                        ? '<i class="foil f' + i + '"></i>' + name
+                        : name) +
+                '</button>'
           )
           .join('') +
         '</div></fieldset>'

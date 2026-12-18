@@ -434,7 +434,16 @@
   })
   const options = {
     finish: ['Gloss', 'Satin', 'Pearl'],
-    livery: ['Plain', 'Twin stripes', 'Rally', 'Number 33'],
+    livery: [
+      'Plain',
+      'Twin stripes',
+      'Rally',
+      'Number 33',
+      'Apex · Contour',
+      'Voltage · Pulse',
+      'Circuit · Spectrum',
+      'Legends · Laureate',
+    ],
     accent: ['Ivory', 'Black', 'Gold', 'Cyan', 'Red'],
     wheels: ['Factory', 'Five spoke', 'Mesh', 'Aero disc'],
     rim: ['Factory', 'Ice', 'Gold', 'Black', 'Copper'],
@@ -645,10 +654,261 @@
     p.selected = c.id
     return true
   }
+  // Invitations are earned from completed results. There is no spendable
+  // reputation balance, and a replay can never score the same seal twice.
+  const gates = [0, 10, 10, 20, 20, 30, 35, 45, 60, 90]
+  const seal = (name) => (name === 'apex' ? 1 : name === 'voltage' ? 2 : 0)
+  const stamps = (p, name) => p.underground?.runs.filter((r) => r?.marks & seal(name)).length || 0
+  const rep = (p) =>
+    (p.underground?.runs.filter((r) => r?.wins).length || 0) * 10 +
+    5 * (stamps(p, 'apex') + stamps(p, 'voltage'))
+  const access = (p, i) =>
+    !!p.starter &&
+    p.round >= 3 &&
+    Number.isInteger(i) &&
+    i >= 0 &&
+    i < gates.length &&
+    rep(p) >= gates[i] &&
+    (!(i % 2) || !!p.underground?.runs[i - 1]?.wins)
+  const vinyl = (p, n, id = p.selected) =>
+    Number.isInteger(n) &&
+    n >= 0 &&
+    (n < 4 ||
+      ((n === 4 || n === 5) && stamps(p, n === 4 ? 'apex' : 'voltage') === 3) ||
+      (n === 6 && legendsSummary(p).weeks > 0) ||
+      (n === 7 && !!p.legends?.signatures[id]?.met))
+  const book = () => ({ version: 1, sponsor: null, runs: Array(gates.length).fill(null) })
+  function sign(p, name) {
+    if (!access(p, 0) || !seal(name) || p.underground?.sponsor === name) return false
+    p.underground ??= book()
+    p.underground.sponsor = name
+    return true
+  }
+  function duel(p, race, data) {
+    const i = race.index
+    if (
+      race.mode !== 'underground' ||
+      race.settled ||
+      !access(p, i) ||
+      !p.garage[race.car?.id] ||
+      !getCar(race.car.id) ||
+      !validRun(data.time) ||
+      ![0, 1].includes(data.lane) ||
+      typeof data.won !== 'boolean' ||
+      !Number.isSafeInteger(data.links) ||
+      data.links < 0 ||
+      !Number.isSafeInteger(data.impacts) ||
+      data.impacts < 0 ||
+      (p.underground?.sponsor ?? null) !== race.partner
+    )
+      return null
+    race.settled = true
+    const before = rep(p)
+    const u = (p.underground ??= book())
+    const prev = u.runs[i]
+    const first = data.won && !prev?.wins
+    const best = data.won && (!prev?.time || data.time < prev.time)
+    const flag = seal(u.sponsor)
+    const prior = stamps(p, u.sponsor)
+    const earned = !!(
+      data.won &&
+      flag &&
+      prior < 3 &&
+      !(prev?.marks & flag) &&
+      (flag === 1 ? data.impacts === 0 : data.links >= race.links)
+    )
+    u.runs[i] = {
+      car: prev?.wins ? prev.car : race.car.id,
+      attempts: (prev?.attempts || 0) + 1,
+      wins: (prev?.wins || 0) + Number(data.won),
+      marks: (prev?.marks || 0) | (earned ? flag : 0),
+      time: best ? data.time : prev?.time || 0,
+      lane: prev?.wins ? prev.lane : data.lane,
+      lastWon: data.won,
+      lastLane: data.lane,
+      lastCar: race.car.id,
+      lastLinks: data.links,
+      lastImpacts: data.impacts,
+    }
+    return {
+      first,
+      best,
+      earned,
+      unlocked: earned && prior === 2,
+      points: rep(p) - before,
+      rep: rep(p),
+    }
+  }
+  function readBook(p, src) {
+    if (
+      !src ||
+      src.version !== 1 ||
+      !access(p, 0) ||
+      (!seal(src.sponsor) && src.sponsor !== null) ||
+      !Array.isArray(src.runs) ||
+      src.runs.length !== gates.length
+    )
+      return null
+    const u = book()
+    u.sponsor = src.sponsor
+    const ids = []
+    for (const [i, r] of src.runs.entries()) {
+      if (r === null) continue
+      if (
+        !r ||
+        !getCar(r.car) ||
+        !p.garage[r.car] ||
+        !getCar(r.lastCar) ||
+        !p.garage[r.lastCar] ||
+        ![0, 1].includes(r.lane) ||
+        ![0, 1].includes(r.lastLane) ||
+        typeof r.lastWon !== 'boolean' ||
+        ![r.attempts, r.wins, r.lastLinks, r.lastImpacts].every((n) => number(n) === n) ||
+        !r.attempts ||
+        r.wins > r.attempts ||
+        r.wins < Number(r.lastWon) ||
+        (!r.lastWon && r.wins === r.attempts) ||
+        ![0, 1, 2, 3].includes(r.marks) ||
+        (r.marks && !u.sponsor) ||
+        r.wins < Number(!!(r.marks & 1)) + Number(!!(r.marks & 2)) ||
+        (r.wins ? !validRun(r.time) : r.time !== 0)
+      )
+        return null
+      ids.push(i)
+    }
+    // A later invite cannot be used to justify its own unlock. Read reachable
+    // results in order, even when the player left an earlier rematch for later.
+    const copy = { ...p, underground: u }
+    for (const i of ids) {
+      if (!access(copy, i)) return null
+      const {
+        car,
+        attempts,
+        wins,
+        marks,
+        time,
+        lane,
+        lastWon,
+        lastLane,
+        lastCar,
+        lastLinks,
+        lastImpacts,
+      } = src.runs[i]
+      u.runs[i] = {
+        car,
+        attempts,
+        wins,
+        marks,
+        time,
+        lane,
+        lastWon,
+        lastLane,
+        lastCar,
+        lastLinks,
+        lastImpacts,
+      }
+    }
+    return stamps(copy, 'apex') <= 3 && stamps(copy, 'voltage') <= 3 && (ids.length || u.sponsor)
+      ? u
+      : null
+  }
+  // The book keeps one fastest time and one independent proof of a qualifying
+  // run. A fast miss and a slow clear cannot combine into a qualifying run.
+  const isClear = (row) => row.every((leg) => leg?.met)
+  function legendsSummary(p) {
+    const weeks = Object.values(p.legends?.weeks || {})
+    return {
+      weeks: weeks.filter(isClear).length,
+      signatures: Object.values(p.legends?.signatures || {}).filter((r) => r.met).length,
+      clears: weeks.flat().filter((r) => r?.met).length,
+    }
+  }
+  const hasFields = (o, fields) =>
+    o &&
+    typeof o === 'object' &&
+    !Array.isArray(o) &&
+    Object.keys(o).length === fields.length &&
+    fields.every((k) => Object.hasOwn(o, k))
+  const validLap = (x) => Number.isSafeInteger(x) && x >= 3500 && x < 360000
+  const validWeek = (x) => Number.isInteger(x) && x >= 0 && x <= 99999
+  function readLegends(src) {
+    if (!hasFields(src, ['version', 'weeks', 'signatures']) || src.version !== 1) return null
+    const map = (x) => x && typeof x === 'object' && !Array.isArray(x)
+    if (!map(src.weeks) || !map(src.signatures) || Object.keys(src.weeks).length > 12) return null
+    const book = { version: 1, weeks: {}, signatures: {} }
+    const valid = (r) =>
+      hasFields(r, ['time', 'met']) && validLap(r.time) && typeof r.met === 'boolean'
+    for (const [id, r] of Object.entries(src.signatures)) {
+      if (!getCar(id) || !valid(r)) return null
+      book.signatures[id] = { ...r }
+    }
+    for (const [k, row] of Object.entries(src.weeks)) {
+      if (
+        !validWeek(+k) ||
+        String(+k) !== k ||
+        !Array.isArray(row) ||
+        row.length !== 3 ||
+        !row.some(Boolean) ||
+        !Array.from(row).every((r) => r === null || valid(r))
+      )
+        return null
+      book.weeks[k] = row.map((r) => r && { ...r })
+    }
+    return Object.keys(book.weeks).length || Object.keys(book.signatures).length ? book : null
+  }
+  function finishLegend(p, race, data) {
+    const spec = race.legend
+    if (
+      !spec ||
+      race.mode !== 'trial' ||
+      race.settled ||
+      race.car?.id !== spec.id ||
+      race.track !== spec.track ||
+      !getCar(spec.id) ||
+      !tracks[spec.track] ||
+      typeof data.met !== 'boolean' ||
+      !validLap(data.time)
+    )
+      return null
+    const weekly = spec.kind === 'weekly'
+    if (weekly ? !validWeek(spec.week) || ![0, 1, 2].includes(spec.leg) : spec.kind !== 'signature')
+      return null
+    const reward = weekly ? 6 : 7
+    const had = vinyl(p, reward, spec.id)
+    const book = (p.legends ??= { version: 1, weeks: {}, signatures: {} })
+    const weeks = book.weeks
+    if (weekly && !weeks[spec.week]) {
+      const ids = Object.keys(weeks)
+      // Preserve a completed edition so its paint never expires.
+      if (ids.length >= 12) {
+        const first = ids.find((k) => isClear(weeks[k]))
+        delete weeks[ids.find((k) => k !== first)]
+      }
+      weeks[spec.week] = [null, null, null]
+    }
+    const records = weekly ? weeks[spec.week] : book.signatures
+    const key = weekly ? spec.leg : spec.id
+    const prev = records[key]
+    const fresh = data.met && !prev?.met
+    // A clearance replaces a faster failed attempt. Once earned, only another
+    // qualifying run can lower the time on the collector card.
+    const best = !prev || fresh || (prev.met === data.met && data.time < prev.time)
+    records[key] = { time: best ? data.time : prev.time, met: !!(data.met || prev?.met) }
+    race.settled = true
+    return {
+      best,
+      fresh,
+      previous: fresh ? undefined : prev?.time,
+      record: records[key].time,
+      award: !had && vinyl(p, reward, spec.id) ? reward : 0,
+    }
+  }
   function restore(data) {
     if (!data || data.version !== 1 || !data.profile) return defaultProfile()
     const src = data.profile,
       p = defaultProfile()
+    const legends = readLegends(src.legends)
+    if (legends) p.legends = legends
     if (!cars.slice(0, 3).some((c) => c.id === src.starter)) {
       if (src.starter === null) p.identity = readIdentity(p, src.identity)
       return p
@@ -705,6 +965,10 @@
     }
     if (!p.garage[src.starter]) return defaultProfile()
     p.selected = getCar(src.selected) && p.garage[src.selected] ? src.selected : p.starter
+    const underground = readBook(p, src.underground)
+    if (underground) p.underground = underground
+    for (const [id, item] of Object.entries(p.garage))
+      if (item.style && !vinyl(p, item.style.livery, id)) item.style.livery = 0
     p.identity = readIdentity(p, src.identity)
     if (root.Society) p.homecoming = root.Society.restore(p, src.homecoming)
     return p
@@ -968,6 +1232,15 @@
     )
   }
   root.Club = {
+    gates,
+    legendsSummary,
+    finishLegend,
+    stamps,
+    rep,
+    access,
+    vinyl,
+    sign,
+    duel,
     inks,
     identity,
     alias,

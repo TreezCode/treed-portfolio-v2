@@ -247,7 +247,12 @@ window.RaceEntry = (() => {
         if (saved.size > (portable?.limit ?? 128 * 1024)) throw Error()
         const raw = JSON.parse(await saved.text())
         if (!dialog.open || request !== sequence) return
-        if (raw.game !== 'Midnight Motor Club' || ![1, 2, 3, 4].includes(raw.version)) throw Error()
+        if (
+          raw.game !== 'Midnight Motor Club' ||
+          ![1, 2, 3, 4, 5, 6].includes(raw.version) ||
+          (raw.version >= 5 && !portable)
+        )
+          throw Error()
         // Validate the portable envelope when available. The standalone grid
         // only needs the v1 career nested in each supported file format.
         const profile = portable

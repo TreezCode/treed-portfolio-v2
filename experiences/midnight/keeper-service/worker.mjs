@@ -18,6 +18,60 @@ const busy = () => bad(503, 'unavailable')
 const limit = () => bad(429, 'limited')
 const local = (origin) => /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin)
 
+// The client checks progression and ownership against the game catalogue.
+// Reject incomplete envelopes before a write can advance the backup head.
+function validLegends(book) {
+  if (
+    !plain(book) ||
+    book.version !== 1 ||
+    Object.keys(book).length !== 3 ||
+    !plain(book.weeks) ||
+    !plain(book.signatures)
+  )
+    return false
+  const weeks = Object.entries(book.weeks)
+  const signatures = Object.entries(book.signatures)
+  const result = (r) =>
+    plain(r) &&
+    Object.keys(r).length === 2 &&
+    Number.isSafeInteger(r.time) &&
+    r.time >= 3500 &&
+    r.time < 360000 &&
+    typeof r.met === 'boolean'
+  return (
+    weeks.length + signatures.length > 0 &&
+    weeks.length <= 12 &&
+    signatures.length <= 11 &&
+    weeks.every(
+      ([id, row]) =>
+        /^(?:0|[1-9]\d{0,4})$/.test(id) &&
+        Array.isArray(row) &&
+        row.length === 3 &&
+        row.some(plain) &&
+        row.every((r) => r === null || result(r))
+    ) &&
+    signatures.every(([id, r]) => /^[a-z][a-z0-9]{0,15}$/.test(id) && result(r))
+  )
+}
+function validChapter({ version, profile }) {
+  if (version === 6 ? !validLegends(profile.legends) : Object.hasOwn(profile, 'legends'))
+    return false
+  if (version < 5) return !Object.hasOwn(profile, 'underground')
+  if (version === 6 && !Object.hasOwn(profile, 'underground')) return true
+  const book = profile.underground
+  return (
+    plain(book) &&
+    book.version === 1 &&
+    [null, 'apex', 'voltage'].includes(book.sponsor) &&
+    Array.isArray(book.runs) &&
+    book.runs.length === 10 &&
+    (book.sponsor !== null || book.runs.some(plain)) &&
+    book.runs.every(
+      (r) => r === null || (plain(r) && Number.isSafeInteger(r.attempts) && r.attempts > 0)
+    )
+  )
+}
+
 async function digest(value) {
   const hash = await crypto.subtle.digest('SHA-256', encoder.encode(value))
   return Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('')
@@ -183,8 +237,9 @@ async function handle(request, url, env, loopback) {
   if (
     !plain(snapshot) ||
     snapshot.game !== 'Midnight Motor Club' ||
-    ![1, 2, 3, 4].includes(snapshot.version) ||
+    ![1, 2, 3, 4, 5, 6].includes(snapshot.version) ||
     !plain(snapshot.profile) ||
+    !validChapter(snapshot) ||
     Object.keys(snapshot).some(
       (k) =>
         ![

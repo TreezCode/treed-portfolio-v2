@@ -31,22 +31,65 @@ window.Pit = function ({
   // A car still on the road in another tab must never settle into a newly
   // restored garage, even if both drivers occupy the same slot number.
   const generations = [0, 1, 2].map((i) => read('records:' + i))
+  // A personal best can change in another tab without a file restore. Keep
+  // the local envelope we actually loaded, including loaner-only drivers.
+  const loaded = []
+  function legendsRecord(value) {
+    try {
+      return JSON.stringify(JSON.parse(value)?.profile?.legends)
+    } catch {
+      return undefined
+    }
+  }
   // Older tabs already treat newer local envelopes as read-only. Keep normal
   // garages on v1, but never let those tabs strip a restoration from a save.
   const localSave = (profile) =>
-    JSON.stringify({ version: profile.journey ? 3 : profile.second ? 2 : 1, profile })
-  const readable = (raw) =>
-    raw?.version === 1 ||
-    (raw?.version === 2 && raw.profile?.second?.version === 1) ||
-    (raw?.version === 3 && raw.profile?.journey?.version === 1)
+    JSON.stringify({
+      version: profile.legends
+        ? 5
+        : profile.underground
+          ? 4
+          : profile.journey
+            ? 3
+            : profile.second
+              ? 2
+              : 1,
+      profile,
+    })
+  function readable(raw) {
+    const profile = raw?.profile
+    if (profile?.legends !== undefined)
+      return (
+        raw.version === 5 &&
+        profile.legends?.version === 1 &&
+        (profile.underground === undefined || profile.underground?.version === 1)
+      )
+    if (profile?.underground !== undefined)
+      return raw.version === 4 && profile.underground?.version === 1
+    return (
+      raw?.version === 1 ||
+      (raw?.version === 2 && profile?.second?.version === 1) ||
+      (raw?.version === 3 && profile?.journey?.version === 1)
+    )
+  }
+  function keepsChapters(raw, profile) {
+    return (
+      (!raw.profile.second || profile.second) &&
+      (!raw.profile.journey || profile.journey) &&
+      (!raw.profile.underground || profile.underground) &&
+      (!raw.profile.legends || profile.legends)
+    )
+  }
   function restoreLocal(raw) {
     const driver = Club.restore({ version: 1, profile: raw.profile })
-    if ((raw.version === 2 && !driver.second) || (raw.version === 3 && !driver.journey))
-      throw Error('Invalid restoration')
+    if (!keepsChapters(raw, driver)) throw Error('Invalid restoration')
     return driver
   }
   function currentSlot(i) {
     if (generations[i] !== read('records:' + i)) protectedSlots.add(i)
+    const current = read(i)
+    if (current !== loaded[i] && legendsRecord(current) !== legendsRecord(loaded[i]))
+      protectedSlots.add(i)
     return !protectedSlots.has(i)
   }
   const write = (id, value) => {
@@ -61,11 +104,7 @@ window.Pit = function ({
         if (previous && !recovered.has(id) && previous !== value) {
           try {
             const raw = JSON.parse(previous)
-            if (
-              !readable(raw) ||
-              (raw.version === 2 && !profiles[id].second) ||
-              (raw.version === 3 && !profiles[id].journey)
-            ) {
+            if (!readable(raw) || !keepsChapters(raw, profiles[id])) {
               protectedSlots.add(id)
               return
             }
@@ -80,6 +119,7 @@ window.Pit = function ({
           localStorage.setItem(key + id, value)
         }
         recovered.delete(id)
+        loaded[id] = value
         changed('save', id)
         return
       }
@@ -92,6 +132,7 @@ window.Pit = function ({
   }
   const readProfile = (i) => {
     const saved = read(i)
+    loaded[i] = saved
     protectedSlots.delete(i)
     recovered.delete(i)
     if (!saved) return Club.defaultProfile()
@@ -110,7 +151,7 @@ window.Pit = function ({
       const prior = JSON.parse(read('previous:' + i))
       if (!readable(prior) || !prior.profile) throw Error()
       const restored = restoreLocal(prior)
-      if (!restored.starter && !restored.identity) throw Error()
+      if (!restored.starter && !restored.identity && !restored.legends) throw Error()
       recovered.add(i)
       return restored
     } catch {
@@ -218,12 +259,14 @@ window.Pit = function ({
     )
   }
   const milestone = () =>
-    [p.starter, Math.floor(p.round / 3), Number(p.medal), Math.floor(p.races / 10)].join('/')
-  const reminder = () => p.starter && read('exported:' + slot) !== milestone()
+    [p.starter, Math.floor(p.round / 3), Number(p.medal), Math.floor(p.races / 10)].join('/') +
+    (p.underground ? '/' + Club.rep(p) : '') +
+    (p.legends ? '/legends/' + JSON.stringify(Club.legendsSummary(p)) : '')
+  const reminder = () => (p.starter || p.legends) && read('exported:' + slot) !== milestone()
   function changed(type, index) {
     window.dispatchEvent(new CustomEvent('midnight:' + type, { detail: { slot: index } }))
   }
-  const occupied = (d) => !!(d.starter || d.identity)
+  const occupied = (d) => !!(d.starter || d.identity || d.legends)
   function recordKey(address, index) {
     const generation = generations[index]
     return generation ? address + ':restore:' + generation : address
@@ -380,6 +423,7 @@ window.Pit = function ({
     values.set('records:' + destination, generation)
     PortableDriver.apply(values, old, key)
     generations[destination] = generation
+    loaded[destination] = values.get(destination)
     resetRecords(destination)
     slot = destination
     p = profiles[slot] = data.profile
@@ -572,6 +616,7 @@ window.Pit = function ({
   const bar = () =>
     '<div class="bar">' +
     btn('back', '‹ Back', 'back') +
+    (screen === 'career' && p.round >= 3 ? btn('underground', 'Underground ↗', 'ugPass') : '') +
     (screen === 'quick' ? btn('mastery', 'Track mastery ↗', 'masterLink') : '') +
     driver() +
     (!['quick', 'drivers', 'night', 'mill', 'mastery', 'afterburn'].includes(screen)
@@ -603,6 +648,11 @@ window.Pit = function ({
           )
         : '') +
       '</div><div class="portals">' +
+      btn(
+        'legends',
+        '<span>Club Legends<small>Weekly circuit</small></span><strong>↗</strong>',
+        'invite legendsLink'
+      ) +
       btn(
         'daybreak',
         '<span>Daybreak<small>Sunbreak · Solstice</small></span><strong>↗</strong>',
@@ -1238,6 +1288,30 @@ window.Pit = function ({
     go,
     run,
   })
+  const legends = ClubLegends({
+    portrait,
+    profile: () => p,
+    slot: () => slot,
+    save,
+    sound,
+    go,
+    run,
+    mastery,
+    writable: () => currentSlot(slot),
+    active: () => screen === 'legends' && stage.dataset.state === 'garage',
+    show: (keep = false) => render('legends', keep),
+  })
+  const circuit = Underground({
+    portrait,
+    profile: () => p,
+    slot: () => slot,
+    save,
+    sound,
+    go,
+    run,
+    writable: () => currentSlot(slot),
+    show: (keep = false) => render('underground', keep),
+  })
   function campaign() {
     const r = career(p, round),
       { cup, d, leg, rematch, car } = r
@@ -1507,6 +1581,8 @@ window.Pit = function ({
         afterburn,
         second: () => SecondKeys.sheet(p, bay),
         way: journey.sheet,
+        underground: circuit.sheet,
+        legends: legends.sheet,
         mill,
         lot,
         shop: () => nightUI.tuning(p, fit, message),
@@ -1543,25 +1619,31 @@ window.Pit = function ({
     if (screen === 'way') journey.mount()
     $('turntable').hidden =
       screen === 'way' ||
+      screen === 'underground' ||
+      screen === 'legends' ||
       screen === 'home' ||
       screen === 'drivers' ||
       screen === 'standings' ||
       screen === 'second' ||
       first()
     const r =
-      screen === 'afterburn'
-        ? Afterburn.race(Afterburn.events[heat])
-        : screen === 'night'
-          ? shiftRace()
-          : screen === 'mill'
-            ? millRace()
-            : screen === 'test'
-              ? testRace(true)
-              : screen === 'quick' || screen === 'mastery'
-                ? practice()
-                : screen === 'career'
-                  ? career(p, round)
-                  : null
+      screen === 'legends'
+        ? legends.preview()
+        : screen === 'underground'
+          ? circuit.preview()
+          : screen === 'afterburn'
+            ? Afterburn.race(Afterburn.events[heat])
+            : screen === 'night'
+              ? shiftRace()
+              : screen === 'mill'
+                ? millRace()
+                : screen === 'test'
+                  ? testRace(true)
+                  : screen === 'quick' || screen === 'mastery'
+                    ? practice()
+                    : screen === 'career'
+                      ? career(p, round)
+                      : null
     const id =
       screen === 'way'
         ? journey.id
@@ -1575,7 +1657,9 @@ window.Pit = function ({
     const model = r
       ? r.car
       : spec(id, screen === 'studio' ? { ...p.garage[id], ...draft } : p.garage[id])
-    if (model.style && !r?.event) model.style.number = p.identity?.number
+    if (model.style && !r?.event)
+      model.style.number =
+        p.identity?.number ?? (model.style.livery >= 6 ? '0' + (slot + 1) : model.style.number)
     if (screen === 'second') model.style.projectStage = Club.buildStage(p)
     preview(
       model,
@@ -1637,6 +1721,8 @@ window.Pit = function ({
   function go(next) {
     message = ''
     challenge = null
+    if (next === 'legends') return legends.open()
+    if (next === 'underground') return circuit.open()
     if (next === 'second') return openBay()
     if (next === 'test') benchTrack = fit >= 2 ? 1 : 2
     if (next === 'mill') {
@@ -1669,6 +1755,16 @@ window.Pit = function ({
     render(next)
   }
   function run(fitted = false) {
+    if (screen === 'legends') {
+      const config = legends.race()
+      if (config) launch({ ...config, screen, slot, player: 1 })
+      return
+    }
+    if (screen === 'underground') {
+      const config = circuit.race()
+      if (config) launch({ ...config, screen, slot, player: 1 })
+      return
+    }
     if (screen === 'way') {
       const config = journey.race()
       if (config) launch({ ...config, screen, slot, player: 1 })
@@ -1713,6 +1809,10 @@ window.Pit = function ({
     if (!button || button.disabled) return
     const act = button.dataset.action
     message = ''
+    if (act === 'legends') return legends.open()
+    if (act.startsWith('lg-') && screen === 'legends') return legends.action(act.slice(3))
+    if (act === 'underground') return circuit.open()
+    if (act.startsWith('ug-') && screen === 'underground') return circuit.action(act.slice(3))
     if (act.startsWith('way-')) return journey.action(act.slice(4), screen)
     if (act === 'second') return openBay()
     if (act.startsWith('bay-')) return bayAction(act.slice(4))
@@ -1890,6 +1990,7 @@ window.Pit = function ({
       sound('purchase')
       save()
     } else if (screen === 'studio' && Object.hasOwn(Club.options, field)) {
+      if (field === 'livery' && !Club.vinyl(p, Number(value))) return
       draft.style[field] = Number(value)
     } else if (act === 'tonight') {
       shift = day() % shifts.length
@@ -1940,6 +2041,8 @@ window.Pit = function ({
     return receipt
   }
   function returnToMenu(race) {
+    if (race?.screen === 'legends') return legends.afterRace(race)
+    if (race?.mode === 'underground') return circuit.afterRace(race)
     if (race?.mode === 'way') return journey.afterRace(race)
     if (race?.mode === 'second') {
       if (!race.settled || !race.returnToBuild) {
@@ -2047,6 +2150,8 @@ window.Pit = function ({
     openLicense,
     settleSecond,
     openWay: journey.open,
+    settleUnderground: circuit.settle,
+    finishLegends: legends.finish,
     settleWay: journey.settle,
     swapSetup(race) {
       if (race?.mode !== 'second' || race.second !== 0 || screen !== 'second') return
@@ -2132,6 +2237,8 @@ window.Pit = function ({
     },
     escape() {
       if (inspecting) return inspect(false)
+      if (screen === 'legends') return legends.action('back')
+      if (screen === 'underground') return circuit.action('back')
       if (screen === 'way') return journey.escape()
       if (screen === 'mill') return blackpine(choice)
       if (screen === 'second') return bayAction(bay.cut ? 'skip' : 'back')

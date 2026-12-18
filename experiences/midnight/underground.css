@@ -1,0 +1,936 @@
+/* A private timing slip in the foreground. Keep the driver's own car in its
+   familiar scene. The two layouts share a single focus order. */
+#garage .bar .ugPass {
+  padding: 6px 11px;
+  min-height: 36px;
+  background: #201f39;
+  color: #e2ff79;
+  border: 1px solid #ddff775e;
+  border-radius: 5px;
+  font-weight: 850;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+#stage[data-state='garage'][data-deck='underground'] #wash {
+  background:
+    linear-gradient(90deg, #08091af5, #090a21dc 28%, #0b0a1f44 53%, transparent 72%),
+    linear-gradient(0deg, #0809189c, transparent 35%);
+}
+#stage[data-state='garage'][data-deck='underground'] #garage {
+  position: absolute;
+  inset: max(76px, 11dvh, calc(58px + env(safe-area-inset-top))) auto
+    max(3.3dvh, env(safe-area-inset-bottom)) var(--pad);
+  width: clamp(432px, 41vw, 685px);
+  height: auto;
+  transform: none;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  max-width: 92vw;
+  overflow: auto;
+  padding: 6px 6px 10px;
+}
+#garage .ugSheet {
+  margin-block: auto;
+  display: grid;
+  gap: clamp(8px, 1.55dvh, 20px);
+  font-size: clamp(14px, 1.08vw, 18px);
+  line-height: 1.26;
+  color: #fbf8ef;
+  --rule: #b5badc4a;
+}
+#garage .ugSheet :is(button, h2, h3, small, p) {
+  margin: 0;
+  line-height: 1.2;
+  min-width: 0;
+}
+#garage .ugSheet button {
+  font-size: inherit;
+  letter-spacing: -0.012em;
+  font-weight: 800;
+  border-radius: 5px;
+  min-height: 42px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#garage .ugSheet button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#garage .ugSheet button:disabled {
+  opacity: 0.72;
+  color: #b4b7d1;
+  cursor: default;
+}
+#garage
+  .ugSheet
+  :is(.ugMast, .ugHeading, .ugPost, .ugStart, .ugContract, .ugSeals, .ugProof, .ugBid) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+#garage .ugSheet :is(.ugMast, small, .ugPost, .ugRoute span) {
+  font:
+    900 clamp(10px, 0.79vw, 13px)/1.25 Arial,
+    sans-serif;
+  letter-spacing: 0.125em;
+  text-transform: uppercase;
+}
+#garage .ugSheet small {
+  display: block;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+}
+#garage .ugMast {
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 7px;
+}
+#garage .ugMast button {
+  background: #191e35c4;
+  border: 1px solid var(--rule);
+  font-size: 14px;
+  min-height: 37px;
+  color: white;
+}
+#garage .ugMast b {
+  font: italic 1000 1.5em/1 Arial;
+  letter-spacing: -0.04em;
+  color: var(--lime);
+}
+#garage .ugSheet h2,
+#garage .ugSheet h3 {
+  font:
+    italic 1000 clamp(29px, min(3.3vw, 6.2dvh), 60px)/0.98 Arial,
+    sans-serif;
+  letter-spacing: -0.058em;
+  text-transform: uppercase;
+}
+#garage .ugSheet .ugCount {
+  flex-shrink: 0;
+  min-height: 40px;
+  background: #151a31c9;
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+.ugCount b {
+  color: var(--ink);
+  margin-right: 4px;
+}
+#garage .ugTicket {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at -4% 42%,
+      color-mix(in srgb, var(--ink) 26%, transparent),
+      transparent 49%
+    ),
+    repeating-linear-gradient(115deg, #ffffff05 0 1px, transparent 1px 4px),
+    linear-gradient(125deg, #202033, #131628);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 38%, transparent),
+    0 8px 26px #05061242;
+}
+.ugPost {
+  background: var(--ink);
+  color: #0e1022;
+  padding: 0.84em 1.4em;
+}
+.ugPost span:first-child:before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 0.8em;
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px);
+  transform: skew(-20deg);
+  margin-right: 9px;
+}
+#garage .ugFace {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  align-items: center;
+  padding: 1.1em 1.3em 1.1em 0.6em;
+  gap: 0.65em;
+}
+#garage .ugFace h3 {
+  color: var(--ink);
+  font-size: clamp(25px, 2.65vw, 44px);
+  margin-bottom: 6px;
+}
+#garage .ugFace p,
+#garage .ugSheet .ugHelp {
+  color: #f5f3ff;
+  font-weight: 500;
+  line-height: 1.43;
+  font-size: 1.08em;
+  letter-spacing: -0.01em;
+  max-width: none;
+  text-wrap: pretty;
+}
+.ugHelmet {
+  width: 100%;
+  color: var(--ink);
+  overflow: visible;
+  transform: rotate(-8deg);
+}
+#garage .ugRoute {
+  padding: 0.95em 1.35em 1.1em;
+  border-top: 1px dashed color-mix(in srgb, var(--ink) 42%, transparent);
+  position: relative;
+  background: #0a0c1b7a;
+}
+.ugRoute:before,
+.ugRoute:after {
+  content: '';
+  position: absolute;
+  left: -0.51em;
+  top: -0.5em;
+  width: 1em;
+  height: 1em;
+  background: #090b19;
+  border-radius: 100%;
+}
+.ugRoute:after {
+  left: auto;
+  right: -0.51em;
+}
+#garage .ugRoute span {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+.ugRoute b {
+  font-size: 1.1em;
+}
+#garage .ugSetup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+#garage .ugSetup > * {
+  background: linear-gradient(133deg, #272f50f7, #17192ff5);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  text-align: left;
+  min-height: 62px;
+}
+#garage .ugSheet .ugSetup small {
+  color: #bdc7de;
+  font-size: clamp(9px, 0.74vw, 12px);
+}
+#garage .ugCar {
+  display: grid;
+  grid-template-columns: minmax(37px, 16%) 1fr minmax(37px, 16%);
+  align-items: center;
+  font-weight: 850;
+  text-align: center;
+}
+#garage .ugCar button {
+  font-size: 1.75em;
+  height: 100%;
+  padding: 0;
+  color: var(--ink);
+}
+#garage .ugSheet .ugStart {
+  padding: 1.1em 1.3em;
+  font-size: 1.12em;
+  min-height: 52px;
+  color: #101224;
+  background: var(--lime);
+  font-weight: 900;
+}
+#garage .ugStart span {
+  font: italic 900 1.04em Arial;
+}
+#garage .ugContract span + span {
+  color: var(--ink);
+  font-size: 1.25em;
+}
+#garage .ugHelp {
+  background: #0b0e23c9;
+  padding: 10px 14px;
+  border-left: 3px solid var(--ink);
+}
+.ugRows {
+  display: grid;
+  gap: 6px;
+}
+.ugRows > div {
+  display: grid;
+  grid-template-columns: 16% 1fr 1fr;
+  gap: 5px;
+  align-items: stretch;
+}
+.ugRows strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 3px solid currentColor;
+  background: #111529df;
+  color: var(--ink);
+  font: italic 1000 1.1em Arial;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+#garage .ugRows button {
+  background: #181d33f2;
+  border: 1px solid var(--rule);
+  text-align: left;
+  padding: 10px;
+}
+#garage .ugRows small {
+  color: #d2d7ec;
+  margin: 4px 0 0;
+}
+#garage .ugRows button.ugCurrent {
+  border-color: var(--ink);
+}
+#garage .ugRows .ugWon small {
+  color: var(--ink);
+}
+#garage .ugBids {
+  display: grid;
+  gap: 6px;
+}
+#garage .ugBids button {
+  display: grid;
+  grid-template-columns: 2.3em 1fr auto;
+  text-align: left;
+  border: 1px solid var(--rule);
+  background: #151b32f5;
+  padding: 11px 18px;
+}
+#garage .ugBids button[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--ink) 25%, #111528), #14172b);
+}
+.ugBid i {
+  font: italic 1000 2em Arial;
+}
+.ugBid b {
+  font-size: 1.16em;
+}
+.ugBid strong {
+  font: italic 1000 1.45em Arial;
+}
+#garage .ugBid small {
+  margin: 3px 0 0;
+  color: #cbcde1;
+}
+#garage .ugProof {
+  padding: 16px;
+  background: #171a30f2;
+  color: var(--ink);
+  justify-content: start;
+  gap: 1.1em;
+}
+#garage .ugProof h3 {
+  font-size: clamp(20px, 2vw, 33px);
+}
+.ugPattern {
+  display: inline-block;
+  width: 30%;
+  height: 3.6em;
+  transform: skew(-11deg);
+  border-radius: 4px;
+  background-color: #090c1d;
+}
+.ugPattern.apex,
+.chips .g4 {
+  background: repeating-radial-gradient(
+    ellipse at 20% 129%,
+    #081227 0 7px,
+    #76e6ff 8px 10px,
+    #14152e 11px 14px
+  );
+}
+.ugPattern.voltage,
+.chips .g5 {
+  background: repeating-linear-gradient(
+    122deg,
+    #120d24 0 6px,
+    #ffb148 6px 9px,
+    #221635 9px 14px,
+    #ffb148 14px 27px,
+    #291331 27px 44px
+  );
+}
+#garage .ugSeals {
+  justify-content: start;
+}
+.ugSeals b {
+  margin-left: auto;
+}
+.ugSeals span {
+  padding: 0.5em 1em;
+  border: 1px dashed #9ea7c9;
+  border-radius: 3px;
+  font-weight: bold;
+}
+.ugSeals .inked {
+  background: var(--ink);
+  border-color: transparent;
+  color: #101323;
+}
+@media (hover: hover) {
+  #garage .ugSheet button:not(:disabled):hover {
+    box-shadow: inset 0 0 0 2px var(--ink);
+    color: var(--ink);
+  }
+  #garage .ugSheet button.go:not(:disabled):hover {
+    background: #fff;
+    color: #080918;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ugFace .ugHelmet {
+    animation: ugSlide 0.36s cubic-bezier(0.23, 0.95, 0.23, 1) both;
+  }
+  @keyframes ugSlide {
+    from {
+      transform: translate(-24px, 4px) rotate(-14deg);
+      opacity: 0.2;
+    }
+  }
+}
+@media (max-width: 1050px) {
+  #stage[data-state='garage'][data-deck='underground'] #garage {
+    width: min(52vw, 515px);
+  }
+  #garage .ugSheet h2 {
+    font-size: clamp(25px, 3.1vw, 33px);
+  }
+  #garage .ugFace {
+    padding: 0.8em 0.95em 0.8em 0.45em;
+  }
+}
+@media (orientation: portrait) {
+  #stage[data-state='garage'][data-deck='underground'] #garage {
+    inset: max(70px, calc(58px + env(safe-area-inset-top))) 4vw
+      max(2dvh, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+  }
+  #garage .ugSheet {
+    margin-block: 0;
+    font-size: clamp(13px, 3.5vw, 17px);
+    gap: clamp(7px, 1.4dvh, 13px);
+  }
+  #garage .ugMast {
+    padding-bottom: 4px;
+  }
+  #stage[data-state='garage'][data-deck='underground'] #wash {
+    background: linear-gradient(
+      180deg,
+      #07081af2 0%,
+      #0c0a22df 39%,
+      #08071896 61%,
+      transparent 83%
+    );
+  }
+  #garage .ugSheet .ugCount {
+    font-size: 12px;
+  }
+  #garage .ugFace p,
+  #garage .ugSheet .ugHelp {
+    font-size: 1.02em;
+  }
+  #garage .ugSheet h2 {
+    font-size: clamp(22px, 6.8vw, 35px);
+  }
+  #garage .ugPost {
+    padding: 8px 10px;
+    font-size: 9px;
+  }
+  #garage .ugSheet .ugSetup small {
+    font-size: 9px;
+  }
+  #garage .ugCar {
+    grid-template-columns: 33px 1fr 33px;
+  }
+  #garage .ugRoute {
+    padding: 0.79em 1em;
+  }
+  #garage .ugRows button {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+  #garage .ugRows strong {
+    font-size: 12px;
+  }
+  #garage .ugSetup > * {
+    min-height: 56px;
+  }
+  #garage .ugSheet .ugHelp {
+    background: #0c1025eb;
+  }
+  #garage .bar .ugPass {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 605px) {
+  #stage[data-state='garage'][data-deck='underground'] #garage {
+    inset: max(52px, calc(46px + env(safe-area-inset-top))) 3.4vw
+      max(2dvh, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    padding: 4px;
+  }
+  #garage .ugSheet {
+    display: grid;
+    grid-template-columns: 54% 1fr;
+    column-gap: 18px;
+    row-gap: 6px;
+    align-items: start;
+    min-height: 0;
+    margin-block: 0;
+    font-size: 13px;
+  }
+  #garage .ugMast {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0 0 4px;
+  }
+  #garage .ugMast button {
+    min-height: 34px;
+  }
+  #garage .ugHeading {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #garage .ugSheet .ugCount {
+    min-height: 36px;
+  }
+  #garage .ugTicket {
+    grid-column: 1;
+    grid-row: 3/6;
+  }
+  #garage .ugFace {
+    grid-template-columns: 25% auto;
+    padding: 0.44em 0.8em 0.44em 0.33em;
+  }
+  #garage .ugFace p,
+  #garage .ugSheet .ugHelp {
+    font-size: 13px;
+    line-height: 1.26;
+  }
+  #garage .ugFace h3 {
+    font-size: 21px;
+  }
+  #garage .ugPost {
+    padding: 6px 10px;
+  }
+  #garage .ugRoute {
+    padding: 0.5em 0.9em 0.68em;
+  }
+  #garage .ugRoute span {
+    margin-bottom: 3px;
+  }
+  #garage .ugSetup {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: end;
+  }
+  #garage .ugSetup > * {
+    min-height: 48px;
+  }
+  #garage .ugSheet .ugStart {
+    grid-column: 2;
+    grid-row: 5;
+    min-height: 42px;
+    padding: 0.75em 1.05em;
+  }
+  #garage .ugCar {
+    grid-template-columns: 28px 1fr 28px;
+  }
+  #garage .ugSheet[data-page='race'] {
+    height: 100%;
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+  #garage .ugSheet[data-page='inbox'] {
+    grid-template-columns: 39% 1fr;
+  }
+  #garage .ugRows {
+    grid-row: 1/6;
+    grid-column: 2;
+    gap: 4px;
+  }
+  #garage .ugRows button {
+    padding: 5px 7px;
+    font-size: 12px;
+    min-height: 42px;
+  }
+  #garage .ugSheet[data-page='inbox'] .ugHelp {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  #garage .ugBids button {
+    padding: 5px 10px;
+  }
+  #garage .ugBids {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  #garage .ugProof {
+    grid-column: 1;
+    grid-row: 4;
+    padding: 10px;
+  }
+  #garage .ugSeals {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: end;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugStart {
+    grid-row: 5;
+  }
+  #garage .ugSheet[data-page='sponsors'] {
+    height: 100%;
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  #garage .ugSheet {
+    font-size: 12px;
+    column-gap: 10px;
+  }
+  #garage .ugSheet .ugCount {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  #garage .ugSheet h2 {
+    font-size: 20px;
+  }
+  #garage .ugSheet .ugPost {
+    font-size: 8px;
+  }
+  #garage .ugFace p {
+    font-size: 12px;
+  }
+  #garage .ugRoute b {
+    font-size: 12px;
+  }
+  #garage .ugSheet .ugSetup small {
+    font-size: 8px;
+  }
+  #garage .ugCar {
+    grid-template-columns: 25px 1fr 25px;
+  }
+  #garage .ugSeals span {
+    padding: 4px;
+  }
+  #garage .ugSheet small {
+    letter-spacing: 0.03em;
+  }
+}
+
+#garage .ugSheet .ugCar small {
+  display: block;
+  letter-spacing: 0.02em;
+}
+#garage .ugSheet .ugCar > span {
+  min-width: 0;
+}
+#garage .ugSheet .ugMast button {
+  white-space: nowrap;
+}
+#garage .ugSheet .ugRows button:disabled {
+  color: #b7bed1;
+  opacity: 1;
+  background: #15182bf2;
+}
+#garage .ugSheet .ugRows button:disabled small {
+  color: #a8b2ca;
+}
+#garage .ugSheet .ugRows small {
+  font-weight: 750;
+  letter-spacing: 0.05em;
+}
+#garage .ugSheet .ugContract span + span {
+  font-size: 1.1em;
+}
+#garage .ugMast b {
+  white-space: nowrap;
+}
+#garage .ugSheet .ugCar button {
+  font: 800 21px Arial;
+  min-height: 40px;
+  padding-inline: 3px;
+}
+#garage .ugSheet .ugBids .ugBid {
+  display: grid;
+  grid-template-columns: 2.3em 1fr auto;
+}
+@media (max-width: 1024px), (max-height: 605px) {
+  #garage .ugSheet .ugSetup small {
+    letter-spacing: 0.02em;
+  }
+}
+@media (orientation: landscape) and (max-height: 605px) {
+  #garage .ugSheet[data-page='sponsors'] .ugHelp {
+    grid-area: 4 / 1 / 6 / 2;
+    align-self: start;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugProof {
+    grid-area: 3 / 2 / 4 / 3;
+    align-self: end;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugProof h3 {
+    font-size: 18px;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugPattern {
+    height: 2.25em;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugSeals {
+    align-self: end;
+    background: #0b0c1ec9;
+    padding: 4px 8px;
+  }
+  #garage .ugSheet .ugSetup .ugContract {
+    padding: 6px 8px;
+  }
+  #garage .ugSheet .ugSeals span {
+    padding: 4px 9px;
+  }
+}
+@media (max-width: 360px), (orientation: landscape) and (max-width: 720px) {
+  #garage .ugSheet .ugMast button {
+    width: 40px;
+    font-size: 23px;
+    padding: 0;
+    min-height: 34px;
+  }
+  #garage .ugSheet .ugMast button span {
+    display: none;
+  }
+  #garage .ugSheet .ugHeading .ugCount {
+    font-size: 11px;
+    padding-inline: 7px;
+    min-height: 34px;
+  }
+  #garage .ugSheet .ugPost {
+    font-size: 9px;
+    letter-spacing: 0.025em;
+    padding: 7px 10px;
+  }
+  #garage .ugSheet .ugMast {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  #garage .ugSheet .ugSetup .ugContract {
+    padding: 5px 7px;
+  }
+  #garage .ugSheet .ugContract > span + span {
+    display: none;
+  }
+  #garage .ugSheet .ugBids button.ugBid {
+    padding: 5px 9px;
+    min-height: 42px;
+  }
+  #garage .ugSheet .ugRows button {
+    padding: 4px 5px;
+    font-size: 11.5px;
+  }
+  #garage .ugSheet .ugRows small {
+    font-size: 9px;
+    letter-spacing: 0.01em;
+    margin: 2px 0 0;
+  }
+  #garage .ugSheet .ugSeals {
+    gap: 5px;
+  }
+  #garage .ugSheet .ugSeals b {
+    font-size: 11px;
+  }
+  #garage .ugSheet .ugSeals span {
+    padding: 3px 7px;
+  }
+  #garage .ugSheet .ugHelp {
+    padding: 7px 9px;
+  }
+  #garage .ugSheet .ugStart {
+    min-height: 42px;
+    padding: 9px;
+  }
+  #garage .ugSheet .ugProof {
+    padding: 9px;
+  }
+  #garage .ugSheet .ugProof h3 {
+    font-size: 17px;
+  }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  #garage .ugSheet[data-page='inbox'] {
+    grid-template-columns: 34% 1fr;
+  }
+  #garage .ugSheet .ugRows > div {
+    grid-template-columns: 15% minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #garage .ugSheet .ugRows strong {
+    font-size: 11px;
+  }
+  #garage .ugSheet .ugRows {
+    gap: 3px;
+  }
+  #garage .ugSheet .ugFace {
+    padding-block: 5px;
+  }
+  #garage .ugSheet .ugHeading .ugCount b {
+    display: none;
+  }
+  #garage .ugSheet .ugTicket .ugRoute {
+    padding: 6px 10px;
+  }
+  #garage .ugSheet .ugProof .ugPattern {
+    width: 23%;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugHelp {
+    font-size: 12px;
+  }
+  #garage .ugSheet[data-page='sponsors'] .ugProof h3 {
+    font-size: 15px;
+  }
+  #garage .ugSheet[data-page='inbox'] .ugMast span {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  #garage .ugSheet .ugFace {
+    padding-block: 7px;
+  }
+  #garage .ugSheet .ugRows button {
+    padding-block: 4px;
+  }
+  #garage .ugSheet .ugRows {
+    gap: 4px;
+  }
+  #garage .ugSheet .ugRoute {
+    padding-block: 9px;
+  }
+  #garage .ugSheet .ugHeading h2 {
+    font-size: 21px;
+  }
+  #garage .ugSheet .ugSetup > * {
+    min-height: 48px;
+  }
+  #garage .ugSheet .ugProof .ugPattern {
+    height: 2.8em;
+  }
+  #garage .ugSheet .ugSeals {
+    background: #0a0b20ef;
+    padding: 5px;
+  }
+}
+
+.ugFoot {
+  display: flex;
+  gap: 7px;
+}
+.ugFoot button {
+  flex: 1;
+}
+#garage .ugSheet .ugFoot [data-action='ug-pass'] {
+  background: var(--lime);
+  color: #0a0e21;
+}
+#garage .ugSheet .ugFoot [data-action='ug-pass']:hover {
+  background: white;
+  color: #15182c;
+}
+#garage .ugSheet .ugPost {
+  letter-spacing: 0.085em;
+}
+#garage .ugSheet .ugPost span {
+  font: inherit;
+  letter-spacing: inherit;
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  #garage .ugSheet[data-page='race'] {
+    row-gap: 3px;
+  }
+  #garage .ugSheet[data-page='race'] .ugFace {
+    padding-block: 4px;
+  }
+}
+#garage .ugSheet .ugBid small {
+  font-weight: 800;
+}
+#garage .ugSheet .ugSetup small {
+  letter-spacing: 0.035em;
+}
+@media (orientation: landscape) and (max-height: 605px) {
+  #garage .ugSheet[data-page='inbox'] .ugFoot {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  #garage .ugSheet[data-page='inbox'] .ugHeading {
+    flex-wrap: wrap;
+  }
+  #garage .ugSheet[data-page='inbox'] .ugHeading h2 {
+    font-size: min(3vw, 26px);
+  }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  #garage .ugSheet[data-page='inbox'] .ugMast {
+    justify-content: space-between;
+  }
+  #garage .ugSheet[data-page='inbox'] .ugHeading h2 {
+    font-size: 17px;
+  }
+  #garage .ugSheet[data-page='inbox'] .ugHeading strong {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #garage .ugSheet .ugFoot .ugCount {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+  #garage .ugSheet .ugPost {
+    letter-spacing: 0;
+    font-size: 8px;
+  }
+  #garage .ugSheet .ugPost span:first-child:before {
+    display: none;
+  }
+  #garage .ugSheet .ugCar small {
+    font-size: 9px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    justify-self: center;
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+  }
+  #garage .ugSheet .ugSetup > .ugCar {
+    grid-template-columns: 26px minmax(0, 1fr) 26px;
+  }
+  #garage .ugCar > span {
+    overflow-wrap: anywhere;
+    letter-spacing: -0.04em;
+  }
+}
+@media (orientation: portrait) and (max-width: 374px) {
+  #garage .ugSheet .ugPost {
+    letter-spacing: 0;
+    font-size: 8px;
+  }
+  #garage .ugSetup .ugCar {
+    grid-template-columns: 27px minmax(0, 1fr) 27px;
+  }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  #stage[data-state='garage'][data-deck='underground'] #garage {
+    justify-content: flex-start;
+  }
+}

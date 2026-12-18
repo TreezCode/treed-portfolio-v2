@@ -119,7 +119,7 @@ test('An overflowing career pages to the final controls without covering the car
   const p = await open(t, 568, 320)
   await p.tap('[data-action=career]')
   assert.equal(await explore(p, garage), 1)
-  for (const selector of [more, '#angle']) await reachable(p, selector)
+  for (const selector of [more, '#angle', '[data-action=underground]']) await reachable(p, selector)
   await p.tap('#angle')
   await p.locator('.menuTravel').waitFor({ state: 'detached' })
   await p.tap('#closeInspect')

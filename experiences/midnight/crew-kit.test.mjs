@@ -88,7 +88,7 @@ test('Catalog paints, legal combinations and normalized driver names survive tra
     { parts: ['engine', 'nitro'] },
     { parts: {} },
     { style: { wheels: -1 } },
-    { style: { livery: 4 } },
+    { style: { livery: 8 } },
     { style: { number: '03' } },
     { style: { ['__proto__']: 0 } },
     { style: null },

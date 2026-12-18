@@ -123,6 +123,94 @@ test('A stale tab with a current revision cannot silently replace a restoration'
   assert.equal((await send(key, { ...older, replaceProject: true })).data.revision, 4)
 })
 
+test('Underground saves preserve a trip and require confirmation to move back to v4', async (t) => {
+  const service = createKeeper({ origin })
+  t.after(() => service.close())
+  const send = api(service.fetch)
+  const key = secret()
+  const trip = write(0, 1300)
+  trip.snapshot.version = 4
+  trip.snapshot.profile.journey = { version: 1, tern: { times: { tags: 15 } } }
+  assert.equal((await send(key, trip)).status, 200)
+  const next = { ...write(1), snapshot: { ...structuredClone(trip.snapshot), version: 5 } }
+  const runs = Array(10).fill(null)
+  assert.equal((await send(key, next)).status, 400)
+  for (const book of [
+    { version: 2, sponsor: 'apex', runs },
+    { version: 1, sponsor: 'forged', runs },
+    { version: 1, sponsor: 'voltage', runs: [] },
+    { version: 1, sponsor: null, runs },
+  ]) {
+    next.snapshot.profile.underground = book
+    assert.equal((await send(key, next)).status, 400)
+  }
+  next.snapshot.profile.underground = { version: 1, sponsor: 'apex', runs }
+  const concealed = { ...next, snapshot: { ...next.snapshot, version: 4 } }
+  assert.equal((await send(key, concealed)).status, 400)
+  assert.equal((await send(key, next)).data.revision, 2)
+  const rollback = { ...write(2), snapshot: trip.snapshot }
+  assert.equal((await send(key, rollback)).status, 409)
+  assert.deepEqual((await send(key)).data.snapshot, next.snapshot)
+  rollback.replaceProject = true
+  assert.equal((await send(key, rollback)).data.revision, 3)
+  assert.equal((await send(key, rollback)).data.revision, 3)
+  assert.deepEqual((await send(key, null, { query: '?revision=2' })).data.snapshot, next.snapshot)
+})
+
+async function legendsBackups(send) {
+  const key = secret()
+  const old = write(0)
+  old.snapshot.version = 5
+  old.snapshot.profile.underground = { version: 1, sponsor: 'apex', runs: Array(10).fill(null) }
+  assert.equal((await send(key, old)).data.revision, 1)
+  const next = { ...write(1), snapshot: { ...structuredClone(old.snapshot), version: 6 } }
+  const lap = { time: 6320, met: true }
+  const book = { version: 1, weeks: { 2971: [lap, null, null] }, signatures: { tern: lap } }
+  for (const invalid of [
+    undefined,
+    { ...book, version: 2 },
+    { ...book, weeks: {}, signatures: {} },
+    { ...book, weeks: { '01': [lap, null, null] } },
+    { ...book, weeks: { 2971: [null, null, null] } },
+    { ...book, weeks: { 2971: [lap] } },
+    { ...book, weeks: { 2971: [lap, { time: 3500, met: 1 }, null] } },
+    {
+      ...book,
+      weeks: Object.fromEntries(Array.from({ length: 13 }, (_, n) => [n, [lap, null, null]])),
+    },
+    { ...book, signatures: { tern: { ...lap, time: 10 } } },
+    { ...book, signatures: { tern: { ...lap, time: 4000.5 } } },
+  ]) {
+    next.snapshot.profile.legends = invalid
+    assert.equal((await send(key, next)).status, 400)
+  }
+  next.snapshot.profile.legends = book
+  assert.equal(
+    (await send(key, { ...next, snapshot: { ...next.snapshot, version: 5 } })).status,
+    400
+  )
+  const badEarlier = structuredClone(next)
+  badEarlier.snapshot.profile.underground.runs.pop()
+  assert.equal((await send(key, badEarlier)).status, 400)
+  assert.equal((await send(key, next)).data.revision, 2)
+  const stale = { ...write(2), snapshot: old.snapshot }
+  assert.equal((await send(key, stale)).status, 409)
+  assert.deepEqual((await send(key)).data.snapshot, next.snapshot)
+  stale.replaceProject = true
+  assert.equal((await send(key, stale)).data.revision, 3)
+  assert.deepEqual((await send(key, null, { query: '?revision=2' })).data.snapshot, next.snapshot)
+  const firstRun = write(0)
+  firstRun.snapshot.version = 6
+  firstRun.snapshot.profile = { starter: null, legends: book }
+  assert.equal((await send(secret(), firstRun)).status, 200)
+}
+
+test('Club Legends v6 permits a loaner first and prevents implicit v5 rollback', async (t) => {
+  const service = createKeeper({ origin })
+  t.after(() => service.close())
+  await legendsBackups(api(service.fetch))
+})
+
 test('Only the configured origin can send private data and the service fails closed', async (t) => {
   const service = createKeeper({ origin })
   t.after(() => service.close())
@@ -279,6 +367,7 @@ test('Miniflare executes the same CAS, retention and deletion on D1', { skip: !c
   assert.equal(meter.drivers, 0)
   assert.equal(meter.writes, 5)
   assert.equal(meter.signups, 1)
+  await legendsBackups(send)
 })
 
 test(

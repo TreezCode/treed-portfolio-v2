@@ -222,7 +222,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
   const accents = ['#fff1d2', '#0f1120', '#ffb51b', '#30eeff', '#ff212e']
   const rims = [null, '#dcfaff', '#f8ad31', '#141522', '#dc6330']
   const lamps = [null, '#00edff', '#ff9c12', '#ac40ff', '#ff1638', '#94ff12']
-  const limits = { finish: 2, livery: 3, wheels: 3, rim: 4, aero: 2, glow: 5, accent: 4 }
+  const limits = { finish: 2, livery: 7, wheels: 3, rim: 4, aero: 2, glow: 5, accent: 4 }
   const modelColor = (id, color) =>
     ghost ? '#76f9ff' : !driver ? '#198bff' : color || cars[id].base
   let model
@@ -239,7 +239,10 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       options[key] = !ghost && Number.isInteger(n) && n >= 0 && n <= limits[key] ? n : 0
     }
     // Color changes are live edits, including finish, wheel metal, vinyl and LEDs.
-    options.number = options.livery === 3 && /^[0-9]{2}$/.test(style?.number) ? style.number : '33'
+    options.number =
+      (options.livery === 3 || options.livery >= 6) && /^[0-9]{2}$/.test(style?.number)
+        ? style.number
+        : '33'
     const stage = style?.projectStage
     options.projectStage = id === 'rookery' && driver && [0, 1, 2].includes(stage) ? stage : 3
     const layout = [
@@ -332,10 +335,68 @@ window.buildCoupe = function buildCoupe(scene, kind) {
     }
     // Project in shell space before lighting. Graphics cross stamped panels,
     // fold over the shoulder, and end naturally at ducts, scoops and panel gaps.
-    // No offset decals or extra draws. The bib and Rookery use painted maps.
+    // No offset decals or extra draws. Printed marks use one map per shell.
+    const prize = style.livery >= 6
     const roundel =
-      style.livery === 3 &&
+      (style.livery === 3 || prize) &&
       surface(256, 256, (c) => {
+        if (prize) {
+          // A single print is read from both doors and the bonnet. Keep a
+          // transparent gutter around it for the anisotropic mip levels.
+          const night = '#090e23'
+          const mark = (color, path) => {
+            c.fillStyle = color
+            c.fill(new Path2D(path))
+          }
+          const foil = c.createLinearGradient(60, 0, 164, 238)
+          for (const [t, color] of [
+            [0, '#cc772c'],
+            [0.3, '#fff6bb'],
+            [0.51, '#edaa4c'],
+            [0.76, '#ffe9aa'],
+            [1, '#c17c30'],
+          ])
+            foil.addColorStop(t, color)
+          const circuit = style.livery === 6
+          if (circuit) {
+            mark('#72fff8', 'M55 41H246L202 215H10Z')
+            mark(night, 'M61 49H236L194 207H20Z')
+            mark('#ba55ff', 'M10 215L113 198H197L234 69L202 215Z')
+            mark('#fff8ee', 'M67 56H159L64 67Z')
+          } else {
+            for (const [size, color] of [
+              [122, night],
+              [116, foil],
+              [109, '#0b0a15'],
+            ]) {
+              c.beginPath()
+              c.arc(128, 128, size, 0, PI * 2)
+              c.fillStyle = color
+              c.fill()
+            }
+            for (const side of [-1, 1]) {
+              c.save()
+              c.translate(128, 128)
+              c.scale(side, 1)
+              // The leaves follow the rim, leaving an oval for the digits.
+              for (let i = 0; i < 10; i++) {
+                c.save()
+                c.rotate(1.33 - i * 0.27)
+                mark(foil, 'M86 14Q104 5 101 -17Q83 -7 86 14Z')
+                if (i < 4 || i > 6) mark(foil, 'M84 14Q84 0 74 -9Q68 5 84 14Z')
+                c.restore()
+              }
+              c.restore()
+            }
+            mark(foil, 'M128 35L135 51L154 52L139 65L144 83L128 73L112 83L117 65L102 52L121 51Z')
+            mark(foil, 'M96 181L128 176L160 181L128 187Z')
+          }
+          c.fillStyle = circuit ? '#f3ffff' : foil
+          c.textAlign = 'center'
+          c.font = circuit ? 'italic 1000 144px Arial' : '1000 109px Arial'
+          c.fillText(style.number, circuit ? 123 : 128, circuit ? 181 : 166, circuit ? 153 : 135)
+          return
+        }
         c.fillStyle = '#070b15'
         c.fillRect(0, 0, 256, 256)
         for (const [r, color] of [
@@ -549,7 +610,93 @@ window.buildCoupe = function buildCoupe(scene, kind) {
         float rail = stripe(q.y,.48,.033)+stripe(q.y,.548,.008);
         ink = mix(shoulder,rail,step(.85,side)) * (1.-stripe(radius,0.,.53));
       `,
+            `
+        // Contour. The mountain lines flow over the shoulder onto the tail.
+        float bank = .22*sin(2.8*q.z+1.1*q.x)+.11*cos(4.8*q.z-1.65*q.x);
+        float rise = mix(abs(q.x)-.30, q.y-.51, smoothstep(.67,.92,side));
+        float fold = rise + bank;
+        ink = max(stripe(fold,.0,.046),stripe(fold,.116,.016));
+        ink = max(ink,max(stripe(fold,-.09,.014),stripe(fold,-.17,.011)));
+        float arc = length(vec2((q.z+.12)*.68,q.y-.41));
+        float crest = stripe(arc,.245,.017)+stripe(arc,.315,.019);
+        ink = mix(ink,crest,step(.91,side)*step(arc,.38));
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.006,.025,.048),.88*stripe(fold,.00,.26));
+      `,
+            `
+        // Pulse. Two lightning strokes fold over the roof and flare behind the axle.
+        float plane = mix(q.x,q.y-.53,smoothstep(.67,.91,side));
+        float jolt = mix(.0,.38, smoothstep(-.16,-.105,q.z));
+        float bolt = plane + .39*q.z - jolt + .07;
+        float bars = max(stripe(bolt,.0,.119),stripe(bolt,-.184,.022));
+        float echo = stripe(bolt,.278,.01)+stripe(bolt,.331,.01);
+        ink = max(bars,echo);
+        float vent = stripe(q.z+plane*.4,1.26,.047)+stripe(q.z+plane*.4,1.43,.047)
+                   +stripe(q.z+plane*.4,1.6,.047);
+        ink = max(ink,vent*step(.85,side)*stripe(q.y,.59,.236));
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.038,.007,.062),.95*stripe(bolt,.05,.35));
+      `,
+            `
+        // Spectrum. Fold the bands up over the rear arch and fracture
+        // them into angled bars. The roof has its own off-axis ribbon.
+        float along = (q.z-bibFit.x)/(bibFit.y-bibFit.x);
+        float rail = .284 + .106*along
+          + clamp((along-.19)*.96,.0,.14)
+          + clamp((along-.555)*1.62,.0,.29);
+        float fold = mix(q.x-.19*q.z-.02,q.y-rail,step(.84,side));
+        float band = stripe(fold,.0,.223);
+        float phase = clamp(along*1.73+fold*.75-.34,0.,1.);
+        vec3 blue = mix(vec3(.003,.97,.77),vec3(.012,.179,1.),smoothstep(.0,.61,phase));
+        blue = mix(blue,vec3(.546,.023,1.),smoothstep(.44,1.,phase));
+        float cut = q.z-.93*fold;
+        float facet = stripe(cut,.59,.069)+stripe(cut,.83,.049)+stripe(cut,1.035,.029);
+        float facets = max(facet,step(1.16,cut));
+        float core = stripe(fold,.043,.112);
+        float edge = stripe(fold,-.131,.033);
+        float edgeLight = stripe(fold,.165,.015);
+        vec3 prism = mix(blue,blue.brg,.26*facets);
+        prism *= 1.-.77*facet;
+        vec3 paintFilm = mix(vec3(.006,.008,.037),prism,core);
+        paintFilm = mix(paintFilm,blue,edge);
+        paintFilm = mix(paintFilm,vec3(.23,1.,.94),edgeLight);
+        paintFilm = mix(paintFilm,vec3(.64,1.,1.),stripe(fold,.121,.012)*(1.-facets));
+        diffuseColor.rgb = mix(diffuseColor.rgb*.58,paintFilm,band);
+        printedArea = band;
+        ink = stripe(fold,-.186,.011)*stripe(cut,.72,.39);
+        float echo = stripe(fold,.297,.027) + stripe(fold,.375,.01);
+        float roofMask = 1.-smoothstep(.60,.82,side);
+        diffuseColor.rgb = mix(diffuseColor.rgb,prism,echo*roofMask);
+      `,
+            `
+        // Laureate. Black lacquer and twin champagne pinstripes. The
+        // lower rail sweeps into the vents just ahead of the rear wheel.
+        float along = (q.z-bibFit.x)/(bibFit.y-bibFit.x);
+        float sweep = smoothstep(.49,.81,along);
+        float edge = mix(abs(q.x)-(.346+.086*sweep),q.y-.655-.207*sweep,step(.84,side));
+        float dark = 1.-smoothstep(.065,.077,edge);
+        float line = stripe(edge,.0,.031)+stripe(edge,.061,.008);
+        float inset = stripe(edge,-.068,.009);
+        vec3 brass = mix(vec3(.67,.263,.045),vec3(1.,.824,.401),.52+.47*cos(3.2*q.z+9.*edge));
+        vec3 lacquer = vec3(.008,.007,.013);
+        diffuseColor.rgb = mix(diffuseColor.rgb*.51,lacquer,dark);
+        diffuseColor.rgb = mix(diffuseColor.rgb,brass,clamp(line+inset,0.,1.));
+        printedArea = max(dark,line+inset);
+        ink = stripe(edge,-.357,.012);
+      `,
           ][style.livery]
+    // Fit the badge between the door sill and glass on each shell. Mirror
+    // the projection on the far door so numbers always read left to right.
+    const insignia = prize
+      ? `
+      bool door = side>.84;
+      vec2 bib = door ? vec2(-sign(q.x)*(q.z+bibFit.z),q.y-.225-.5*bibFit.w)/bibFit.w :
+        (q.y>1.02 ? vec2(q.x,panels.z-q.z)/min(.65,panels.w*1.86) :
+                     vec2(-q.x,q.z-panels.y)/.567);
+      vec4 crest = texture2D(raceNumber,clamp(bib+.5,.005,.995));
+      float cover = crest.a * step(max(abs(bib.x),abs(bib.y)),.5);
+      diffuseColor.rgb = mix(diffuseColor.rgb,crest.rgb,cover);
+      printedArea = max(printedArea,cover);
+    `
+      : ''
     const wrap = `
       vec3 q = shellPos;
       float side = abs(q.x)/panels.x;
@@ -557,6 +704,7 @@ window.buildCoupe = function buildCoupe(scene, kind) {
       ${graphics}
       diffuseColor.rgb = mix(diffuseColor.rgb,pigment,clamp(ink,0.,1.));
       printedArea = clamp(printedArea+ink,0.,1.);
+      ${insignia}
     `
     // Analytic environment reflection. The road horizon and soft boxes move with
     // view direction, and cyan/magenta tunnel lights move in world-distance units.
@@ -577,12 +725,24 @@ window.buildCoupe = function buildCoupe(scene, kind) {
             shader.uniforms.pigment = pigment
             shader.uniforms.panels = panels
             if (roundel) shader.uniforms.raceNumber = { value: roundel }
+            if (prize) {
+              const intake = wedge || electric || hyper || meridian
+              shader.uniforms.bibFit = {
+                value: new T.Vector4(
+                  F,
+                  R,
+                  intake ? 0.415 : 0.205,
+                  min(0.57, P[3] - (intake ? 0.28 : 0.227))
+                ),
+              }
+            }
             if (project) shader.uniforms.coachwork = { value: panelsMap }
             // Panoramic roofs get the vinyl too, but never the windscreen.
             shader.fragmentShader =
               `
               uniform vec3 pigment;
               uniform vec4 panels;
+              ${prize ? 'uniform vec4 bibFit;' : ''}
               ${roundel ? 'uniform sampler2D raceNumber;' : ''}
               ${project ? 'uniform sampler2D coachwork;' : ''}
               float stripe(float p,float center,float halfWidth) {
@@ -655,6 +815,16 @@ window.buildCoupe = function buildCoupe(scene, kind) {
               float flake = ${wrapped ? '1.-.91*printedArea' : '1.'};
               outgoingLight = mix(outgoingLight,pearl,(.053+.32*fresnel)*flake);
               outgoingLight += env*(.29+.93*fresnel) + pearl*(rim*.24+lamps*.093)*flake;
+            }
+            ${
+              prize
+                ? `
+            // Reflective ink keeps the number legible in shadow and
+            // catches the same lamps as the surrounding clear coat.
+            vec3 foil = diffuseColor.rgb * (.79 + .42*rim + .19*lamps);
+            outgoingLight = mix(outgoingLight,foil,printedArea*(.23+.14*street.y));
+            `
+                : ''
             }
           `
           }
