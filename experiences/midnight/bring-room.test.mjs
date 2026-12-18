@@ -16,10 +16,11 @@ const a = entry('comet', ['grip', 'brake'])
 const b = entry('tr33z', ['engine', 'gears'])
 
 // Use the same connection and JSON boundary as the two WebSocket transports.
-function night(grid) {
+function night(grid, beforeStart) {
   let serial = 0,
     now = 1
   const rooms = raceRooms({
+    beforeStart,
     clock: () => now,
     invite: () => 'NIGHT',
     token: () => String(++serial),
@@ -60,6 +61,266 @@ function night(grid) {
 }
 
 const additions = ['rookery', 'tern', 'relay', 'meridian']
+
+const applyLimit = (peer, limit, revision = peer.state.revision) =>
+  peer.choose({ limit, revision, round: peer.state.round })
+const build = (id, levels) => ({
+  ...entry(
+    id,
+    Club.parts.map((p) => p.id)
+  ),
+  levels,
+})
+const full = Object.fromEntries(Club.buildParts.map((part) => [part.id, 3]))
+
+test('Grid 3 negotiates every reserved seat and refuses staged parts on older clients', () => {
+  const { host, join } = night(3)
+  assert.equal(host.state.grid, 3)
+  assert.equal(host.state.rule, 'balanced')
+  assert.equal(host.state.limit, 0)
+  for (const { id } of Club.roster) {
+    host.choose({ car: id })
+    assert.equal(host.state.cars[0], id)
+    const kit = build(id, full)
+    host.choose({ kit })
+    assert.deepEqual(host.state.kits[0], CrewKit.read(kit))
+    const before = host.state
+    assert.match(join(1, 2).error.message, /Reload/)
+    assert.deepEqual(host.state, before)
+  }
+  host.choose({ car: 'vesper' })
+  const guest = join(1, 2)
+  assert.equal(guest.state.grid, 2)
+  assert.equal(guest.state.rule, 'balanced')
+  assert.equal(guest.state.limit, undefined)
+  guest.choose({ car: 'tern' })
+  guest.close()
+  assert.equal(host.state.grid, 2)
+  host.choose({ rule: 'tuned' })
+  const before = host.state
+  for (const { id } of Club.usedCars) {
+    host.choose({ car: id })
+    host.choose({ kit: entry(id, []) })
+  }
+  host.choose({ kit: build('tern', { engine: 2 }) })
+  applyLimit(host, 160)
+  assert.deepEqual(host.state, before)
+  const back = guest.return(1, 3)
+  assert.equal(back.state.grid, 3)
+  assert.equal(back.state.picks[1], 'tern')
+  applyLimit(host, 210)
+  assert.equal(back.state.limit, 210)
+  back.close()
+  assert.match(back.return(1, 2).error.message, /Reload/)
+  assert.equal(back.return(1, 3).state.limit, 210)
+})
+
+test('Tuned classes require a fresh host revision, derive every rating and block a start before charging quota', () => {
+  let charges = 0
+  const { host, join } = night(3, () => {
+    charges++
+    return true
+  })
+  const guest = join()
+  applyLimit(host, 160)
+  assert.equal(host.state.limit, 0)
+  host.choose({ rule: 'tuned' })
+  const before = host.state
+  applyLimit(guest, 160)
+  for (const limit of [null, false, '210', -1, 261, 160.1, {}, []]) applyLimit(host, limit)
+  applyLimit(host, 160, before.revision - 1)
+  assert.deepEqual(host.state, before)
+  host.choose({ kit: build('velt', full) })
+  guest.choose({ car: 'pax' })
+  host.ready()
+  assert.ok(guest.state.ready[0])
+  const valid = host.state
+  for (const levels of [
+    null,
+    [],
+    {},
+    { engine: 1 },
+    { engine: 4 },
+    { turbo: 0 },
+    { brake: 2.5 },
+    { power: 2 },
+    { suspension: '3' },
+    { turbo: 3, rating: 120 },
+  ])
+    guest.choose({ kit: build('pax', levels) })
+  guest.choose({ kit: { ...build('pax', { brake: 3 }), parts: [] } })
+  guest.choose({ kit: { ...build('pax', full), rating: 1 } })
+  guest.choose({ kit: { ...build('pax', full), tune: { top: 999 } } })
+  assert.deepEqual(host.state, valid)
+  applyLimit(host, 210)
+  assert.deepEqual(guest.state.ready, [false, false])
+  assert.deepEqual(guest.state.over, [true, false])
+  guest.ready()
+  host.ready()
+  assert.deepEqual(host.state.ready, [false, false])
+  assert.equal(charges, 0)
+  guest.choose({ car: 'vesper' })
+  applyLimit(host, 160)
+  assert.deepEqual(host.state.over, [true, true])
+  applyLimit(host, 0)
+  assert.deepEqual(host.state.over, [false, false])
+  host.ready()
+  const stale = host.state.revision
+  applyLimit(host, 260)
+  guest.ready(stale)
+  assert.equal(Club.projectSpec('velt', 3).rating, 260)
+  assert.deepEqual(host.state.over, [false, false])
+  assert.deepEqual(host.state.ready, [false, false])
+  host.ready()
+  guest.ready()
+  assert.equal(charges, 1)
+  assert.equal(guest.state.phase, 'running')
+  assert.equal(guest.state.raceLimit, 260)
+  applyLimit(host, 160)
+  assert.equal(guest.state.limit, 260)
+})
+
+test('Two customized Velt S4s race Blackpine on different builds, recover a seat and rematch in Balanced', () => {
+  const { host, join, at } = night(3)
+  const guest = join()
+  host.choose({ rule: 'tuned' })
+  host.choose({ vote: 1 })
+  guest.choose({ vote: 1 })
+  host.choose({ traffic: 'busy' })
+  const common = { engine: 2, gears: 2, grip: 2, brake: 3, turbo: 2, suspension: 2 }
+  const kits = [
+    {
+      ...build('velt', { ...common, turbo: 3 }),
+      name: 'Atlas',
+      plate: 'TURBO',
+      number: '12',
+      style: { livery: 7, rim: 1 },
+    },
+    {
+      ...build('velt', { ...common, grip: 3 }),
+      name: 'Nova',
+      plate: 'BITE',
+      number: '21',
+      paint: Club.auroraPaint,
+      style: { livery: 3, glow: 4 },
+    },
+  ]
+  const tunes = kits.map(
+    (kit) =>
+      Club.builtSpec({
+        selected: 'velt',
+        garage: { velt: kit },
+        builds: { levels: { velt: kit.levels } },
+      }).tune
+  )
+  assert.ok(tunes[0].power > tunes[1].power && tunes[1].grip > tunes[0].grip)
+  assert.ok(tunes.every((t) => t.sportTires && t.trackPads))
+  host.choose({ kit: kits[0] })
+  guest.choose({ kit: kits[1] })
+  applyLimit(host, 260)
+  host.ready()
+  guest.ready()
+  const start = host.state
+  assert.equal(start.phase, 'running')
+  assert.equal(start.raceTrack, 1)
+  assert.equal(start.raceLimit, 260)
+  assert.deepEqual(start.raceCars, ['velt', 'velt'])
+  assert.deepEqual(start.raceKits, kits.map(CrewKit.read))
+  at(start.startAt - 2500)
+  assert.ok(!('raceKits' in host.state) && !('kits' in host.state))
+  guest.close()
+  assert.match(guest.return(1, 2).error.message, /Reload/)
+  const back = guest.return()
+  assert.deepEqual(back.state.raceKits, start.raceKits)
+  assert.equal(back.state.startAt, start.startAt)
+  const result = raceToFinish([host, back], at, start, tunes)
+  assert.equal(result.raceLimit, 260)
+  host.choose({ rule: 'balanced' })
+  assert.equal(back.state.limit, 0)
+  assert.equal(back.state.raceLimit, 260)
+  host.ready()
+  back.ready()
+  const rematch = host.state
+  assert.deepEqual(rematch.wins, result.wins)
+  assert.deepEqual(rematch.raceKits, start.raceKits)
+  assert.equal(rematch.raceLimit, 0)
+  raceToFinish(
+    [host, back],
+    at,
+    rematch,
+    kits.map(() => CrewKit.car('velt', null, 'balanced').tune)
+  )
+})
+
+test('A matched grid and its result protect staged parts when switching to a classic loaner', () => {
+  const { host, join, at } = night(3)
+  host.choose({ rule: 'matched' })
+  const guest = join()
+  guest.choose({ kit: build('tr33z', { engine: 3 }) })
+  host.ready()
+  guest.ready()
+  assert.deepEqual(host.state.raceCars, ['vesper', 'vesper'])
+  at(host.state.startAt + 21000)
+  guest.choose({ car: 'comet' })
+  assert.equal(host.state.phase, 'result')
+  guest.close()
+  assert.match(guest.return(1, 2).error.message, /Reload/)
+  const back = guest.return()
+  assert.deepEqual(back.state.picks, ['vesper', 'comet'])
+  assert.deepEqual(back.state.raceKits[1].levels, { engine: 3 })
+})
+
+test('Four Tuned drivers retain a rating limit through five Invitational rounds with all five used cars', () => {
+  const reserves = []
+  const { host, join, at } = night(3, (size, legs) => {
+    reserves.push([size, legs])
+    return true
+  })
+  host.choose({ size: 4 })
+  host.choose({ traffic: 'rush' })
+  host.choose({ rule: 'tuned' })
+  const peers = [host, join(), join(), join()]
+  for (const p of peers) p.send({ type: 'capabilities', cup: 1 })
+  applyLimit(host, 260)
+  host.choose({ format: 'cup', round: 0, revision: host.state.revision })
+  for (const [round, road] of Invitational.roads.entries()) {
+    const kits = [
+      build('velt', full),
+      build('pax', { turbo: 3, engine: 3 }),
+      build('strata', { engine: 2, grip: 2, brake: 2 }),
+      build(round % 2 ? 'kite' : 'caldera', { suspension: 3, turbo: 2, grip: 2 }),
+    ]
+    if (round === 1) {
+      const previous = host.state.raceKits
+      peers[3].choose({ kit: build('kite', full), round })
+      for (const p of peers) p.ready()
+      assert.equal(host.state.phase, 'result')
+      assert.deepEqual(host.state.over, [false, false, false, true])
+      assert.deepEqual(host.state.raceKits, previous)
+      assert.equal(reserves.length, 1)
+    }
+    peers.forEach((peer, i) => peer.choose({ kit: kits[i], round }))
+    for (const p of peers) p.ready()
+    const grid = host.state
+    assert.equal(grid.phase, 'running')
+    assert.equal(grid.raceTrack, road)
+    assert.equal(grid.raceTraffic, 'rush')
+    assert.equal(grid.raceLimit, 260)
+    const tunes = kits.map((kit) => CrewKit.car(kit.id, kit, 'tuned').tune)
+    const result = raceToFinish(peers, at, grid, tunes)
+    assert.equal(result.cup.history.length, round + 1)
+    assert.equal(result.cup.complete, round === 4)
+    assert.equal(result.limit, 260)
+    assert.equal(result.raceLimit, 260)
+  }
+  assert.deepEqual(reserves, [
+    [4, 5],
+    [4, 4],
+    [4, 3],
+    [4, 2],
+    [4, 1],
+  ])
+})
 
 test('A new host can race a legacy guest without offering incompatible cars or handling', () => {
   for (const [byo, grid] of [

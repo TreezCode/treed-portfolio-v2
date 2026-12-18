@@ -2479,9 +2479,11 @@ window.Pit = function ({
       return slot
     },
     // The race picker only needs the local driver and their eligible entries.
-    raceEntries(extended = false) {
+    raceEntries(extended = false, street = false) {
       return profiles.flatMap((driver, i) =>
-        i === slot || occupied(driver) ? [RaceEntry.source(driver, i, i === slot, extended)] : []
+        i === slot || occupied(driver)
+          ? [RaceEntry.source(driver, i, i === slot, extended, street)]
+          : []
       )
     },
     get screen() {

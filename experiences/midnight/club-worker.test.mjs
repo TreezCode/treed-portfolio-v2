@@ -414,6 +414,93 @@ test(
 )
 
 test(
+  'The packaged Worker enforces the Tuned class and restores both Velt builds on Blackpine',
+  localRuntime,
+  async (t) => {
+    const { http, socket, issue, join } = await worker(t)
+    const street = { 'X-Race-Grid': '3' }
+    const host = await join(await issue({ ...hostHeaders, ...street }))
+    const key = new URL(host.seat.url).hash.slice(6)
+    const guest = await join(await issue({ ...visitor('join', key), ...street }))
+    const cars = [host.ws, guest.ws]
+    const both = (match) => Promise.all(cars.map((ws) => waitFor(ws, 'state', match)))
+    const setup = both((s) => s.track === 1 && s.rule === 'tuned' && s.kits.every(Boolean))
+    send(host.ws, { type: 'choose', vote: 1 })
+    send(host.ws, { type: 'choose', rule: 'tuned' })
+    cars.forEach((ws, i) =>
+      send(ws, {
+        type: 'choose',
+        kit: {
+          id: 'velt',
+          name: i ? 'Rook' : 'Atlas',
+          paint: i ? '#1859d8' : '#3ad9ff',
+          number: i ? '09' : '12',
+          plate: i ? 'TIRES' : 'TURBO',
+          style: { livery: i ? 7 : 3, wheels: i ? 2 : 3, glow: i ? 2 : 5 },
+          parts: ['engine', 'gears', 'grip', 'brake'],
+          levels: {
+            engine: 2,
+            gears: 2,
+            brake: 3,
+            grip: i ? 3 : 2,
+            turbo: i ? 2 : 3,
+            suspension: 2,
+          },
+        },
+      })
+    )
+    const [a, b] = await setup
+    assert.equal(a.grid, 3)
+    assert.deepEqual(a.kits, b.kits)
+    const change = ({ round, revision }, limit) =>
+      send(host.ws, { type: 'choose', round, revision, limit })
+    const blocked = both((s) => s.limit === 210)
+    change(a, 210)
+    const [lower] = await blocked
+    assert.deepEqual(lower.over, [true, true])
+    for (const ws of cars) send(ws, { type: 'ready', round: lower.round, revision: lower.revision })
+    const higher = both((s) => s.limit === 260)
+    change(lower, 260)
+    const [legal] = await higher
+    assert.equal(legal.phase, 'lobby')
+    assert.deepEqual(legal.ready, [false, false])
+    assert.deepEqual(legal.over, [false, false])
+    const start = both((s) => s.phase === 'running' && s.raceKits)
+    for (const ws of cars) send(ws, { type: 'ready', round: legal.round, revision: legal.revision })
+    const [first, second] = await start
+    assert.equal(first.raceTrack, 1)
+    assert.equal(first.raceLimit, 260)
+    assert.deepEqual(first.raceKits, a.kits)
+    assert.deepEqual(first.players, second.players)
+    const [turbo, grip] = first.players.map((p) => p.car.tune)
+    assert.ok(turbo.top > grip.top && turbo.grip < grip.grip)
+    assert.ok(turbo.trackPads && grip.sportTires)
+
+    const offline = waitFor(host.ws, 'state', (s) => !s.online[1])
+    guest.ws.close()
+    await offline
+    const proof = visitor('resume', guest.seat.token)
+    const old = socket()
+    await once(old, 'open')
+    const refused = once(old, 'close')
+    old.send(await issue(proof))
+    assert.equal((await refused)[0], 1008)
+    const restored = waitFor(host.ws, 'state', (s) => s.online[1] && s.raceKits)
+    const back = await join(await issue({ ...proof, ...street }))
+    const state = await restored
+    assert.equal(back.seat.seat, 1)
+    assert.equal(state.startAt, first.startAt)
+    assert.equal(state.raceLimit, 260)
+    assert.deepEqual(state.raceKits, first.raceKits)
+    assert.deepEqual(
+      state.players.map((p) => p.car.tune),
+      [turbo, grip]
+    )
+    assert.equal((await http({ ...proof, ...street })).status, 403)
+  }
+)
+
+test(
   'Simulated TLS Clubhouse starts a three-seat heat and rotates the returning seat proof',
   localRuntime,
   async (t) => {

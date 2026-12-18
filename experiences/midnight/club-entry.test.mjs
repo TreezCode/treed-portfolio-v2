@@ -60,7 +60,7 @@ async function openEntry(t, local = false) {
     }
     if (request.url() !== rooms + '/ticket') return route.abort()
     const h = request.headers()
-    if (h['x-race-grid'] !== '2' || h['x-race-byo'] !== '1')
+    if (h['x-race-grid'] !== '3' || h['x-race-byo'] !== '1')
       errors.push('Missing garage capabilities')
     requests.push({
       role: h['x-race-action'],

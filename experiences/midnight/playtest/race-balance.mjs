@@ -44,7 +44,7 @@ function compare(rule) {
   for (const [track, road] of Club.tracks.entries()) {
     for (const route of [0, 1]) {
       for (const profile of profiles) {
-        const field = Club.cars.map((car) => measure(car, track, rule, route, profile))
+        const field = Club.roster.map((car) => measure(car, track, rule, route, profile))
         field.sort((a, b) => a.mean - b.mean)
         const spread = field.at(-1).mean - field[0].mean
         const runs = field.flatMap((car) => car.runs)
@@ -93,7 +93,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   )
   for (const [rule, rows] of Object.entries({ stock, tuned, balanced })) {
     const impacts = rows.reduce((sum, row) => sum + row.impacts, 0)
-    const runs = rows.length * Club.cars.length * 2
+    const runs = rows.length * Club.roster.length * 2
     const gaps = rows.map((row) => row.spread).sort((a, b) => a - b)
     // The middle two seat averages can differ by half a hundredth.
     const median = (gaps[gaps.length / 2 - 1] + gaps[gaps.length / 2]) / 2

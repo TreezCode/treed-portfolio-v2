@@ -620,8 +620,11 @@
     meridian: ['light', 'air', 'home'],
   }
   const isTrip = (id) => Object.hasOwn(trips, id)
-  const raceNightCar = (id, extended = false) =>
-    !!getCar(id) && !isUsed(id) && (extended || (!isTrip(id) && id !== 'rookery'))
+  // Client generation 1 knows seven chassis. Grid 2 adds the project
+  // cars from Second Keys and Long Way Home. Grid 3 adds the used lot.
+  const raceNightCar = (id, extended = false, street = false) =>
+    !!getCar(id) &&
+    (isUsed(id) ? extended && street : extended || (!isTrip(id) && id !== 'rookery'))
   const hasAccess = (p, id) => isTrip(id) && !!p.starter && rank(p) >= getCar(id).division
   const stops = (p, id) =>
     isTrip(id) ? trips[id].filter((k) => !!p.journey?.[id]?.times[k]).length : 0

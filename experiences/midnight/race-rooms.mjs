@@ -22,14 +22,32 @@ function selectedRoad(room) {
 // reserved seat keeps both its garage entry and client version on disconnect.
 const selectedCars = (room) =>
   room.rule === 'matched' ? Array(room.size).fill(room.cars[0]) : [...room.cars]
-// Negotiate against reserved seats, including drivers between sockets. Grid 2
-// adds four cars and Balanced handling to the Bring Your Own protocol.
-const gridVersion = (m) => (m.byo === 1 ? (m.grid === 2 ? 2 : 1) : 0)
-const supportsKits = (room) => room.tokens.every((token, i) => !token || room.grid[i] >= 1)
-const supportsGrid = (room) => room.tokens.every((token, i) => !token || room.grid[i] === 2)
-const newCar = (id) => !Club.raceNightCar(id)
-const customGrid = (room) =>
-  room.rule !== 'stock' || room.kits.some(Boolean) || room.cars.some(newCar)
+// Count reserved seats even while disconnected. Grid 1 supports the original
+// garage, 2 adds Balanced and four cars, 3 adds project cars and staged parts.
+const gridVersion = (m) => (m.byo === 1 ? ([2, 3].includes(m.grid) ? m.grid : 1) : 0)
+const commonGrid = (room) =>
+  room.tokens.reduce((v, token, i) => (token ? Math.min(v, room.grid[i]) : v), 3)
+const admitsCar = (id, grid) => Club.raceNightCar(id, grid >= 2, grid >= 3)
+function requiredGrid(rule, cars, kits, limit) {
+  // Matched races can hide an individual pick behind the host's model.
+  if (limit || cars.some(Club.isUsed) || kits.some((k) => k && (k.levels || Club.isUsed(k.id))))
+    return 3
+  if (
+    rule === 'balanced' ||
+    cars.some((id) => !admitsCar(id, 1)) ||
+    kits.some((k) => k && !admitsCar(k.id, 1))
+  )
+    return 2
+  return rule !== 'stock' || kits.some(Boolean) ? 1 : 0
+}
+const customGrid = (room) => requiredGrid(room.rule, room.cars, room.kits, room.limit) > 0
+// Compare final ratings reconstructed from the submitted part IDs. A driver
+// can stage an over-limit car, but the room cannot ready or reserve a start.
+const overLimit = (room) =>
+  room.cars.map(
+    (id, i) =>
+      !!(room.limit && room.tokens[i] && CrewKit.car(id, room.kits[i], 'tuned').rating > room.limit)
+  )
 
 function resetSeries(room, cup = !!room.cup) {
   room.race = referee(room.size)
@@ -81,6 +99,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
   const cupReady = (room) =>
     room.peers.every((peer, i) => !room.tokens[i] || (entrants.has(peer) && compatible.has(peer)))
   function broadcast(room, now, joining = false) {
+    const grid = commonGrid(room)
     const data = {
       type: 'state',
       now,
@@ -89,14 +108,19 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
       online: room.peers.map(Boolean),
       occupied: room.tokens.map(Boolean),
       cars: selectedCars(room),
-      byo: supportsKits(room),
-      grid: supportsGrid(room) ? 2 : 1,
+      byo: grid >= 1,
+      grid: Math.max(1, grid),
       revision: room.revision,
       rule: room.rule,
       votes: [...room.votes],
       track: selectedRoad(room),
       blackpine: sameHandling(room) ? blackpine : null,
       traffic: room.traffic,
+    }
+    if (grid < 3) delete data.raceLimit
+    else {
+      data.limit = room.limit
+      if (data.phase !== 'running') data.over = overLimit(room)
     }
     // Share the full roster on launch, on reconnect and occasionally to
     // recover if a busy socket dropped the launch packet. Keep the normal
@@ -150,6 +174,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
     // a personal entry with a loaner or let it carry separate tune values.
     const fields = Object.keys(m).filter((k) => !['type', 'round', 'revision'].includes(k))
     if (fields.length !== 1) return
+    const grid = commonGrid(room)
     if (m.format !== undefined) {
       if (seat !== 0 || m.round !== state.round || m.revision !== room.revision) return
       if (m.format === 'cup' && !room.cup && cupReady(room)) resetSeries(room, true)
@@ -160,24 +185,36 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
     } else if (room.cup && (room.cup.complete || room.cup.interrupted || m.round !== state.round))
       return
     else if (m.kit !== undefined) {
-      if (!supportsKits(room)) return
+      if (!grid) return
       const kit = CrewKit.read(m.kit)
-      if ((m.kit !== null && !kit) || (kit && !Club.raceNightCar(kit.id, supportsGrid(room))))
+      if (
+        (m.kit !== null && !kit) ||
+        (kit && (!admitsCar(kit.id, grid) || (kit.levels && grid < 3)))
+      )
         return
       if (JSON.stringify(kit) === JSON.stringify(room.kits[seat])) return
       room.kits[seat] = kit
       if (kit) room.cars[seat] = kit.id
     } else if (m.rule !== undefined && !seat) {
-      if (!supportsKits(room) || !['matched', 'stock', 'tuned', 'balanced'].includes(m.rule)) return
-      if (m.rule === 'balanced' && !supportsGrid(room)) return
+      if (!grid || !['matched', 'stock', 'tuned', 'balanced'].includes(m.rule)) return
+      if (m.rule === 'balanced' && grid < 2) return
       if (room.rule === m.rule) return
       room.rule = m.rule
-    } else if (m.car !== undefined) {
+      room.explicitRule = true
+      room.limit = 0
+    } else if (m.limit !== undefined && !seat) {
       if (
-        !Club.raceNightCar(m.car, supportsGrid(room)) ||
-        (m.car === room.cars[seat] && !room.kits[seat])
+        grid < 3 ||
+        room.rule !== 'tuned' ||
+        m.round !== state.round ||
+        m.revision !== room.revision ||
+        !CrewKit.limits.includes(m.limit) ||
+        room.limit === m.limit
       )
         return
+      room.limit = m.limit
+    } else if (m.car !== undefined) {
+      if (!admitsCar(m.car, grid) || (m.car === room.cars[seat] && !room.kits[seat])) return
       room.cars[seat] = m.car
       room.kits[seat] = null
     } else if (m.vote !== undefined) {
@@ -234,7 +271,8 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
           room = {
             code,
             traffic: false,
-            rule: gridVersion(m) === 2 ? 'balanced' : 'stock',
+            rule: gridVersion(m) >= 2 ? 'balanced' : 'stock',
+            limit: 0,
             revision: 0,
             nextRoster: 0,
             created: now,
@@ -267,22 +305,26 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
           // Let an older browser join a fresh default lobby. Never silently
           // replace a driver's pick, change a race in progress or hand an
           // incompatible finish sheet to a returning driver.
-          if (gridVersion(m) < 2) {
-            const fresh =
-              !state.round && !found.kits.some(Boolean) && found.cars.every((id) => id === 'vesper')
-            if (found.rule === 'balanced' && fresh) found.rule = 'stock'
-            else if (
-              found.rule === 'balanced' ||
-              found.cars.some(newCar) ||
-              (m.token &&
-                (state.raceRule === 'balanced' ||
-                  state.raceCars.some(newCar) ||
-                  state.raceKits.some((kit) => kit && newCar(kit.id))))
+          const grid = gridVersion(m)
+          const fresh =
+            !state.round &&
+            !found.explicitRule &&
+            !found.kits.some(Boolean) &&
+            found.cars.every((id) => id === 'vesper')
+          const rule = grid < 2 && found.rule === 'balanced' && fresh ? 'stock' : found.rule
+          const required = Math.max(
+            requiredGrid(rule, found.cars, found.kits, found.limit),
+            m.token
+              ? requiredGrid(state.raceRule, state.raceCars, state.raceKits, state.raceLimit)
+              : 0
+          )
+          if (required > grid)
+            return reject(
+              required === 1
+                ? 'This room uses Bring Your Own. Reload the latest Race Night invitation.'
+                : 'This grid needs the latest Race Night. Reload the game to join.'
             )
-              return reject('This grid needs the latest Race Night. Reload the game to join.')
-          }
-          if (m.byo !== 1 && customGrid(found))
-            return reject('This room uses Bring Your Own. Reload the latest Race Night invitation.')
+          found.rule = rule
           // Rematch scores and the previous finish belong to this roster.
           // A returning driver takes the token branch and keeps both.
           if (!m.token) resetSeries(found)
@@ -342,6 +384,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
         )
           return
         if (selectedRoad(room) === 1 && !sameHandling(room)) return
+        if (room.limit && overLimit(room).some(Boolean)) return
         if (state.ready[seat]) room.race.abandon(seat, now)
         else if (
           beforeStart &&
@@ -357,6 +400,7 @@ export function raceRooms({ clock, invite, token, send, address, qr, share, befo
             cars: selectedCars(room),
             kits: room.kits,
             rule: room.rule,
+            limit: room.limit,
             track: selectedRoad(room),
             traffic: room.traffic,
           })

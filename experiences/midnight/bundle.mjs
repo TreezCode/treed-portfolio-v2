@@ -168,7 +168,7 @@ export async function bundleMidnight({
   if (release && !offline && !online) {
     const title = 'Midnight Motor Club | Free browser racing game'
     const description =
-      'Start with a used car, build your garage and race five roads. Try all eleven cars in Quick Play.' +
+      'Start with a used car, build your garage and race five roads. Try all sixteen cars in Quick Play.' +
       (turnstileKey
         ? ' Host or join a private Race Night for 2–4 drivers.'
         : rooms

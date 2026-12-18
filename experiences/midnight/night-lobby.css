@@ -806,3 +806,303 @@
     padding-block: 1px;
   }
 }
+/* A pair of rows reads like one tuning sheet. Gaps and slashes keep each
+   segment legible against a custom paint color. */
+#liveRoom #nightLimit {
+  margin-top: 0.5em;
+}
+#liveRoom #nightLimit .nightSet button[aria-pressed='true'] {
+  color: var(--aqua);
+  background: #a2f3ff10;
+}
+#liveRoom.nightClub #liveGrid .nightSlot .nightScore {
+  font: 900 italic 1em/1 Arial;
+  color: var(--lime);
+  margin-left: 0.45em;
+  border-left: 1px solid #a3bde666;
+  padding-left: 0.45em;
+}
+#liveRoom.nightClub #liveGrid .nightOver i,
+#liveRoom.nightClub #liveGrid .nightOver .nightScore,
+#liveRoom.nightClub #liveStatus.nightAlert {
+  color: #ffb48a;
+}
+#liveRoom.nightClub #liveGrid .nightOver {
+  border-left-color: #ff8857;
+}
+#liveRoom #liveGrid .nightBuild {
+  margin: 0 0 3px;
+  grid-column: 2/-1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px 10px;
+  font: 700 clamp(11px, 0.83vw, 13px)/1 Arial;
+}
+#liveRoom .nightBuild dt {
+  grid-row: 1;
+  color: #ced7f0;
+}
+#liveRoom .nightBuild dd,
+#kitParts.kitStages span::before {
+  --stop: calc(var(--stage) * 100% / 3);
+  display: block;
+  height: 5px;
+  margin: 0;
+  overflow: hidden;
+  text-indent: -100vw;
+  transform: skew(-20deg);
+  background: linear-gradient(90deg, currentColor var(--stop), #515b73 var(--stop));
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 calc(100% / 3 - 2px),
+    transparent calc(100% / 3 - 2px) calc(100% / 3)
+  );
+}
+#liveRoom .nightBuild dd {
+  grid-row: 2;
+}
+@media (orientation: portrait), (max-height: 700px), (max-width: 1000px) {
+  #liveRoom #liveGrid .nightBuild {
+    gap: 3px 5px;
+    font-size: 11px;
+  }
+  #liveRoom #liveGrid .nightBuild dd {
+    height: 4px;
+  }
+  #liveRoom.nightClub:has(#nightLimit:not([hidden])) #nightHint {
+    display: none;
+  }
+}
+@media (max-width: 385px), (orientation: landscape) and (max-width: 740px) {
+  #liveRoom #liveGrid .nightBuild {
+    grid-column: 1/-1;
+    font-size: 10px;
+  }
+  #liveRoom #nightLimit .nightSet {
+    gap: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #liveRoom #nightLimit {
+    margin-top: 4px;
+  }
+}
+/* Keep each stage column aligned in three- and four-seat rooms. All
+   drivers share the same labels, even when the first car has no parts. */
+#liveRoom.nightTuned.nightPack #liveGrid .nightSlot + .nightSlot .nightBuild dt {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#liveRoom.nightTuned.nightPack #liveGrid .nightSlot + .nightSlot .nightBuild dd {
+  grid-row: 1;
+}
+#liveRoom.nightTuned.nightPack #liveGrid .nightSlot {
+  min-height: min(46px, var(--row));
+  row-gap: 4px;
+}
+#liveRoom.nightTuned.nightPack #liveGrid .nightSlot.vacant {
+  min-height: min(36px, calc(var(--row) * 0.74));
+}
+#liveRoom.nightTuned.nightPack:has(#nightLimit:not([hidden])) #nightHint {
+  display: none;
+}
+@media (orientation: landscape) and (min-height: 541px) {
+  #liveRoom.nightTuned.nightPack {
+    --gap: clamp(6px, 1dvh, 12px);
+  }
+  #liveRoom.nightTuned.nightPack #liveTitle {
+    font-size: min(3.8vw, 6.1dvh, 52px);
+  }
+  #liveRoom.nightTuned.nightPack .nightSet button {
+    min-height: clamp(34px, 5dvh, 46px);
+  }
+  #liveRoom.nightTuned.nightPack .nightPick {
+    min-height: clamp(47px, 7dvh, 67px);
+  }
+}
+@media (orientation: landscape) and (max-height: 710px) and (min-height: 541px) {
+  #liveRoom.nightTuned:has(#nightLimit:not([hidden])) #nightHint {
+    display: none;
+  }
+  #liveRoom.nightTuned {
+    --gap: 6px;
+    --row: 42px;
+    inset-block: 1dvh;
+  }
+  #liveRoom.nightTuned .nightSet button {
+    min-height: 35px;
+  }
+  #liveRoom.nightTuned .nightPick {
+    min-height: 45px;
+  }
+  #liveRoom.nightTuned #liveTitle {
+    font-size: 36px;
+  }
+  #liveRoom.nightTuned #nightRules .nightSet {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #liveRoom.nightTuned #nightRules .nightSet > div {
+    flex: 1;
+    margin: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #liveRoom.nightTuned.nightPack {
+    --gap: 3px;
+    inset-block: 1dvh;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot {
+    padding-block: 2px;
+    row-gap: 2px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightBuild {
+    margin-bottom: 1px;
+  }
+  #liveRoom.nightTuned.nightPack #nightRules {
+    position: absolute;
+    right: 6px;
+    top: max(56px, calc(4dvh + 46px));
+    width: var(--rest);
+    grid-template-columns: 1fr;
+    gap: 4px;
+    text-shadow: 0 1px 7px #0b0d21;
+  }
+  #liveRoom.nightTuned.nightPack #nightRules .nightSet small {
+    width: 55px;
+  }
+  #liveRoom.nightTuned.nightPack:has(#liveInvite[hidden]) #nightLimit {
+    position: absolute;
+    right: 6px;
+    width: var(--rest);
+    top: max(132px, calc(4dvh + 122px));
+    margin: 0;
+  }
+  #liveRoom.nightTuned.nightPack :is(#nightLimit, #nightRules) .nightSet {
+    gap: 6px;
+  }
+  #liveRoom.nightTuned.nightPack #nightLimit small {
+    width: 55px;
+    text-shadow: 0 1px 7px #0b0d21;
+  }
+  #liveRoom.nightTuned.nightPack #nightLimit .nightSet button {
+    font-size: 12px;
+  }
+  #liveRoom.nightTuned.nightPack .nightSet > div {
+    background-color: #090e23fa;
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  #liveRoom.nightTuned {
+    --board: 51vw;
+    --gap: 2px;
+    inset-block: 1px;
+  }
+  #liveRoom.nightTuned #liveGrid .nightSlot {
+    row-gap: 2px;
+  }
+  #liveRoom.nightTuned #nightRules {
+    top: 56px;
+  }
+  #liveRoom.nightTuned #liveInvite {
+    margin-bottom: 71px;
+    padding: 4px;
+  }
+  #liveRoom.nightTuned #liveQR {
+    width: 70px;
+  }
+  #liveRoom.nightTuned #liveInvite strong {
+    display: none;
+  }
+  #liveRoom.nightTuned:has(#nightSetup:not([hidden])) .nightFinish {
+    bottom: 4px;
+  }
+  #liveRoom.nightTuned #liveStatus {
+    font-size: 12px;
+  }
+  #liveRoom.nightTuned.nightPack:has(#liveInvite[hidden]) #nightLimit {
+    top: 126px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  #liveRoom.nightTuned.nightPack {
+    --gap: 3px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot {
+    row-gap: 2px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightBuild {
+    margin-bottom: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  #liveRoom.nightTuned.nightPack #nightRules {
+    top: 54px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot {
+    min-height: 26px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot.vacant {
+    min-height: 22px;
+  }
+  #liveRoom.nightTuned.nightPack .nightPole {
+    padding-top: 1px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid {
+    gap: 2px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightBuild {
+    margin: 0;
+    row-gap: 2px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot {
+    padding-block: 1px;
+    row-gap: 1px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot strong {
+    font-size: 12px;
+    line-height: 1;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot small {
+    margin-top: 0;
+  }
+  #liveRoom.nightTuned.nightPack {
+    --gap: 2px;
+    inset-block: 1px;
+    padding-block: 2px;
+  }
+  #liveRoom.nightTuned.nightClub #liveQR {
+    width: 60px;
+  }
+  #liveRoom.nightTuned.nightClub #liveInvite {
+    margin-bottom: 73px;
+    padding: 3px;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  #liveRoom.nightTuned.nightPack {
+    inset-block: 57px 3px;
+    padding-block: 3px;
+  }
+  #liveRoom.nightTuned.nightPack .nightPick {
+    min-height: 38px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid {
+    gap: 2px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot {
+    min-height: 28px;
+    row-gap: 1px;
+    padding-block: 1px;
+  }
+  #liveRoom.nightTuned.nightPack #liveGrid .nightSlot strong {
+    font-size: 12px;
+  }
+  #liveRoom.nightTuned.nightPack .nightPole {
+    padding-top: 1px;
+  }
+}

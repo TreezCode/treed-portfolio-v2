@@ -261,7 +261,7 @@ window.Clubhouse = ((endpoint, sitekey) => {
     const headers = {
       'X-Race-Action': action,
       'X-Race-BYO': '1',
-      'X-Race-Grid': '2',
+      'X-Race-Grid': '3',
       'X-Blackpine-Version': String(GhostTape.version(1)),
     }
     if (action === 'host') {

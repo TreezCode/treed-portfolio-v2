@@ -47,6 +47,7 @@ export function referee(size = 2) {
   let raceCars = Array(size).fill('vesper')
   let raceKits = Array(size).fill(null)
   let raceRule = 'stock'
+  let raceLimit = 0
   let raceTrack = 3
   let raceTraffic = false
   let field = null
@@ -67,6 +68,7 @@ export function referee(size = 2) {
         raceCars = [...setup.cars]
         raceKits = raceCars.map((_, i) => CrewKit.read(setup.kits?.[i]))
         raceRule = setup.rule || 'stock'
+        raceLimit = raceRule === 'tuned' ? setup.limit || 0 : 0
         raceTrack = setup.track
         raceTraffic = setup.traffic
       }
@@ -172,8 +174,15 @@ export function referee(size = 2) {
       raceTraffic,
       raceCars: [...raceCars],
       raceRule,
+      raceLimit,
       raceKits: raceKits.map(
-        (kit) => kit && { ...kit, style: { ...kit.style }, parts: [...kit.parts] }
+        (kit) =>
+          kit && {
+            ...kit,
+            style: { ...kit.style },
+            parts: [...kit.parts],
+            ...(kit.levels && { levels: { ...kit.levels } }),
+          }
       ),
       ready: [...readyFlags],
       players: players.map(({ tick, car, controls, dnf }) => ({

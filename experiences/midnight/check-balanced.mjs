@@ -12,8 +12,8 @@ const finish = process.argv.includes('--finish')
 const key = 'treehouse:midnight:drivers:v1:'
 const report = { finish, runs: [], errors: [] }
 const capture = (page, name) => page.screenshot({ path: dir + '/' + name + '.jpg', quality: 92 })
-const ids = Club.cars.map((car) => car.id)
-assert.equal(ids.length, 11)
+const ids = Club.roster.map((car) => car.id)
+assert.equal(ids.length, 16)
 
 // Unlock the same four cars in both test garages. Use the actual sale and
 // workshop rules so the imported file must pass the v4 journey checks.
@@ -111,7 +111,7 @@ async function player(browser, seat, phoneHost) {
       )
         report.errors.push('Unexpected private fields from seat ' + seat)
       const m = JSON.parse(payload)
-      if (['create', 'join'].includes(m.type) && (m.grid !== 2 || m.byo !== 1))
+      if (['create', 'join'].includes(m.type) && (m.grid !== 3 || m.byo !== 1))
         report.errors.push('Missing grid capabilities')
       if (m.kit) peer.kits.push(m.kit)
     })
@@ -163,7 +163,7 @@ async function share(peer, save, fromFile, prefix) {
 
 function verify(packet, rule, picks, kits, track) {
   const cars = rule === 'matched' ? picks.map(() => picks[0]) : picks
-  assert.equal(packet.grid, 2)
+  assert.equal(packet.grid, 3)
   assert.equal(packet.raceRule, rule)
   assert.equal(packet.raceTrack, track)
   assert.deepEqual(packet.raceCars, cars)

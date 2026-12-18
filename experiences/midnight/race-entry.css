@@ -396,3 +396,224 @@
     font-size: 13px;
   }
 }
+#kitParts.kitStages {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+#kitParts.kitStages span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 2px;
+}
+#kitParts.kitStages span::before {
+  grid-row: 2;
+  grid-column: 1/-1;
+  width: 100%;
+}
+#kitParts.kitStages b {
+  letter-spacing: 0.04em;
+}
+#nightEntry #kitRule.kitOver,
+#kitRating.kitOver {
+  color: #ffaf8c;
+}
+@media (max-width: 710px), (max-height: 540px) {
+  #kitParts.kitStages {
+    gap: 7px;
+  }
+  #kitParts.kitStages span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px), (orientation: landscape) and (max-width: 710px) {
+  #kitParts.kitStages span {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
+@media (orientation: portrait) and (max-width: 710px) {
+  #stage #nightEntry #kitForm {
+    padding-block: 12px;
+    row-gap: 9px;
+  }
+}
+@media (orientation: portrait) and (max-height: 800px) {
+  #stage #nightEntry #kitForm {
+    padding-block: 9px;
+    row-gap: 7px;
+  }
+  #stage #nightEntry .kitFields {
+    gap: 7px;
+  }
+  #nightEntry .kitFields label {
+    gap: 3px;
+    font-size: 13px;
+  }
+  #nightEntry :is(input, select) {
+    height: 40px;
+  }
+  #nightEntry .kitPhoto {
+    aspect-ratio: 2.3;
+  }
+  #nightEntry button {
+    min-height: 40px;
+  }
+  #nightEntry #kitGuide {
+    padding-top: 5px;
+  }
+  #nightEntry #kitParts {
+    margin-block: 7px;
+  }
+}
+@media (orientation: portrait) and (max-height: 689px) {
+  #nightEntry .kitActions {
+    position: sticky;
+    bottom: 0;
+    padding-block: 7px;
+    background: #0b0e20f9;
+    box-shadow: 0 0 18px #0b0e20;
+  }
+  #nightEntry {
+    scroll-padding-bottom: 66px;
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  #kitParts.kitStages span {
+    font-size: 10px;
+  }
+  #nightEntry #kitRule {
+    font-size: 11px;
+  }
+}
+.kitAdvice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#nightEntry #kitRevert {
+  flex: none;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 10px;
+  color: var(--aqua, #a6efff);
+  background: #101d35;
+}
+#nightEntry #kitParts.kitAdjust {
+  gap: 7px;
+  margin-bottom: 6px;
+}
+#kitParts.kitAdjust span {
+  position: relative;
+  align-content: center;
+  min-height: 44px;
+  gap: 5px;
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+#kitParts.kitAdjust span.canTune {
+  box-shadow: inset 0 0 0 1px #46516b;
+  background: #202643;
+}
+#kitParts.kitAdjust .canTune:is(:hover, :focus-within) {
+  box-shadow: inset 0 0 0 2px var(--aqua, #a6efff);
+}
+#kitParts .canTune b::after {
+  content: '';
+  display: inline-block;
+  vertical-align: 0.25em;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#nightEntry #kitParts.kitAdjust select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+@media (orientation: portrait) and (max-width: 710px),
+  (orientation: landscape) and (max-height: 540px) {
+  #kitParts.kitAdjust span {
+    min-height: 36px;
+    padding: 5px 6px;
+    font-size: 12px;
+    column-gap: 2px;
+  }
+  #nightEntry #kitParts.kitAdjust {
+    margin-block: 6px;
+    gap: 5px;
+  }
+  #nightEntry #kitRevert {
+    min-height: 33px;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
+@media (orientation: portrait) and (max-width: 379px),
+  (orientation: landscape) and (max-width: 710px) {
+  #kitParts.kitAdjust span {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  #kitParts .canTune b::after {
+    margin-left: 4px;
+    width: 4px;
+    height: 4px;
+  }
+  #nightEntry .kitAdvice p {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-width: 645px) {
+  #kitParts.kitAdjust span {
+    min-height: 30px;
+    font-size: 10px;
+    padding-block: 3px;
+  }
+  #kitParts .canTune b::after {
+    display: none;
+  }
+  #nightEntry .kitPhoto {
+    aspect-ratio: 1.85;
+  }
+  #nightEntry #kitRule {
+    font-size: 11px;
+  }
+}
+@media (orientation: portrait) and (max-height: 850px) {
+  #nightEntry .kitFields {
+    gap: 7px;
+  }
+  #nightEntry .kitPhoto {
+    aspect-ratio: 2.2;
+  }
+}
+@media (orientation: landscape) and (min-width: 646px) and (max-height: 415px) {
+  #nightEntry:has(.kitAdjust) .kitPhoto {
+    aspect-ratio: 2.29;
+  }
+}
+@media (orientation: portrait) and (max-height: 752px) {
+  #nightEntry .kitFields label {
+    font-size: 13px;
+    gap: 3px;
+  }
+  #nightEntry .kitFields {
+    gap: 5px;
+  }
+  #nightEntry .kitPhoto {
+    aspect-ratio: 2.4;
+  }
+  #nightEntry #kitGuide {
+    font-size: 12px;
+  }
+  #nightEntry #kitForm {
+    padding-block: 7px;
+  }
+}

@@ -1,6 +1,6 @@
 # Release 26 · Built, Not Bought
 
-Local playtest in the [Rivals and builds](RIVALRY.md) line of development. The used lot is part of the Career dealership. The workshop takes over after the Rookie Cup. Keep the family preview and production on their current builds until this garage has had its own review.
+[Street Proven](STREET_PROVEN.md) adds multiplayer support for these builds. The notes below describe the original local playtest in the [Rivals and builds](RIVALRY.md) line of development. The used lot is part of the Career dealership. The workshop takes over after the Rookie Cup. Keep the family preview and production on their current builds until this garage has had its own review.
 
 ## Get behind the wheel
 

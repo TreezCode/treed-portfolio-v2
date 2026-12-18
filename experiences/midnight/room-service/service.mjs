@@ -106,11 +106,12 @@ export function createRaceService({ siteOrigin, secondaryOrigin = '', clock = Da
       use.until = Math.max(use.until, use.retry)
     }
     if (passes.size >= 18 || peers.size >= 18) return full()
+    const grid = request.headers.get('X-Race-Grid')
     const grant = {
       kind,
       until: now + 15000,
       byo: request.headers.get('X-Race-BYO') === '1' ? 1 : null,
-      grid: request.headers.get('X-Race-Grid') === '2' ? 2 : null,
+      grid: grid === '3' || grid === '2' ? Number(grid) : null,
       blackpine:
         request.headers.get('X-Blackpine-Version') === String(GhostTape.version(1))
           ? GhostTape.version(1)

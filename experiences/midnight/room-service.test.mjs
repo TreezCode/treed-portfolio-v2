@@ -313,7 +313,7 @@ test('The same grid version is required to join and reclaim a Tern in a Balanced
   assert.equal(host.state.rule, 'balanced')
   const invite = invited(host.seat)
   host.message(JSON.stringify({ type: 'choose', car: 'tern' }))
-  for (const version of [undefined, '1', '2, 1', '3']) {
+  for (const version of [undefined, '1', '2, 1', '4', '03', '3, 2']) {
     const old = await m.connect('join', invite, '1', version)
     assert.equal(old.closed, 1008)
     assert.match(old.error.message, /Reload/)

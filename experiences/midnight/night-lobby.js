@@ -4,9 +4,10 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
   const $ = (id) => document.getElementById(id)
   const room = $('liveRoom')
   const { tracks, getCar } = Club
-  const catalog = (extended) => Club.cars.filter((c) => Club.raceNightCar(c.id, extended))
-  let models = catalog(false)
-  let extended = false
+  const catalog = (grid) =>
+    Club.roster.filter((c) => Club.raceNightCar(c.id, grid >= 2, grid === 3))
+  let gridVersion = 1
+  let models = catalog(gridVersion)
   const density = { off: false, light: true, busy: 'busy', rush: 'rush' }
   const road = (track, lane) =>
     track === 3
@@ -36,9 +37,9 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
       ${arrow('Next', 'Next', '7 3 14 10 7 17')}
     </div>`
   }
-  function group(label, attr, values) {
+  function group(label, attr, values, format = (v) => (typeof v === 'string' ? titleCase(v) : v)) {
     return `<div role="group" aria-label="${label}" class="nightSet"><small>${label}</small>
-        <div>${values.map((v) => `<button type="button" data-${attr}="${v}">${typeof v === 'string' ? titleCase(v) : v}</button>`).join('')}</div></div>`
+        <div>${values.map((v) => `<button type="button" data-${attr}="${v}">${format(v)}</button>`).join('')}</div></div>`
   }
   // Bind to fixed nodes so a periodic state update never steals input focus
   // or closes a native picker on a phone.
@@ -66,6 +67,7 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
       </div>
       <div id="nightClass" hidden>
         ${group('Cars', 'rule', ['balanced', 'stock', 'matched', 'tuned'])}
+        <div id="nightLimit" hidden>${group('Rating limit', 'limit', CrewKit.limits, (v) => v || 'Open')}</div>
         <p id="nightHint"></p>
       </div>
       <div class="nightSelect">
@@ -141,6 +143,9 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
   const sizes = room.querySelectorAll('[data-size]')
   const densities = room.querySelectorAll('[data-density]')
   const rules = room.querySelectorAll('[data-rule]')
+  const limits = room.querySelectorAll('[data-limit]')
+  for (const button of limits)
+    button.onclick = () => choose({ limit: Number(button.dataset.limit) })
   for (const button of sizes) button.onclick = () => choose({ size: Number(button.dataset.size) })
   for (const button of densities)
     button.onclick = () => choose({ traffic: density[button.dataset.density] })
@@ -158,29 +163,43 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
     tern: 'Quick turn-in',
     relay: 'Long gears',
     meridian: 'High-speed grip',
+    velt: 'Short gears',
+    pax: 'Quick launch',
+    strata: 'Steady exits',
+    caldera: 'Loose on boost',
+    kite: 'Sharp steering',
   }
   function garage(state, seat) {
     const { byo, rule, kits, cars } = state
     // Only rebuild the native picker on a grid change, never on a heartbeat.
-    const expanded = state.grid === 2
-    if (extended !== expanded) {
-      extended = expanded
-      models = catalog(extended)
+    if (gridVersion !== state.grid) {
+      gridVersion = state.grid
+      models = catalog(gridVersion)
       loaner.replaceChildren(...models.map((car) => new Option(car.name, car.id)))
     }
     room.classList.toggle('nightClub', !!byo)
+    room.classList.toggle('nightTuned', gridVersion === 3 && rule === 'tuned')
+    room.classList.toggle('nightPack', state.size > 2)
     $('nightGarage').hidden = $('nightClass').hidden = !byo
     if (byo) {
       $('nightClass').firstElementChild.hidden = seat !== 0
       for (const b of rules) {
-        b.hidden = b.dataset.rule === 'balanced' && !extended
+        b.hidden = b.dataset.rule === 'balanced' && gridVersion < 2
         b.setAttribute('aria-pressed', String(b.dataset.rule === rule))
       }
+      const tuned = rule === 'tuned'
+      const street = gridVersion === 3
+      $('nightLimit').hidden = !street || !tuned || seat !== 0
+      for (const b of limits)
+        b.setAttribute('aria-pressed', String(Number(b.dataset.limit) === state.limit))
       const text = {
         balanced: 'Even pace · Upgrades off · ' + handling[cars[seat]],
         stock: 'Any car, stock performance. Keep your look.',
         matched: 'Same stock ' + getCar(cars[0]).name + ', your own colors.',
-        tuned: 'Garage upgrades count. Loaners stay stock.',
+        tuned: street
+          ? (seat ? (state.limit ? 'Rating limit ' + state.limit + ' · ' : 'Open · ') : '') +
+            'Garage upgrades count. Loaners stay stock.'
+          : 'Older room · Original cars and Stage I parts only.',
       }
       put($('nightHint'), (seat ? titleCase(rule) + ' · ' : '') + text[rule])
     }
@@ -221,7 +240,8 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
           : upgrades
             ? upgrades + (upgrades === 1 ? ' part' : ' parts')
             : 'Stock'
-      return { ...driver, setup: getCar(id).name + ' · ' + setup }
+      const build = state.grid === 3 && rule === 'tuned' ? RaceEntry.parts(id, kit) : null
+      return { ...driver, build, setup: getCar(id).name + (build ? '' : ' · ' + setup) }
     })
   }
   const duplicate = (drivers, index) =>
@@ -233,6 +253,26 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
     if (text) element.textContent = text
     return element
   }
+  function rating(value) {
+    const score = node('sup', String(value))
+    score.className = 'nightScore'
+    score.setAttribute('aria-label', 'Rating ' + value)
+    score.title = 'Rating ' + value
+    return score
+  }
+  function gauges(driver) {
+    const line = node('dl')
+    line.className = 'nightBuild'
+    for (const { name, short, level, stage } of driver.build) {
+      const item = node('dt', short)
+      const mark = node('dd', level ? 'Stage ' + stage : 'Stock')
+      mark.style.setProperty('--stage', level)
+      item.title = mark.title = name + ' · ' + mark.textContent
+      item.setAttribute('aria-label', name)
+      line.append(item, mark)
+    }
+    return line
+  }
   function grid(state, seat, result, drivers, next) {
     const { size, occupied, online: here, ready: confirmed, votes, wins } = state
     const order = Array.from({ length: size }, (_, i) => i)
@@ -243,6 +283,7 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
       const raced = result || occupied[i]
       const driver = drivers[i]
       const color = raced ? driver.paint : '#93a6cd'
+      const over = !!state.over?.[i] && occupied[i]
       const n = result ? state.places[i] : i + 1
       const number = n ? String(n).padStart(2, '0') : '×'
       const label = raced ? driver.name : 'Open seat'
@@ -252,11 +293,13 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
           : 'Waiting'
         : !here[i]
           ? 'Rejoining'
-          : confirmed[i]
-            ? 'Ready'
-            : result
-              ? ''
-              : 'Joined'
+          : over
+            ? 'Over limit'
+            : confirmed[i]
+              ? 'Ready'
+              : result
+                ? ''
+                : 'Joined'
       const win = state.cup
         ? state.cup.points[i] + ' pts'
         : wins[i] === 1
@@ -275,6 +318,7 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
       const row = node('div')
       row.setAttribute('role', 'listitem')
       row.className = 'nightSlot' + (!raced ? ' vacant' : me ? ' personal' : '')
+      row.classList.toggle('nightOver', over)
       row.style.setProperty('--paint', color)
       const name = node('strong')
       name.append(node('bdi', label))
@@ -282,13 +326,16 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
         if (driver.number) name.append(node('sup', ' #' + driver.number))
         if (result && duplicate(drivers, i)) name.append(' · Seat ' + (i + 1))
         if (me) name.append(' · You')
-        name.append(node('small', driver.setup || c?.name))
+        const model = node('small', driver.setup || c?.name)
+        if (driver.build) model.append(rating(driver.rating))
+        name.append(model)
       }
       const flag = node('i', status)
       if (confirmed[i] && here[i]) flag.className = 'locked'
       row.append(node('b', number), name, node('span', raced ? choice : ''), flag)
+      if (result) row.append(node('em', win))
+      if (raced && driver.build) row.append(gauges(driver))
       if (result) {
-        row.append(node('em', win))
         // A new choice belongs to the rematch. Never relabel a finish
         // with a driver's new name or a different car.
         if (
@@ -303,6 +350,7 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
             'small',
             'Next · ' + d.name + (d.number ? ' #' + d.number : '') + ' · ' + d.setup
           )
+          if (d.build) detail.append(rating(d.rating))
           detail.className = 'nightNext'
           row.append(detail)
         }
@@ -415,6 +463,34 @@ window.NightLobby = function ({ choose, ready, back, seats, time, online, edit }
     put(start, confirmed[seat] ? 'Cancel ready' : result ? 'Rematch' : 'Ready')
     put($('liveBack'), host ? 'Close room' : 'Leave room')
     tour.sync({ state, seat, drivers, lost, status, full })
+    // Cap changes also apply between championship heats. Give the next
+    // grid priority over the cup's ordinary ready prompt, never the podium.
+    const above = state.over?.findIndex(Boolean) ?? -1
+    const blocked = !lost && !incompatible && !start.hidden && above >= 0
+    $('liveStatus').classList.toggle('nightAlert', blocked)
+    if (blocked) {
+      start.disabled = true
+      const who = state.over[seat] ? seat : above
+      const diff = next[who].rating - state.limit
+      const canTrim = Club.getCar(next[who].id).rating <= state.limit
+      put(
+        $('liveStatus'),
+        who === seat
+          ? 'You’re ' +
+              diff +
+              ' over. ' +
+              (canTrim
+                ? 'Lower a stage in My garage.'
+                : 'Choose a car rated ' + state.limit + ' or less.')
+          : driverLabel(next, who) +
+              ' is ' +
+              diff +
+              ' over the ' +
+              state.limit +
+              ' limit.' +
+              (host ? ' Raise the limit or wait for a change.' : '')
+      )
+    }
   }
   render.close = tour.close
   return render

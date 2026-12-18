@@ -9,12 +9,14 @@
     { name: 'Luna', paint: '#d995ff' },
     { name: 'Volt', paint: '#dcff5e' },
   ]
+  const limits = Object.freeze([0, 160, 210, 260])
+  const level = (kit, key) => kit?.levels?.[key] ?? (kit?.parts?.includes(key) ? 1 : 0)
   const keys = ['id', 'name', 'number', 'paint', 'plate', 'style', 'parts']
   const object = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
   function read(input) {
     if (
       !object(input) ||
-      Object.keys(input).length !== keys.length ||
+      Object.keys(input).length !== keys.length + Number(Object.hasOwn(input, 'levels')) ||
       !keys.every((key) => Object.hasOwn(input, key))
     )
       return null
@@ -23,7 +25,6 @@
     const name = club.alias(input.name)
     if (
       !model ||
-      club.isUsed(id) ||
       !name ||
       typeof number !== 'string' ||
       !/^(?:0[1-9]|[1-9]\d)$/.test(number) ||
@@ -40,21 +41,41 @@
       return null
     const fitted = club.parts.map((part) => part.id).filter((part) => parts.includes(part))
     if (fitted.length !== parts.length) return null
-    return { id, name, number, paint, plate, style: colors, parts: fitted }
+    const kit = { id, name, number, paint, plate, style: colors, parts: fitted }
+    // The garage is local. A room verifies a possible build, not ownership.
+    // Only the six part IDs cross the wire. Derive stats and ratings here.
+    if (Object.hasOwn(input, 'levels')) {
+      const levels = input.levels
+      if (!object(levels) || !Object.keys(levels).length) return null
+      const allowed = {}
+      for (const part of club.buildParts) {
+        const key = part.id
+        if (!Object.hasOwn(levels, key)) continue
+        const n = levels[key]
+        if (!Number.isInteger(n) || n < 1 || n > 3) return null
+        if (club.parts.includes(part) && (n === 1 || !fitted.includes(key))) return null
+        allowed[key] = n
+      }
+      if (Object.keys(allowed).length !== Object.keys(levels).length) return null
+      kit.levels = allowed
+    }
+    return kit
   }
 
   // Curate fields at the source, even for an imported save. No profile,
   // wallet, other car, career result or recording is attached to an entry.
-  function from(profile, slot, id) {
+  function from(profile, slot, id, street = false) {
     const item = profile.garage[id]
-    if (!item || !club.raceNightCar(id, true)) return null
+    if (!item || !club.raceNightCar(id, true, street)) return null
+    const levels = street && profile.builds?.levels?.[id]
     const { paint, plate, style } = club.spec(id, item)
     return read({
       id,
       paint,
       plate,
-      style,
+      style: club.appearance(style),
       parts: item.parts,
+      ...(levels ? { levels } : {}),
       name: club.driverName(profile, slot),
       number: profile.identity?.number || '0' + (slot + 1),
     })
@@ -77,17 +98,32 @@
     tern: [60.9, 73.5, 1.13, 1.1, 1.12],
     relay: [61.1, 74, 1.125, 1.08, 1.12],
     meridian: [61.1, 73.6, 1.135, 1.03, 1.13],
-    // Offline Underground duels only. Online admission uses raceNightCar.
-    velt: [60.9, 74, 1.13, 1.1, 1.12],
-    pax: [60.8, 73.9, 1.14, 1.12, 1.1],
+    // The five used cars share these normalized setups with Underground.
+    velt: [60.9, 74, 1.135, 1.085, 1.115],
+    pax: [60.8, 73.7, 1.125, 1.093, 1.1],
     strata: [61, 74, 1.13, 1.08, 1.11],
-    caldera: [61.1, 74.2, 1.125, 1.07, 1.09],
-    kite: [60.8, 73.6, 1.12, 1.15, 1.14],
+    caldera: [61.1, 74.05, 1.125, 1.082, 1.125],
+    kite: [60.85, 73.65, 1.125, 1.097, 1.14],
   }
   function car(id, kit, rule) {
-    const parts = rule === 'tuned' && kit?.id === id ? kit.parts : []
-    const result = club.spec(id, kit && { ...kit, parts })
-    if (kit) result.style.number = kit.number
+    const personal = kit?.id === id
+    // A matched race can assign a different model. Keep its driver colors,
+    // but never transfer power, gearing, aero or a custom stage to a loaner.
+    const result =
+      rule === 'tuned' && personal && kit.levels
+        ? club.builtSpec({
+            selected: id,
+            garage: { [id]: kit },
+            builds: { levels: { [id]: kit.levels } },
+          })
+        : club.spec(id, kit && { ...kit, parts: rule === 'tuned' && personal ? kit.parts : [] })
+    if (kit) {
+      result.style.number = kit.number
+      if (personal && club.isUsed(id)) {
+        const stage = Math.max(...club.buildParts.map((part) => level(kit, part.id)))
+        if (stage) result.style.stage = stage
+      }
+    }
     if (rule === 'balanced') {
       const [cruise, top, power, grip, braking] = balanced[id]
       Object.assign(result.tune, { cruise, top, power, grip, braking })
@@ -107,5 +143,5 @@
       plate: kit?.plate || seat.name.toUpperCase(),
     }
   }
-  root.CrewKit = { seats, read, from, car, driver }
+  root.CrewKit = { seats, limits, level, read, from, car, driver }
 })(typeof window === 'undefined' ? globalThis : window)

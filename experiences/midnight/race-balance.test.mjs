@@ -49,7 +49,7 @@ test('Balanced stays within one second across each fork and driving style after 
   assert.equal(rows.length, Club.tracks.length * 2 * 4)
   for (const { track, fork, style, field, spread, single, impacts } of rows) {
     const race = [track, fork, style, field[0].id, field.at(-1).id].join(' ')
-    assert.equal(field.length, Club.cars.length)
+    assert.equal(field.length, Club.roster.length)
     assert.equal(impacts, 0, race)
     assert.ok(spread <= 100, race + ' paired gap ' + spread / 100 + 's')
     assert.ok(single <= 125, race + ' single gap ' + single / 100 + 's')
@@ -60,7 +60,7 @@ test('Balanced stays within one second across each fork and driving style after 
     }
   }
   // A small advantage on one road should not decide a five-track series.
-  const means = Club.cars.map(
+  const means = Club.roster.map(
     ({ id }) =>
       rows.reduce((sum, row) => sum + row.field.find((car) => car.id === id).mean, 0) / rows.length
   )
