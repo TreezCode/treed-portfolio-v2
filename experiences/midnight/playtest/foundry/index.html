@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=4,viewport-fit=cover"
+    />
+    <title>Midnight Motor Club · The Foundry</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./workshop.css" />
+    <script src="./drive.js" defer></script>
+    <script src="./engine.js" defer></script>
+    <script type="module" src="./foundry.mjs"></script>
+  </head>
+  <body>
+    <main id="shop">
+      <header>
+        <div class="brand">
+          <b aria-hidden="true"><i></i><i></i><i></i></b> MIDNIGHT MOTOR CLUB
+        </div>
+        <div class="minor">THE FOUNDRY</div>
+        <button id="audio" aria-pressed="false">Sound off</button>
+      </header>
+      <section id="bay">
+        <div id="label">
+          <small id="index"></small>
+          <h1 id="name"></h1>
+          <span id="engine"></span>
+        </div>
+        <div id="angles">
+          <button id="rotate" title="Rotate car" aria-label="Rotate car">↻</button>
+          <button id="rear">Rear view</button>
+          <span>Drag to rotate</span>
+        </div>
+      </section>
+      <aside>
+        <div class="head"><strong>Tune</strong><small id="badge">STOCK</small></div>
+        <div class="choices" id="levels" aria-label="Upgrade package">
+          <button>Stock</button><button>I</button><button>II</button><button>III</button>
+        </div>
+        <p id="description"></p>
+        <section id="numbers" aria-live="polite"></section>
+        <div class="head"><strong>Test road</strong><small id="length"></small></div>
+        <div class="choices" id="courses" aria-label="Select course">
+          <button>Neon Harbor</button><button>Blackpine</button>
+        </div>
+        <button id="start">Drive <span id="drive"></span><span aria-hidden="true">↗</span></button>
+        <small id="local">Test builds only · Career cars stay unchanged.</small>
+      </aside>
+      <nav id="roster" aria-label="Select car"></nav>
+    </main>
+    <canvas id="world" aria-label="3D car preview. Drag to rotate."></canvas>
+    <div id="driveUI" hidden>
+      <div id="top">
+        <button id="pause" aria-label="Pause">Ⅱ</button>
+        <div id="roadTitle"><small id="track"></small><strong id="setup"></strong></div>
+        <div id="timing"><small>RUN TIME</small><strong id="clock"></strong></div>
+      </div>
+      <div id="progress"><b></b></div>
+      <div id="split"></div>
+      <div id="message" role="status"></div>
+      <div id="boost"></div>
+      <div id="speedo">
+        <strong id="kmh">0</strong><span>KM/H</span><small id="gear"></small><i id="rev"></i>
+      </div>
+      <div id="touch">
+        <div>
+          <button data-press="left" aria-label="Turn left">‹</button
+          ><button data-press="right" aria-label="Turn right">›</button>
+        </div>
+        <div>
+          <button data-press="brake">BRAKE</button><button data-press="drift">DRIFT</button>
+        </div>
+      </div>
+      <div id="controls">
+        ← → Steer &nbsp; · &nbsp; Space Drift &nbsp; · &nbsp; ↓ Brake &nbsp; · &nbsp; Auto throttle
+        &nbsp; · &nbsp; Esc Pause
+      </div>
+    </div>
+    <dialog id="result">
+      <small id="runName"></small>
+      <h2 id="headline"></h2>
+      <p id="verdict"></p>
+      <div id="breakdown"></div>
+      <button id="continue">Resume</button>
+      <button id="again">Run again</button><button id="exit">Change build</button>
+    </dialog>
+    <noscript>Enable JavaScript to load the workshop.</noscript>
+  </body>
+</html>
