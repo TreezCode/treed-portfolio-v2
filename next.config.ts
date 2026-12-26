@@ -33,7 +33,10 @@ function contentSecurityPolicy(game = false) {
 }
 
 const nextConfig: NextConfig = {
-  ...(preview ? { distDir: isDevelopment ? '.next/clubhouse' : 'build/clubhouse-next' } : {}),
+  // Local playtests use separate output. The Netlify adapter reads the standard .next build.
+  ...(preview && process.env.CONTEXT !== 'deploy-preview'
+    ? { distDir: isDevelopment ? '.next/clubhouse' : 'build/clubhouse-next' }
+    : {}),
   env: {
     NEXT_PUBLIC_MIDNIGHT_MODE: published ? 'public' : preview ? 'preview' : 'hidden',
     NEXT_PUBLIC_MIDNIGHT_LIVE: rooms ? '1' : '0',

@@ -6,6 +6,7 @@ import {
   KeeperPreview,
 } from '@/components/playground/PlaygroundPreviews'
 import PreviewStrip from '@/components/playground/PreviewStrip'
+import ArcadeLink from '@/components/portfolio/ArcadeLink'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowUpRight } from 'lucide-react'
@@ -71,8 +72,8 @@ export default function PlaygroundPage() {
         <p>
           {midnightPublished ? (
             <>
-              I gave a photo gallery gravity and the fireflies a game of their own. The keys by the
-              treehouse window start{' '}
+              I gave a photo gallery gravity and the fireflies a game of their own. The blue cabinet
+              in the treehouse takes you to{' '}
               <a className="whitespace-nowrap underline underline-offset-4" href={clubPath}>
                 Midnight Motor Club
               </a>
@@ -81,9 +82,9 @@ export default function PlaygroundPage() {
           ) : (
             'I gave a photo gallery gravity and the fireflies a game of their own. Then a little fox moved into the treehouse.'
           )}
-          <Link className="folio-text-link playground-arcade" href="/arcade" prefetch={false}>
+          <ArcadeLink className="folio-text-link playground-arcade">
             Enter Treehouse Arcade <ArrowUpRight size={18} />
-          </Link>
+          </ArcadeLink>
         </p>
       </header>
       <PreviewStrip>

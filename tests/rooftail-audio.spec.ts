@@ -288,3 +288,32 @@ test('the real flight score runs through landing, resolves and returns to Lanter
   expect(coda.at - flight.at).toBeCloseTo(flight.duration, 0)
   await expect(page.locator('#place')).toContainText('Lantern Row')
 })
+
+test('portrait leaves the route, controls and sound settings usable after rotation', async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  try {
+    await page.goto(url)
+    await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('#start')).toBeInViewport({ ratio: 1 })
+    await page.tap('#start')
+    await expect(page.locator('.postal .here')).toHaveAttribute('data-district', 'town')
+    await expect(page.locator('#frame > canvas')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Jump' })).toBeInViewport({ ratio: 1 })
+    await page.tap('#journal')
+    await expect(page.getByRole('button', { name: 'Back to game' })).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 568, height: 320 })
+    await expect(page.locator('.postal')).toBeHidden()
+    await page.tap('#pause')
+    await page.tap('#pauseMix')
+    await expect(page.getByRole('dialog', { name: 'Sound' })).toBeVisible()
+  } finally {
+    await page.close()
+  }
+})

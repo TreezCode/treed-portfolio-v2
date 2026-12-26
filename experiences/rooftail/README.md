@@ -29,7 +29,7 @@ Choose **Play adventure**. Head right along Lantern Row to Tansy the owl. She ha
 | Fullscreen | F where available |
 | Steer in flight | Up to climb and down to dive. Release to level out. |
 
-On a touchscreen, play in landscape. Hold the arrow buttons to move or jump. Tap » to dash. Tap the gold prompt near a neighbor or arch. The map button sits beside pause. During flight the controls change to climb, dive and dash.
+On a touchscreen, use the portrait control deck or turn sideways for a wider view. Hold the arrow buttons to move or jump. Tap » to dash. Tap the gold prompt near a neighbor or arch. The map button sits beside pause. During flight the controls change to climb, dive and dash.
 
 Use the map to revisit any place you've reached. A missing letter in the map opens a clue and a shortcut to the start of the route once you've visited it. The villagers have something for you if you finish the main delivery and return all three stray letters. Your postcard is a 2160 × 1440 PNG you can save from the map.
 

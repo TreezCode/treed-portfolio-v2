@@ -2,7 +2,7 @@ import { createPageMetadata } from '@/lib/metadata'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import PortalKeeper from '@/components/portal-keeper/PortalKeeper'
-import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
+import { GameStage } from '@/components/arcade/GameStage'
 import '@/components/portal-keeper/portal-keeper.css'
 
 export const metadata = createPageMetadata({
@@ -18,23 +18,19 @@ export const metadata = createPageMetadata({
 
 export default function PortalKeeperPage() {
   return (
-    <PortfolioShell active="playground">
+    <GameStage>
       <header className="keeper-intro folio-container">
-        <div>
-          <Link href="/arcade" className="keeper-back" prefetch={false}>
-            <ArrowLeft size={15} />
-            Back to the Arcade
-          </Link>
-          <h1>
-            The Portal <span>Keeper.</span>
-          </h1>
-        </div>
-        <div>
-          <p>
-            Six rooms lie between dusk and dawn. Begin with two mirrors and a lens, or pick a room
-            below. The garden is the hardest to wake.
-          </p>
-        </div>
+        <Link
+          href="/arcade"
+          aria-label="Back to the Arcade"
+          className="keeper-back"
+          prefetch={false}
+        >
+          <ArrowLeft size={16} /> Arcade
+        </Link>
+        <h1>
+          The Portal <em>Keeper</em>
+        </h1>
       </header>
       <div className="folio-container">
         <PortalKeeper />
@@ -59,16 +55,16 @@ export default function PortalKeeperPage() {
             <summary>How the light finds its way</summary>
             <p>
               Each mirror changes the path of a calculated ray. The incoming angle determines the
-              outgoing angle. In the observatory, the notch on the lens must also match the
-              receiver. In the rooms beyond, a single beam can fork into four.
+              outgoing angle. Two turns can wake the observatory. By the time you reach the sky
+              garden, a single beam can fork into four.
             </p>
           </details>
           <details>
             <summary>From the observatory to the garden</summary>
             <p>
-              You can play all six rooms in 3D or switch to a flat view mid-puzzle. On the five
-              tables beyond the observatory, drag sideways to look around. Tap a letter or tab to it
-              and press Enter. Light all the numbered sockets at once.
+              Drag sideways to look around any of the six rooms, or switch to a flat view. Tap a
+              letter or tab to it and press Enter. Light all the numbered sockets at once. Restore
+              the observatory to unlock a bonus puzzle with a patterned lens.
             </p>
           </details>
           <details>
@@ -81,6 +77,6 @@ export default function PortalKeeperPage() {
           </details>
         </div>
       </section>
-    </PortfolioShell>
+    </GameStage>
   )
 }

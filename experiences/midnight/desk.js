@@ -658,49 +658,49 @@ window.Pit = function ({
   function careerTicket() {
     const next = career(p)
     const label = !next
-      ? 'Start career'
+      ? 'First Night'
       : p.handoff
         ? 'Collect your keys'
         : p.medal
           ? 'Replay career finale'
           : 'Continue career'
     const cue = !next
-      ? 'Choose your first car in the rented bay'
+      ? 'Three keys on Pip’s counter.<br>Choose your first car.'
       : p.handoff
         ? 'Move into the ' + cups[p.handoff].bay.toLowerCase()
         : !next.eligible
           ? next.round === 14 && !Club.finalCar(p, next.car.id)
             ? 'Solstice or certified Stage III · ' + next.target + '+'
             : next.cup.name + ' · Reach rating ' + next.target
-          : next.title + ' · ' + tracks[next.track].name + ' vs ' + next.opponent.name
-    return btn(
-      'career',
-      '<span><strong>' +
-        label +
-        '</strong><small>' +
-        cue +
-        '</small></span><b aria-hidden="true">↗</b>',
-      'careerTicket'
-    )
+          : next.title +
+            '<br>' +
+            tracks[next.track].name +
+            ' &nbsp; · &nbsp; vs ' +
+            next.opponent.name
+    return { label, cue, next }
   }
   function main() {
+    const { label, cue, next } = careerTicket()
+    const races = btn('quick', 'Quick Play') + btn('club', 'Club events')
+    const signal = next
+      ? name() + ' &nbsp; / &nbsp; ' + getCar(p.selected).name
+      : '00:03 &nbsp; / &nbsp; Glass District'
     return (
-      licenseLink() +
+      '<div class="nightRoll"><section class="nightCover" aria-label="Choose a drive">' +
+      '<div class="nightTitle"><div class="nightSignal">' +
+      signal +
+      '</div>' +
       '<h1><span>Midnight</span><span>Motor Club</span></h1>' +
-      '<p>' +
-      (p.starter
-        ? cups[rank(p)].bay +
-          ' &nbsp; · &nbsp; ' +
-          getCar(p.selected).name +
-          ' &nbsp; · &nbsp; ' +
-          cash(p.money)
-        : 'Five roads. ' + Club.roster.length + ' cars.') +
-      '</p>' +
-      '<div class="homeGrid">' +
-      careerTicket() +
-      '<div class="buttons">' +
-      btn('quick', 'Quick Play') +
-      btn('club', 'Club events') +
+      '<p class="careerTicket">' +
+      cue +
+      '</p></div>' +
+      '<div class="nightLaunch"><div class="buttons">' +
+      btn('career', label, 'go') +
+      '<button id="start" data-action="start">Quick race</button></div>' +
+      '<div class="nightNav' +
+      (next ? ' returning' : '') +
+      '">' +
+      (next ? races : '') +
       (connect
         ? btn(
             'live',
@@ -708,13 +708,40 @@ window.Pit = function ({
             'liveLink'
           )
         : '') +
-      '</div></div>' +
-      '<div class="homeLinks"><button id="start" data-action="start">▶ &nbsp;Start race</button><button id="help" data-action="help">How to drive</button>' +
-      driver() +
+      '<button data-action="browse" aria-controls="clubDirectory">' +
+      (next ? 'More' : 'Club menu') +
+      '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>' +
+      '</div></div></section>' +
+      '<section id="clubDirectory" aria-label="Club menu"><div class="clubSheet">' +
+      '<div class="nightBar">' +
+      btn('cover', '↑ &nbsp; Back to title') +
+      licenseLink() +
       '</div>' +
+      (next
+        ? '<div class="nightSignal">' +
+          cups[rank(p)].bay +
+          ' &nbsp; · &nbsp; ' +
+          cash(p.money) +
+          '</div>'
+        : '<div class="buttons">' + races + '</div>') +
+      '<div class="buttons"><button id="help" data-action="help">How to drive</button></div>' +
+      '<div class="homeLinks">' +
+      driver() +
       (reminder() ? btn('drivers', 'Back up your driver ↗', 'backupLink') : '') +
-      (p.medal ? btn('credits', '★ &nbsp; Midnight Society · View your key', 'memberKey') : '')
+      '</div>' +
+      (p.medal ? btn('credits', '★ &nbsp; Midnight Society · View your key', 'memberKey') : '') +
+      '</div></section></div>'
     )
+  }
+  let directory = 0
+  function showDirectory(open) {
+    const roll = root.querySelector('.nightRoll')
+    const control = roll.querySelector(open ? '[data-action="cover"]' : '[data-action="browse"]')
+    control.focus({ preventScroll: true })
+    roll.scrollTo({
+      top: open ? $('clubDirectory').offsetTop : 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
   }
   function clubEvents() {
     const recent = LegendRuns.week()
@@ -1668,6 +1695,7 @@ window.Pit = function ({
     clearTimeout(receiptTimer)
     const focus = document.activeElement?.dataset.action
     const y = keep ? root.scrollTop : 0
+    const menuY = keep && target === 'home' ? root.querySelector('.nightRoll')?.scrollTop : 0
     screen = target
     if (screen === 'career' && !p.starter) screen = 'lot'
     if (screen === 'lot' && !p.starter) choice = cycle(choice, 3)
@@ -1828,6 +1856,14 @@ window.Pit = function ({
     root
       .querySelectorAll('[data-action^="mode-"]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.classList.contains('on'))))
+    directory = 0
+    if (screen === 'home') {
+      const roll = root.querySelector('.nightRoll')
+      roll.onscroll = () => {
+        directory = Math.min(1, Math.max(0, roll.scrollTop / roll.clientHeight))
+      }
+      if (menuY) roll.scrollTop = menuY
+    }
     if (screen === 'drivers' || screen === 'home') window.Keeper?.refresh()
     root.scrollTop = y
   }
@@ -2032,6 +2068,7 @@ window.Pit = function ({
     if (!button || button.disabled) return
     const act = button.dataset.action
     message = ''
+    if (act === 'browse' || act === 'cover') return showDirectory(act === 'browse')
     if (act === 'legends') return legends.open()
     if (act.startsWith('lg-') && screen === 'legends') return legends.action(act.slice(3))
     if (act === 'underground') return circuit.open()
@@ -2111,6 +2148,13 @@ window.Pit = function ({
     if (act === 'replay') return introduction(true)
     if (act.startsWith('answer-') && first() && phase === 'astra') {
       reply = act === 'answer-rev' ? 'rev' : 'lights'
+      // Signal the next visit to the cabinet in this tab, even on a replay.
+      // The replay never replaces the original greeting in the career file.
+      if (act === 'answer-lights') {
+        try {
+          sessionStorage.setItem('treehouse:two-flashes', '1')
+        } catch {}
+      }
       if (!replay) {
         p.greeting = reply
         save()
@@ -2475,6 +2519,9 @@ window.Pit = function ({
     get rotation() {
       return rotation
     },
+    get directory() {
+      return directory
+    },
     get slot() {
       return slot
     },
@@ -2494,6 +2541,8 @@ window.Pit = function ({
     },
     escape() {
       if (inspecting) return inspect(false)
+      if (screen === 'home' && root.querySelector('.nightRoll')?.scrollTop > 0)
+        return showDirectory(false)
       if (screen === 'legends') return legends.action('back')
       if (screen === 'underground') return circuit.action('back')
       if (screen === 'way') return journey.escape()

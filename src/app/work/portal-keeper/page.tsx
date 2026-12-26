@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, ArrowDown, ArrowUpRight } from 'lucide-react'
 import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
+import { WorkReturn } from '@/components/portfolio/WorkReturn'
 import LightPathDemo from '@/components/portal-keeper/LightPathDemo'
 import '@/components/portal-keeper/keeper-case-study.css'
 
@@ -22,9 +23,9 @@ export default function PortalKeeperCaseStudyPage() {
     <PortfolioShell active="work">
       <article className="keeper-case">
         <header className="keeper-case-opening folio-container">
-          <Link className="folio-text-link keeper-case-back" href="/work">
+          <WorkReturn id="portal-keeper" className="folio-text-link keeper-case-back">
             <ArrowLeft size={16} /> Selected work
-          </Link>
+          </WorkReturn>
           <div className="keeper-case-title-row">
             <div>
               <h1>
@@ -95,9 +96,8 @@ export default function PortalKeeperCaseStudyPage() {
               invite you to turn them. The beam shows you exactly where your last reflection went.
             </p>
             <p>
-              I kept the first world small enough to finish. One room, two mirrors and a patterned
-              lens give the journey a clear beginning and a reward. The geometric plants and curious
-              light-moth bring a little life to the machinery.
+              The first turn sends the light up to the second mirror. The next one opens the door.
+              Those two taps teach the gesture you’ll use all the way to the sky garden.
             </p>
           </div>
         </section>
@@ -126,9 +126,9 @@ export default function PortalKeeperCaseStudyPage() {
               back toward another mirror.
             </p>
             <p>
-              The lens adds a second rule. Its asymmetric notch must match the receiver. Progress
-              comes from understanding the objects, with graduated hints available when a player
-              wants a nudge.
+              I kept the original observatory as a bonus puzzle. Once you’ve steered the light into
+              the receiver, there’s one more detail to spot. The notch on the patterned lens has to
+              line up with its twin on the other side.
             </p>
           </div>
         </section>
@@ -182,9 +182,9 @@ export default function PortalKeeperCaseStudyPage() {
             <section aria-labelledby="keeper-case-state">
               <h3 id="keeper-case-state">A small, explicit state</h3>
               <p>
-                Mirror angles, lens placement and orientation describe the puzzle. Both the 3D room
-                and the playable flat diagram use that state and the same ray calculation. Undo
-                restores earlier snapshots. A reset is reversible too.
+                In the bonus room, mirror angles, lens placement and orientation describe the
+                puzzle. Both the 3D room and the playable flat diagram use that state and the same
+                ray calculation. Undo restores earlier snapshots. A reset is reversible too.
               </p>
               <p>
                 Versioned browser saves are validated before restoration. Progress returns without

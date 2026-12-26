@@ -258,12 +258,6 @@ h1 span {
     right: 2.05cqw;
   }
 }
-@media (max-width: 660px) and (orientation: portrait) {
-  #rival {
-    top: 11cqw;
-    font-size: 2.15cqw;
-  }
-}
 #how span {
   margin-left: 0.5cqw;
   color: var(--orange);
@@ -544,79 +538,6 @@ h2 {
     bottom: 3%;
   }
 }
-@media (max-width: 660px) and (orientation: portrait) {
-  #game {
-    width: 100vw;
-  }
-  #game:before {
-    position: absolute;
-    bottom: calc(100% + 22px);
-    left: 0;
-    right: 0;
-    text-align: center;
-    color: #fcd492;
-    content: "Turn your phone sideways for a wider view";
-    font: 500 13px/1.4 Arial;
-  }
-  .action,
-  .link {
-    font-size: 2.6cqw;
-    min-height: 7.6cqw;
-  }
-  #opening {
-    top: 20%;
-  }
-  #opening p {
-    font-size: 2.5cqw;
-  }
-  .extra {
-    bottom: 1.5%;
-  }
-  .extra button {
-    font-size: 1.9cqw;
-  }
-  .micro {
-    font-size: 1.85cqw;
-  }
-  .glass {
-    width: 8cqw;
-  }
-  #clock {
-    right: 20cqw;
-    font-size: 2.35cqw;
-  }
-  #place,
-  #charge {
-    font-size: 1.8cqw;
-  }
-  #charge {
-    top: 10cqw;
-  }
-  #guide {
-    font-size: 2.5cqw;
-    white-space: normal;
-    width: 80%;
-  }
-  .menu {
-    width: 89%;
-    padding: 2.8cqw 4cqw;
-  }
-  #detail {
-    font-size: 2.45cqw;
-    line-height: 1.3;
-  }
-  h2 {
-    font-size: 5.6cqw;
-  }
-  #options button,
-  .route span:last-child {
-    font-size: 2.5cqw;
-    min-height: 6cqw;
-  }
-  #game:fullscreen #touch {
-    top: calc(50% + 29vw);
-  }
-}
 
 /* Afterlight */
 #opening {
@@ -800,44 +721,6 @@ h2 {
     padding: 1.48cqw 2.55cqw;
   }
 }
-@media (max-width: 660px) and (orientation: portrait) {
-  #opening {
-    top: 16%;
-    width: 65%;
-  }
-  .swoop {
-    width: 69%;
-  }
-  #opening p {
-    font-size: 2.23cqw;
-    margin: 1cqw 0;
-  }
-  #game[data-story="true"] #stars {
-    font-size: 1.9cqw;
-  }
-  #wing {
-    top: 14.6cqw;
-    font-size: 1.72cqw;
-  }
-  #interact {
-    font-size: 2.65cqw;
-    padding: 1.9cqw 3.3cqw;
-  }
-  #game[data-screen="chat"] .menu,
-  #game[data-screen="ending"] .menu,
-  #game[data-screen="atlas"] .menu {
-    width: 92cqw;
-  }
-  .stop,
-  .thread,
-  .stamp {
-    font-size: 1.94cqw;
-  }
-  .stop small,
-  .stop:disabled small {
-    font-size: 1.73cqw;
-  }
-}
 
 #game:not([data-flying="true"]) #controls .airKey,
 #game[data-flying="true"] #controls .footKey,
@@ -877,15 +760,6 @@ h2 {
 #detail .stamp.lost {
   color: #c3c6e0;
 }
-@media (max-width: 660px) and (orientation: portrait) {
-  #game[data-screen="card"] .menu {
-    width: 57cqw;
-  }
-  #game[data-screen="card"] #options button {
-    font-size: 2.1cqw;
-    min-height: 5.2cqw;
-  }
-}
 
 #intro .mark, #overlay .exit {
   pointer-events: auto;
@@ -906,9 +780,6 @@ a:focus-visible { outline: 3px solid var(--cream); outline-offset: .4cqw; }
 [data-screen="menu"] #overlay .exit{ display:inline-block; }
 noscript{position:fixed; inset:0; display:grid; place-content:center; background:#0b1022; z-index:20;}
 noscript a {color:var(--orange);}
-@media (max-width: 660px) and (orientation: portrait) {
-  [data-screen="menu"] #overlay .exit{ top: .35cqw; padding:.6cqw; font-size:1.7cqw; }
-}
 
 /* The title carries the full label. In a run it collapses to a single mute button. */
 #sound[aria-pressed="true"] { color:var(--orange); }
@@ -963,4 +834,192 @@ noscript a {color:var(--orange);}
   #mixer label {min-height:36px}
   #mixer footer {margin-top:6px}
   #listen {margin:6px 0}
+}
+
+/* In portrait the title camera follows the fox and whale. During a run the
+   full horizontal course stays in view, with the control deck below it. */
+.postal, #orientationTip { display: none; }
+@media (max-width: 900px) and (orientation: portrait) {
+  #game, #game:fullscreen {
+    width: 100vw;
+    height: 100dvh;
+    display: block;
+    --roof: max(10px, env(safe-area-inset-top));
+    --foot: max(8px, env(safe-area-inset-bottom));
+    --stage: min(56.3vw, 46dvh);
+    --top: calc(46dvh - var(--stage) / 2);
+    --logo: min(21vw, 10.7dvh);
+    --mast: max(calc(var(--roof) + 48px), 10dvh);
+  }
+  #game #frame {
+    height: 100%;
+    width: 100%;
+    border-radius: 0;
+    background:
+      radial-gradient(ellipse at 50% 44%, #755082a8, transparent 56%),
+      radial-gradient(1px 1px at 18% 30%, #ffe5ba88, transparent) 0 0 / 81px 96px,
+      radial-gradient(1.5px 1.5px at 79% 54%, #fffb, transparent) 0 0 / 113px 147px,
+      linear-gradient(#0e1531, #292249 43%, #100f28 80%, #11132a);
+  }
+  #frame > canvas {
+    width: min(100%, 81.7dvh);
+    height: auto;
+    aspect-ratio: 1080 / 608;
+    inset: var(--top) auto auto 50%;
+    translate: -50% 0;
+    box-shadow: 0 0 0 1px #ffc88a44, 0 10px 24px #09062177;
+  }
+  #game[data-screen="title"] #frame > canvas {
+    width: min(98dvh, 205vw);
+    top: 49%;
+    translate: -67.5% -50%;
+    mask-image: linear-gradient(transparent, black 15%, black 78%, transparent 99%);
+    box-shadow: none;
+  }
+  #intro .mark {
+    top: var(--roof);
+    left: 3vw;
+    font-size: clamp(10px, 3vw, 13px);
+    min-height: 42px;
+    letter-spacing: .08em;
+  }
+  .mark svg { width: 1.8em; }
+  .utility { top: var(--roof); right: 2.5vw; gap: 4px; }
+  .glass, #game[data-screen="title"] #sound { width: 42px; height: 42px; padding: 0; justify-content: center; }
+  #game[data-screen="title"] #sound svg { width: 21px; }
+  #game #sound span, #controls { display: none; }
+
+  #opening { display: contents; }
+  #opening > *, .extra {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    max-width: 96%;
+    margin: 0;
+    text-align: center;
+  }
+  h1 { top: var(--mast); font-size: var(--logo); }
+  #opening .swoop { top: calc(var(--mast) + var(--logo)); width: calc(var(--logo) * 3.6); }
+  .chapter { top: calc(var(--mast) + var(--logo) * 1.26); font-size: clamp(12px, 1.83dvh, 18px); padding-left: .67em; }
+  #opening p {
+    margin: 0;
+    bottom: max(calc(var(--foot) + 103px), 18.4dvh);
+    font-size: clamp(14px, 4.1vw, 20px);
+  }
+  .row { bottom: max(calc(var(--foot) + 46px), 9.6dvh); gap: 4vw; }
+  .row button { font-size: clamp(14px, 4.1vw, 18px); min-height: 48px; padding-inline: 3vw; border-radius: 99px; }
+  .row .action { padding-inline: 5vw; }
+  .action b { font-size: 1.4em; }
+  .extra { bottom: var(--foot); gap: 6vw; }
+  .extra .link { font-size: clamp(11px, 3vw, 14px); min-height: 44px; letter-spacing: .08em; color: #ffcf82; }
+
+  .location { top: var(--roof); left: 3vw; padding: 6px 9px; border-radius: 9px; }
+  #place, #game[data-story="true"] #stars { font-size: clamp(11px, 3vw, 15px); letter-spacing: .04em; }
+  #stars i { width: 8px; height: 10px; }
+  #game[data-story="true"] .postal {
+    display: block;
+    width: min(84%, 400px);
+    height: min(9dvh, 72px);
+    top: calc(var(--top) / 2 + 24px);
+    left: 50%;
+    translate: -50% -50%;
+  }
+  .postal svg { height: 100%; width: 100%; color: #a09bb8; }
+  .postal .lit { color: var(--teal); }
+  .postal .here { color: #ffd77c; filter: drop-shadow(0 0 6px #ff914f88); }
+  .postal .here circle { fill: #fe904f29; }
+  #game[data-story="false"] #clock { top: calc(var(--top) / 2 + 18px); right: 50%; translate: 50% -50%; font-size: 22px; }
+  #rival { top: calc(var(--top) / 2 + 43px); font-size: 12px; }
+  #guide, #notice, #interact {
+    top: calc(var(--top) + var(--stage) + 1.7dvh);
+    bottom: auto;
+    width: max-content;
+    max-width: 94%;
+    padding: 8px 12px;
+    font-size: clamp(13px, 3.5vw, 17px);
+    white-space: normal;
+  }
+  #interact { min-height: 44px; padding-inline: 18px; }
+  #notice { top: calc(var(--top) + 4px); }
+  #charge, #wing { top: calc(var(--top) - 30px); left: 3%; padding: 5px 9px; font-size: 11px; }
+  #wing { left: auto; right: 3%; }
+  #game #touch {
+    top: auto;
+    bottom: max(calc(var(--foot) + 29px), 7.5dvh);
+    padding: 0 4vw;
+  }
+  #touch button {
+    width: min(19vw, 11dvh, 92px);
+    border-color: #ffdb9580;
+    grid-template-rows: 55% 25%;
+    align-content: center;
+    font-size: min(9vw, 5.2dvh, 42px);
+    box-shadow: 0 5px 0 #09091d, inset 0 3px 10px #fff2;
+  }
+  #touch button::after {
+    content: attr(aria-label);
+    font-size: clamp(10px, 2.8vw, 13px);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  #touch button.held { translate: 0 3px; }
+  #game[data-screen="run"] #orientationTip {
+    position: absolute;
+    display: block;
+    bottom: var(--foot);
+    text-align: center;
+    color: #bab6d4;
+    font-size: 12px;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  #frame:has(#overlay:not([hidden])) { touch-action: pan-y; }
+  #game[data-screen] #overlay {
+    display: flex;
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: calc(var(--roof) + 48px) 3vw var(--foot);
+    background-color: #0d1026bc;
+  }
+  #game #pauseMix, #game #overlay .exit {
+    top: var(--roof);
+    font-size: clamp(10px, 3vw, 12px);
+    min-height: 42px;
+    padding: 12px 5px;
+    letter-spacing: .05em;
+  }
+  #game[data-screen] .menu { width: min(100%, 490px); padding: clamp(15px, 5vw, 27px); margin: auto; border-radius: 18px; }
+  #kicker { font-size: 11px; }
+  h2 { font-size: clamp(29px, 9vw, 46px); margin: 5px 0 14px; }
+  #detail { font-size: clamp(14px, 3.8vw, 17px); }
+  #detail p { margin-bottom: .75em; }
+  #detail .portrait { width: 72px; height: 72px; }
+  #detail canvas.card { max-width: 100%; height: auto; }
+  #game[data-screen] #options button { font-size: 14px; min-height: 44px; padding: 8px 12px; border-radius: 22px; }
+  .route { min-height: 48px; }
+  .route span:last-child { font-size: 12px; }
+  #options { gap: 7px; margin-top: 16px; }
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .stop, .stamp, .thread { min-height: 44px; font-size: 12px; white-space: normal; }
+  .stop .seal { font-size: 20px; height: auto; }
+  .stop small, .stop:disabled small { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 39%, rgb(255 171 58 / 38%), transparent 65%);
+    opacity: 0;
+    animation: cabinet-light .68s ease-out backwards;
+  }
+  @keyframes cabinet-light {
+    from { opacity: 1; transform: scale(.55) }
+    to { opacity: 0; transform: scale(1.55) }
+  }
 }

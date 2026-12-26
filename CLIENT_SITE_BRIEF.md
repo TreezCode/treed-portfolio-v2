@@ -1,5 +1,21 @@
 # Build With Treez Portfolio Brief
 
+## December 26, 2026 | First visit on a phone
+
+Joey approved the first-visit review across the whole portfolio. A visitor can go straight to work, the resume or the treehouse. Keep the entrance silent and sound in games opt-in. Leave analytics off until accepted. The ordinary choice sits after the portfolio footer and the visitor can open preferences directly.
+
+Reuse the December 11 OpenSEO research for the existing positioning. For these UI changes, the evidence is the local mobile walkthrough, actual game mechanics, the published roof record and the product's sharing model. The telescope is an example. Keep the three-game release and the optional local Motor Club preview separate.
+
+## December 26, 2026 | A room that remembers
+
+Joey approved a single arcade with a closer view on phones. Visitors can look around, start a game, inspect what they earned and return to the portfolio. Keep the entrance silent. **Research not needed** for this product UI revision. The controls and journal use the current game rules and saved states. The existing portfolio research and positioning stand.
+
+## December 26, 2026 | From the valley to the arcade
+
+Joey asked for a cohesive visitor journey and delegated the visual and interaction design, including a new way of entering the treehouse. The first decision stays simple. A hiring reader can identify Joey, open a project and reach the resume or contact page. A curious visitor can step into the house, choose a game and get back to the portfolio. The original silence decision carries through the site. The individual games keep their opt-in sound.
+
+**OpenSEO reused.** The December 11 US English research below for buildwithtreez.com informs the existing positioning. The available evidence does not establish demand for new game terms. Keep public paths, the featured case studies, the catalog restriction and the existing analytics consent boundary. Product UI wording uses the working gallery filters, the playable games and their actual saves. No new keyword research or measurement changes. Check return paths and the contact invitation in local previews before considering publication.
+
 Updated November 3, 2026 for Joey Kubalak's authorized portfolio refresh.
 
 ## Audience and purpose

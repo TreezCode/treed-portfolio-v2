@@ -1,7 +1,8 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import type { PortfolioCaseStudy } from '@/data/portfolio-case-types'
-import { SharingExample, FilenameExample } from './CaseDemos'
+import { SharingExample, FilenameExample, RoofRecord } from './CaseDemos'
 import { caseImageSizes } from '@/data/portfolio-case-image-sizes'
 
 export default function CaseStudyBody({ study }: { study: PortfolioCaseStudy }) {
@@ -10,11 +11,11 @@ export default function CaseStudyBody({ study }: { study: PortfolioCaseStudy }) 
     <div className={`folio-case-layout folio-container case-${study.projectId}`}>
       <nav className="folio-case-nav" aria-label="In this project">
         <span>Inside the project</span>
-        <a href="#the-challenge">The challenge</a>
-        {hasDemo && <a href="#interactive-example">Try the idea</a>}
-        <a href="#the-decisions">The decisions</a>
-        {study.gallery?.length ? <a href="#a-closer-look">A closer look</a> : null}
-        <a href="#the-delivery">The delivery</a>
+        <Link href="#the-challenge">The challenge</Link>
+        {hasDemo && <Link href="#interactive-example">Try the idea</Link>}
+        <Link href="#the-decisions">The decisions</Link>
+        {study.gallery?.length ? <Link href="#a-closer-look">A closer look</Link> : null}
+        <Link href="#the-delivery">The delivery</Link>
       </nav>
       <div className="folio-case-main">
         <section
@@ -67,7 +68,10 @@ export default function CaseStudyBody({ study }: { study: PortfolioCaseStudy }) 
             id="a-closer-look"
             aria-labelledby="gallery-heading"
           >
-            <h2 id="gallery-heading">A closer look.</h2>
+            <h2 id="gallery-heading">
+              {study.projectId === 'ascension-roofing' ? 'The Roof Record.' : 'A closer look.'}
+            </h2>
+            {study.projectId === 'ascension-roofing' && <RoofRecord />}
             {study.gallery.map((item, index) => (
               <figure key={item.src}>
                 <a

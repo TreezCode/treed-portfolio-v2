@@ -17,8 +17,8 @@ export const metadata = createPageMetadata({
     : 'Jump across the rooftops in Rooftail, guide fireflies in Wickwing or solve six light puzzles in The Portal Keeper. Play all three in your browser.',
   noIndex: midnightPreview,
   image: {
-    url: '/portfolio/arcade/cover.png',
-    alt: 'Treehouse Arcade. A fox’s mailbag, a jar of fireflies and a brass mirror on a moonlit workbench.',
+    url: '/share/arcade',
+    alt: 'Treehouse Arcade. Hand-painted cabinets beside a moonlit window seat.',
   },
 })
 

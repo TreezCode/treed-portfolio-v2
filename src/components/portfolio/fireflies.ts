@@ -44,6 +44,8 @@ export function mountFireflies(canvas: HTMLCanvasElement) {
   if (!ctx) return null
   const points = swarm()
   const light = lantern()
+  const island = canvas.closest('[data-island]')
+  const doorway = island?.querySelector('a[href="/arcade"]')
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   let visible = false
   let paused = false
@@ -55,6 +57,8 @@ export function mountFireflies(canvas: HTMLCanvasElement) {
   let pointer: { x: number; y: number } | undefined
   let attraction = 0
   let hovering = false
+  let guiding = false
+  let pathLight = 0
 
   function draw(context: CanvasRenderingContext2D) {
     const side = canvas.width
@@ -65,6 +69,31 @@ export function mountFireflies(canvas: HTMLCanvasElement) {
       context.fillRect(0, 0, side, side)
     }
     context.globalCompositeOperation = 'lighter'
+    if (island && mix < 1) {
+      // The stream breaks into separate threads as it falls into the fog.
+      context.strokeStyle = '#8fffee'
+      context.lineCap = 'round'
+      for (let i = 0; i < 32; i++) {
+        const t = fraction(i * 0.618 + clock * (0.42 + 0.04 * (i % 7)))
+        const x = 0.58 + (fraction(i * 0.3761) - 0.5) * (0.031 + 0.019 * t) - t * 0.007
+        const y = 0.656 + 0.237 * t * t
+        context.globalAlpha = (1 - mix) * (0.035 + 0.13 * Math.sin(Math.PI * t))
+        context.beginPath()
+        context.lineWidth = side * (0.00075 + 0.0015 * (i % 3))
+        context.moveTo(side * x, side * y)
+        context.lineTo(side * (x - t * 0.001), side * (y + t * 0.041))
+        context.stroke()
+      }
+      // Guide a handful of lights from the first stair to the lit workshop.
+      for (let i = 0; i < 16; i++) {
+        const t = fraction(clock * 0.42 + i / 16)
+        const x = 0.448 - 0.139 * Math.sin(t * Math.PI) + 0.116 * t
+        const y = 0.636 - 0.146 * t - 0.012 * Math.sin(2 * Math.PI * t)
+        const w = side * (0.026 + pathLight * 0.015)
+        context.globalAlpha = (1 - mix) * (0.12 + pathLight * 0.79) * Math.sin(t * Math.PI)
+        context.drawImage(light, side * x - w / 2, side * y - w / 2, w, w)
+      }
+    }
     for (const [i, point] of points.entries()) {
       // Only the brightest motes stay lit while dispersed.
       if (!mix && i % 5) continue
@@ -98,6 +127,7 @@ export function mountFireflies(canvas: HTMLCanvasElement) {
       const dt = Math.min(elapsed, 64) / 1000
       clock += dt
       attraction += ((hovering ? 1 : 0) - attraction) * (1 - Math.exp(-dt * 6))
+      pathLight += ((guiding ? 1 : 0) - pathLight) * (1 - Math.exp(-dt * 6))
       previous = now
       progress += Math.sign(target - progress) * Math.min(Math.abs(target - progress), dt / 1.35)
       draw(ctx!)
@@ -135,6 +165,16 @@ export function mountFireflies(canvas: HTMLCanvasElement) {
   function leave() {
     hovering = false
   }
+  const lead = () => {
+    guiding = true
+  }
+  const disperse = () => {
+    guiding = false
+  }
+  doorway?.addEventListener('pointerenter', lead)
+  doorway?.addEventListener('focus', lead)
+  doorway?.addEventListener('pointerleave', disperse)
+  doorway?.addEventListener('blur', disperse)
   observer.observe(canvas)
   size.observe(canvas)
   document.addEventListener('visibilitychange', sync)
@@ -157,6 +197,10 @@ export function mountFireflies(canvas: HTMLCanvasElement) {
       reduced.removeEventListener('change', sync)
       canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerleave', leave)
+      doorway?.removeEventListener('pointerenter', lead)
+      doorway?.removeEventListener('focus', lead)
+      doorway?.removeEventListener('pointerleave', disperse)
+      doorway?.removeEventListener('blur', disperse)
     },
   }
 }

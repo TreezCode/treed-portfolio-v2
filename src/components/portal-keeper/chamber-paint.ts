@@ -3,6 +3,7 @@
 type Brush = CanvasRenderingContext2D
 
 const palettes: Record<string, string[]> = {
+  observatory: ['#032638', '#127978', '#80f9d9'],
   glasshouse: ['#072e32', '#23837a', '#89ffd9'],
   tide: ['#081e39', '#14649b', '#70e9ff'],
   kiln: ['#341423', '#a23a27', '#ffae59'],
@@ -128,7 +129,10 @@ export function paintChamber(c: Brush, room: string, layer: 'all' | 'sky' | 'pla
     c.restore()
     const x = 465,
       y = side > 0 ? 112 : -112
-    if (room === 'orrery') {
+    if (room === 'observatory') {
+      orbit(x, y, 60)
+      orbit(x + 76, -y, 22)
+    } else if (room === 'orrery') {
       orbit(x, y, 50)
       orbit(x + 34, -y * 1.5, 17)
     } else if (room === 'tide') {
@@ -234,6 +238,42 @@ export function paintChamber(c: Brush, room: string, layer: 'all' | 'sky' | 'pla
       c.fillRect((roll() - 0.5) * 720, (roll() - 0.5) * 720, 1.2, 1.2)
     }
     for (const r of [130, 165, 270, 289, 306, 347, 431, 437]) ring(0, 0, r, '#f2ca7d34')
+    if (room === 'observatory') {
+      // An engraved celestial atlas stays on the enamel when the camera turns.
+      c.save()
+      wash(30, 10, 260, '#50eabc24')
+      for (let i = 0; i < 12; i++) {
+        c.rotate(tau / 12)
+        c.strokeStyle = '#fbd9a24d'
+        c.beginPath()
+        c.moveTo(304, 0)
+        c.lineTo(328, 0)
+        c.stroke()
+        star(317, 0, i % 3 ? 5 : 11)
+        if (i % 3 === 0) {
+          wash(0, 184, 32, '#ffd67951')
+          star(0, 184, 9)
+        }
+      }
+      c.beginPath()
+      for (const [x, y] of [
+        [50, 50],
+        [90, 8],
+        [154, 27],
+        [192, 96],
+        [222, 48],
+        [175, -7],
+      ]) {
+        c.lineTo(x, y)
+        c.save()
+        c.fillStyle = '#ffefa5'
+        c.fillRect(x - 2, y - 2, 4, 4)
+        c.restore()
+      }
+      c.strokeStyle = '#b4ffe09b'
+      c.stroke()
+      c.restore()
+    }
     const petals = room === 'tide' ? 8 : room === 'orrery' ? 9 : 6
     c.save()
     for (let i = 0; i < petals; i++) {

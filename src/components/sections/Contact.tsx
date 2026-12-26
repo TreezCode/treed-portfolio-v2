@@ -85,48 +85,16 @@ export function Contact({ headingLevel = 'h2' }: { headingLevel?: 'h1' | 'h2' })
               04
             </span>
             <Heading id="contact-title" className="text-headline">
-              Let&apos;s talk about the work.
+              Let&apos;s talk about <em>the work.</em>
             </Heading>
             <p>
               Hiring for a software, product, front-end, or full-stack role? Send the role, the
               problem your team is solving, or the part of my work you want to discuss.
             </p>
 
-            <dl className="contact-details">
-              <div>
-                <dt>Best fit</dt>
-                <dd>Product-minded web engineering with a security-first edge</dd>
-              </div>
-              <div>
-                <dt>Location</dt>
-                <dd>Pennsylvania · Open to remote opportunities</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd>
-                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-                </dd>
-              </div>
-            </dl>
-
-            <div className="contact-links" aria-label="Professional profiles">
-              <a href="https://github.com/TreezCode" target="_blank" rel="noreferrer">
-                GitHub
-                <ArrowIcon />
-              </a>
-              <a href="https://www.linkedin.com/in/joey-kubalak" target="_blank" rel="noreferrer">
-                LinkedIn
-                <ArrowIcon />
-              </a>
-            </div>
-
-            <aside className="client-route" aria-label="Business website services">
-              <p>Looking for a business website instead of an engineering hire?</p>
-              <a href="https://codorusweb.com/" target="_blank" rel="noreferrer">
-                Visit Codorus Web
-                <ArrowIcon />
-              </a>
-            </aside>
+            <a className="contact-email" href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL} <ArrowIcon />
+            </a>
           </div>
 
           <div className="contact-form-shell" data-motion-item>
@@ -240,6 +208,37 @@ export function Contact({ headingLevel = 'h2' }: { headingLevel?: 'h1' | 'h2' })
                 )}
               </div>
             </form>
+          </div>
+          <div className="contact-background">
+            <dl className="contact-details">
+              <div>
+                <dt>Best fit</dt>
+                <dd>Product-minded web engineering with a security-first edge</dd>
+              </div>
+              <div>
+                <dt>Location</dt>
+                <dd>Pennsylvania · Open to remote opportunities</dd>
+              </div>
+            </dl>
+
+            <div className="contact-links" aria-label="Professional profiles">
+              <a href="https://github.com/TreezCode" target="_blank" rel="noreferrer">
+                GitHub
+                <ArrowIcon />
+              </a>
+              <a href="https://www.linkedin.com/in/joey-kubalak" target="_blank" rel="noreferrer">
+                LinkedIn
+                <ArrowIcon />
+              </a>
+            </div>
+
+            <aside className="client-route" aria-label="Business website services">
+              <p>Looking for a business website instead of an engineering hire?</p>
+              <a href="https://codorusweb.com/" target="_blank" rel="noreferrer">
+                Visit Codorus Web
+                <ArrowIcon />
+              </a>
+            </aside>
           </div>
         </div>
       </div>

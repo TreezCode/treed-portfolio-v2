@@ -809,3 +809,68 @@
     height: min(105vw, 470px);
   }
 }
+
+.head a,
+.returnLink {
+  color: var(--accent);
+}
+.returnLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.lesson {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+}
+.lesson svg {
+  width: 100%;
+  height: 100%;
+}
+.lesson path {
+  fill: none;
+  stroke: #fff5bf;
+  stroke-width: 2px;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px #ffbb43);
+}
+.lesson span {
+  position: absolute;
+  width: max-content;
+  max-width: 85%;
+  text-wrap: balance;
+  padding: 0.55rem 1rem;
+  border: 1px solid #ffd47f5c;
+  border-radius: 2rem;
+  background: #061927e6;
+  color: #ffedbd;
+  font-size: clamp(13px, 3.75cqw, 16px);
+  left: 50%;
+  top: 62%;
+  translate: -50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson path {
+    animation: wickTrail 1.2s linear infinite;
+  }
+  @keyframes wickTrail {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .stage:not([data-expand])[data-mode='title'] {
+    height: calc(100svh - 66px);
+    max-height: 850px;
+    min-height: 495px;
+  }
+  .stage:not([data-expand]) .intro {
+    top: 54%;
+  }
+}

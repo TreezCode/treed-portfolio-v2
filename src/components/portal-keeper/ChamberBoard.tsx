@@ -189,6 +189,32 @@ function Lamp({ source, prefix }: { source: Chamber['source']; prefix: string })
   )
 }
 
+function ObservatoryGate({ prefix, socket, lit }: { prefix: string; socket: Point; lit: boolean }) {
+  const gold = `url(#${prefix}gold)`
+  const bezel = 'M-72 0V-61A72 72 0 0 1 72 -61V0'
+  return (
+    <g transform={at(socket)}>
+      <path d={bezel} fill={lit ? '#197065' : '#052038'} stroke="#291e1b" strokeWidth="20" />
+      <path d={bezel} fill="none" stroke={gold} strokeWidth="13" />
+      <path d={bezel} fill="none" stroke="#70421c" strokeWidth="5" strokeDasharray="2 8" />
+      <path d="M-81 -8H81L89 8H-89Z" fill="#154348" stroke={gold} strokeWidth="4" />
+      <g
+        transform="translate(0 -79)"
+        stroke={lit ? '#fff7bf' : '#e7c27c'}
+        strokeWidth="2"
+        fill="none"
+      >
+        <circle r="38" />
+        {[0, 60, 120, 180, 240, 300].map((angle) => (
+          <circle key={angle} transform={`rotate(${angle})`} cx="18" r="18" />
+        ))}
+        {lit && <circle r="86" fill={`url(#${prefix}glow)`} stroke="none" />}
+      </g>
+      <use href={'#' + prefix + 'star'} y="-133" />
+    </g>
+  )
+}
+
 function Socket({
   socket,
   index,
@@ -373,6 +399,9 @@ export default function ChamberBoard({
               <ChamberVista room={room.id} prefix={prefix} />
             ) : (
               <>
+                {room.id === 'observatory' && (
+                  <ObservatoryGate prefix={prefix} socket={room.targets[0]} lit={trace.solved} />
+                )}
                 {room.instruments.map((piece, index) =>
                   piece.links.map((id) => (
                     <Belt

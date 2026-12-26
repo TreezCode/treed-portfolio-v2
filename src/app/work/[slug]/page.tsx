@@ -13,6 +13,7 @@ import {
 } from '@/data/portfolio'
 import { PortfolioFooter, PortfolioHeader } from '@/components/portfolio/PortfolioChrome'
 import { PortfolioCTA } from '@/components/portfolio/PortfolioShell'
+import { WorkReturn } from '@/components/portfolio/WorkReturn'
 import CaseStudyBody from '@/components/portfolio/CaseStudyBody'
 import { getCaseStudy } from '@/data/portfolio-case-studies'
 import '@/components/portfolio/portfolio.css'
@@ -74,13 +75,18 @@ export default async function ProjectPage({ params }: Props) {
       <main id="main-content" tabIndex={-1}>
         <div className="folio-case-opening">
           <header className="folio-detail-header folio-container">
-            <Link
-              className="folio-text-link folio-detail-back"
-              href={isStudioRelease ? '/work/little-portal-studio#collections' : '/work'}
-            >
-              <ArrowLeft size={17} />
-              {isStudioRelease ? 'Little Portal Studio collections' : 'Selected work'}
-            </Link>
+            {isStudioRelease ? (
+              <Link
+                className="folio-text-link folio-detail-back"
+                href="/work/little-portal-studio#collections"
+              >
+                <ArrowLeft size={17} /> Little Portal Studio collections
+              </Link>
+            ) : (
+              <WorkReturn id={project.id} className="folio-text-link folio-detail-back">
+                <ArrowLeft size={17} /> Selected work
+              </WorkReturn>
+            )}
             <h1>{project.title}</h1>
             <p className="folio-detail-summary">{project.description}</p>
             <dl className="folio-detail-facts">

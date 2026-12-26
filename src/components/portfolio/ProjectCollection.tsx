@@ -2,17 +2,70 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { ArrowUpRight, LayoutGrid, List, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PortfolioCategory, PortfolioProject } from '@/data/portfolio-types'
+import { rememberProject, useWorkPosition } from './WorkReturn'
 
 type Project = Omit<PortfolioProject, 'story' | 'links'>
+const filters = {
+  'All work': '',
+  'Web & apps': 'web',
+  'Creative work': 'creative',
+  'Tools & systems': 'tools',
+} satisfies Record<PortfolioCategory | 'All work', string>
+const categories = Object.keys(filters) as (keyof typeof filters)[]
+
+// Next's links to /work can remove the fragment without a native hashchange.
+// Isolate the URL subscription so the entire gallery still renders statically.
+function WorkNavigation({ onChange }: { onChange: (hash: string) => void }) {
+  const params = useSearchParams()
+  useLayoutEffect(() => {
+    const sync = () => onChange(location.hash)
+    sync()
+    window.addEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener('popstate', sync)
+    }
+  }, [onChange, params])
+  return null
+}
 
 export default function ProjectCollection({ projects }: { projects: Project[] }) {
-  const [category, setCategory] = useState<PortfolioCategory | 'All work'>('All work')
-  const [query, setQuery] = useState('')
-  const [compact, setCompact] = useState(false)
-  const categories = ['All work', 'Web & apps', 'Creative work', 'Tools & systems'] as const
+  const search = useRef<HTMLInputElement>(null)
+  const [hash, setHash] = useState('')
+  const timer = useRef(0)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useWorkPosition(hash)
+  const params = new URLSearchParams(hash.slice(1))
+  const category = categories.find((key) => filters[key] === params.get('category')) ?? 'All work'
+  const query = params.get('q') ?? ''
+  const compact = params.get('view') === 'list'
+
+  function update(changes: { category?: keyof typeof filters; query?: string; compact?: boolean }) {
+    const next = new URLSearchParams()
+    const filter = filters[changes.category ?? category]
+    const value = changes.query ?? query
+    if (filter) next.set('category', filter)
+    if (value) next.set('q', value)
+    if (changes.compact ?? compact) next.set('view', 'list')
+    // Keep search text in the fragment, out of request URLs and referrers.
+    // Filter immediately, but batch typing to stay within browser history limits.
+    const before = location.href
+    const url = new URL(before)
+    url.hash = next.toString()
+    setHash(url.hash)
+    const write = () => {
+      if (location.href === before) history.replaceState(history.state, '', url)
+    }
+    window.clearTimeout(timer.current)
+    if (changes.query) timer.current = window.setTimeout(write, 200)
+    else write()
+  }
+
   const terms = query.toLowerCase().trim().split(/\s+/)
   const matches = projects.filter((project) => {
     const text = [
@@ -38,6 +91,9 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
       id="archive"
       aria-labelledby="archive-title"
     >
+      <Suspense fallback={null}>
+        <WorkNavigation onChange={setHash} />
+      </Suspense>
       <h2 id="archive-title" className="sr-only">
         Selected projects
       </h2>
@@ -48,7 +104,7 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
               key={value}
               type="button"
               aria-pressed={category === value}
-              onClick={() => setCategory(value)}
+              onClick={() => update({ category: value })}
             >
               {value}
               <span>
@@ -68,12 +124,20 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
             <input
               id="project-search"
               type="search"
+              ref={search}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Project or technology"
+              onChange={(event) => update({ query: event.target.value })}
+              placeholder="Search projects"
             />
             {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+              <button
+                type="button"
+                onClick={() => {
+                  update({ query: '' })
+                  search.current?.focus()
+                }}
+                aria-label="Clear search"
+              >
                 <X size={16} />
               </button>
             )}
@@ -84,7 +148,7 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
               aria-label="Grid view"
               title="Grid view"
               aria-pressed={!compact}
-              onClick={() => setCompact(false)}
+              onClick={() => update({ compact: false })}
             >
               <LayoutGrid size={18} />
             </button>
@@ -93,7 +157,7 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
               aria-label="List view"
               title="List view"
               aria-pressed={compact}
-              onClick={() => setCompact(true)}
+              onClick={() => update({ compact: true })}
             >
               <List size={21} />
             </button>
@@ -108,13 +172,14 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
         {query && ` matching “${query}”`}
       </p>
       <div className={compact ? 'folio-project-list' : 'folio-project-grid'}>
-        {shown.map((project) => (
+        {shown.map((project, index) => (
           <article key={project.id} className="folio-project-card">
             <div className={`folio-card-image cover-${project.id}`}>
               <Image
                 src={project.image.src}
                 alt={project.image.alt}
                 fill
+                loading={index < 3 ? 'eager' : 'lazy'}
                 sizes={
                   compact ? '110px' : '(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 33vw'
                 }
@@ -125,7 +190,12 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
               <span>{project.year}</span>
             </div>
             <h3>
-              <Link href={`/work/${project.id}`} prefetch={false}>
+              <Link
+                id={`project-${project.id}`}
+                href={`/work/${project.id}`}
+                prefetch={false}
+                onNavigate={() => rememberProject(project.id, hash)}
+              >
                 {project.title}
                 <ArrowUpRight size={19} />
               </Link>
@@ -143,8 +213,8 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
             className="folio-button"
             type="button"
             onClick={() => {
-              setQuery('')
-              setCategory('All work')
+              update({ query: '', category: 'All work' })
+              search.current?.focus()
             }}
           >
             Show all work

@@ -33,7 +33,6 @@ const ChamberModel = dynamic(() => import('./ChamberModel'), {
   loading: () => <div className="keeper-loading">Opening the room…</div>,
 })
 
-const itinerary = [{ id: 'observatory', name: 'The Sleeping Observatory' }, ...chambers]
 const shortNames = [
   'Observatory',
   'Glasshouse',
@@ -45,8 +44,8 @@ const shortNames = [
 type RoomNavigation = { journey: Journey; visit: (id: string) => void }
 
 export function nextRoom(journey: Journey) {
-  const index = itinerary.findIndex((entry) => entry.id === journey.active)
-  const later = [...itinerary.slice(index + 1), ...itinerary.slice(0, index)]
+  const index = chambers.findIndex((entry) => entry.id === journey.active)
+  const later = [...chambers.slice(index + 1), ...chambers.slice(0, index)]
   return later.find((entry) =>
     entry.id === 'observatory'
       ? !journey.observatoryComplete
@@ -57,10 +56,10 @@ export function nextRoom(journey: Journey) {
 export function RoomMap({ journey, visit, ready }: RoomNavigation & { ready: boolean }) {
   return (
     <div className="keeper-room-map" role="group" aria-label="Choose a room">
-      {itinerary.map(({ id, name }, i) => {
+      {chambers.map(({ id, name }, i) => {
         const progress = journey.rooms[id]
         const complete = i === 0 ? journey.observatoryComplete : progress.best !== null
-        const perfect = i > 0 && progress.best === chambers[i - 1].par
+        const perfect = progress.best === chambers[i].par
         const label = 'Room ' + (i + 1) + '. ' + name
         const achievement = perfect ? 'Shortest route' : complete ? 'Complete' : ''
         return (
@@ -92,6 +91,8 @@ export function RoomMap({ journey, visit, ready }: RoomNavigation & { ready: boo
 
 type Props = RoomNavigation & {
   room: Chamber
+  onHint: (level: number) => void
+  onBonus?: () => void
   onChange: (progress: RoomProgress, chime: KeeperChime, cue?: KeeperCue) => void
   paused: boolean
   reducedMotion: boolean
@@ -116,6 +117,8 @@ export function ChamberDesk({
   failed,
   onFailure,
   onToggleView,
+  onHint,
+  onBonus,
   onChange,
 }: Props) {
   const [angle, setAngle] = useState(0)
@@ -124,11 +127,13 @@ export function ChamberDesk({
   const [hint, setHint] = useState(0)
   const [notice, setNotice] = useState('')
   const entryRef = useRef<HTMLHeadingElement>(null)
+  const artRef = useRef<HTMLDivElement>(null)
   const progress = journey.rooms[room.id]
   const { state, best } = progress
   const { turns, entered, moves } = state
   const trace = useMemo(() => traceChamber(room, turns), [room, turns])
-  const index = itinerary.indexOf(room)
+  const index = chambers.indexOf(room)
+  const first = room.id === 'observatory'
   const next = nextRoom(journey)
   const linked = room.instruments.filter((piece) => piece.links.length)
   const needsSplit = room.instruments.some((piece) => piece.kind === 'splitter')
@@ -185,7 +190,21 @@ export function ChamberDesk({
     setHint(0)
     setNotice('')
     change({ ...state, entered: true }, 'enter')
-    requestAnimationFrame(() => entryRef.current?.focus())
+    requestAnimationFrame(() => {
+      const art = artRef.current
+      const heading = entryRef.current
+      if (!art || !heading) return
+      heading.focus({ preventScroll: true })
+      // After scrolling down to Enter, keep the reveal and the focused title together.
+      const top = art.getBoundingClientRect().top
+      const bottom = heading.getBoundingClientRect().bottom
+      if (top < 0 || bottom > window.innerHeight) {
+        window.scrollBy({
+          top: Math.max(top, bottom - window.innerHeight + 12),
+          behavior: 'instant',
+        })
+      }
+    })
   }
   const board = { room, turns, trace, onTurn: turn, selected, reducedMotion, paused, entered }
   const model = !flat && !failed
@@ -224,7 +243,7 @@ export function ChamberDesk({
         </span>
       </div>
       <div className="keeper-table-layout">
-        <div className="keeper-table-art">
+        <div className="keeper-table-art" ref={artRef}>
           {model ? (
             <SceneBoundary onFailure={onFailure}>
               <ChamberModel {...board} angle={angle} onFailure={onFailure} />
@@ -246,15 +265,19 @@ export function ChamberDesk({
                   ? 'A perfect route. Every turn counted.'
                   : moves + ' turns. Can you do it in ' + room.par + '?'}
               </p>
-              {next ? (
+              {next && (
                 <button type="button" className="folio-button" onClick={() => visit(next.id)}>
                   {next.name} <ArrowRight size={16} />
                 </button>
-              ) : (
-                <Link href="/playground" className="folio-button">
-                  Back to the Playground <ArrowUpRight size={16} />
-                </Link>
               )}
+              <Link
+                className={next ? 'folio-text-link' : 'folio-button'}
+                href="/arcade"
+                prefetch={false}
+              >
+                {saveAvailable ? 'See your crystal in the arcade' : 'Return to the arcade'}{' '}
+                <ArrowUpRight size={16} />
+              </Link>
             </div>
           ) : (
             <>
@@ -266,7 +289,7 @@ export function ChamberDesk({
                     ? 'Light the socket.'
                     : 'Light all ' + count + ' sockets.'}
               </h2>
-              <p className="keeper-table-rule">{room.rule}</p>
+              {!trace.solved && <p className="keeper-table-rule">{room.rule}</p>}
               {!!linked.length && (
                 <p className="keeper-gear-list" aria-label="Linked mirrors">
                   {linked.map((piece) => (
@@ -293,7 +316,11 @@ export function ChamberDesk({
                 {soundNotice ||
                   (trace.solved
                     ? 'Every socket is lit. Step through.'
-                    : notice || 'Tap a lettered dial to turn it.')}
+                    : first
+                      ? turns[0] === 1
+                        ? 'Tap A to send the light up to B.'
+                        : 'Tap B to send the light to the socket.'
+                      : notice || 'Tap a lettered dial to turn it.')}
                 <span className="sr-only">
                   {lit} of {count} lit. {trace.paths.join('. ')}
                 </span>
@@ -318,7 +345,11 @@ export function ChamberDesk({
             {!entered && !trace.solved && (
               <button
                 type="button"
-                onClick={() => setHint((level) => (level + 1) % 4)}
+                onClick={() => {
+                  const next = (hint + 1) % 4
+                  if (next) onHint(next)
+                  setHint(next)
+                }}
                 aria-expanded={hint > 0}
                 aria-controls="chamber-hint"
               >
@@ -335,6 +366,11 @@ export function ChamberDesk({
           >
             {hint > 0 && chamberHint(room, turns, hint)}
           </div>
+          {onBonus && (
+            <button type="button" className="folio-text-link keeper-bonus" onClick={onBonus}>
+              Pattern lens challenge <ArrowRight size={16} />
+            </button>
+          )}
           <details className="keeper-table-legend">
             <summary>How to play &amp; light paths</summary>
             {!failed && (
@@ -344,8 +380,8 @@ export function ChamberDesk({
               </p>
             )}
             <p>
-              Turn a mirror through three stops. A rising diagonal (/) sends a rightward beam up, a
-              falling diagonal (＼) sends it down and an open mirror lets it pass.
+              A rising mirror (/) sends a rightward beam up. A falling mirror (＼) sends it down.
+              {!first && ' Turn it once more to let the light pass straight through.'}
             </p>
             {needsSplit && (
               <p>

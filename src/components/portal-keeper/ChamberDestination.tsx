@@ -33,6 +33,7 @@ const copper = '#ad5b2c'
 const midnight = '#132638'
 const star = '#fff6b4'
 const dawn: Record<string, string> = {
+  observatory: '#52ebd1',
   glasshouse: '#52e6ae',
   tide: '#58e5ff',
   kiln: '#ff683f',
@@ -413,7 +414,13 @@ function moons(still: Relief, moving: Relief) {
 
 // Fold both halves of a leaf around its midrib. Each rib follows the curved
 // surface, and the leaves meet the stem at staggered heights.
-function leaf(part: Relief, origin: Position, angle: number, size: number, rose = false) {
+function leaf(
+  part: Relief,
+  origin: Position,
+  angle: number,
+  size: number,
+  rose: boolean | 'gold' = false
+) {
   const [ox, oy, oz] = origin
   const point = (along: number, across: number): Position => {
     const bow = Math.sin(Math.PI * along)
@@ -444,7 +451,12 @@ function leaf(part: Relief, origin: Position, angle: number, size: number, rose 
     blade.setAttribute('uv', new BufferAttribute(new Float32Array((vertices.length / 3) * 2), 2))
     blade.setIndex(indices)
     blade.computeVertexNormals()
-    const palette = rose ? ['#c63676', '#ff8093'] : ['#109376', '#48ebac']
+    const palette =
+      rose === 'gold'
+        ? ['#ef7724', '#ffe287']
+        : rose
+          ? ['#c63676', '#ff8093']
+          : ['#109376', '#48ebac']
     part.add(blade, palette[side > 0 ? 1 : 0], [0, 0, 0], 'enamel')
     if (size > 0.7) {
       for (const f of [0.21, 0.39, 0.57])
@@ -477,6 +489,40 @@ function foliage(part: Relief, garden = false) {
     const a = 3.88 + i * 0.12
     leaf(part, radial(a, 1.9, 0.67), Math.sin(i * 8.1) * 0.83, 0.38 + 0.24 * Math.sin(i * 2.1) ** 2)
   }
+}
+
+// The rosette engraved on the gate opens into a heliotrope in the watch.
+function observatory(still: Relief, moving: Relief) {
+  foliage(still)
+  still.ring([0, 0.46, 0.14], 1.26, 0.016, gold)
+  still.ring([0, 0.46, 0.14], 1.32, 0.007, '#86f6df', 0, 'light')
+  for (let i = 0; i < 24; i++) {
+    const a = (i * TAU) / 24
+    still.jewel([1.29 * Math.cos(a), 0.46 + 1.29 * Math.sin(a), 0.18], i % 3 ? 0.032 : 0.079)
+  }
+  still.pipe(
+    [
+      [0, -1.64, 0.71],
+      [-0.124, -0.84, 0.72],
+      [0.04, -0.28, 0.69],
+      [0, 0.46, 0.72],
+    ],
+    0.046,
+    '#65e2a0',
+    'enamel'
+  )
+  leaf(still, [-0.067, -1.24, 0.74], 1.11, 1.32)
+  leaf(still, [-0.123, -0.84, 0.75], -1.12, 1.27)
+  leaf(still, [-0.068, -1.25, 0.72], -0.82, 0.91)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * TAU) / 8
+    leaf(moving, [0, 0, 0], a, 1.061, 'gold')
+    leaf(moving, [0, 0, 0.12], a + Math.PI / 8, 0.68, 'gold')
+  }
+  moving.bead([0, 0, 0.245], 0.284, gold)
+  moving.ring([0, 0, 0.389], 0.27, 0.027, star, 0, 'light')
+  moving.jewel([0, 0, 0.51], 0.224)
+  return [0, 0.46, 0.72] satisfies Position
 }
 
 function glasshouse(still: Relief, moving: Relief) {
@@ -597,8 +643,14 @@ function diorama(id: string) {
   const still = new Relief()
   const moving = new Relief()
   const model =
-    { tide: tidalEngine, garden: skyGarden, orrery: moons, kiln: emberBell, glasshouse }[id] ??
-    glasshouse
+    {
+      observatory,
+      tide: tidalEngine,
+      garden: skyGarden,
+      orrery: moons,
+      kiln: emberBell,
+      glasshouse,
+    }[id] ?? glasshouse
   const pivot = model(still, moving)
   return {
     sky: nightfall(color),
@@ -645,6 +697,9 @@ export function ChamberDestination({ room, active }: { room: Chamber; active: bo
     sparks.current.scale.setScalar(0.31 + unfold * 0.69)
     item.scale.setScalar(0.08 + 0.92 * unfold)
     switch (room.id) {
+      case 'observatory':
+        item.rotation.z = (1 - unfold) * 0.78 + 0.049 * Math.sin(time * 1.1)
+        break
       case 'tide':
         item.rotation.z = -0.38 * time
         break

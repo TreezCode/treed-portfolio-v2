@@ -1,5 +1,46 @@
 # Build With Treez: portfolio direction contract
 
+## December 26, 2026 | The first visit
+
+The invitation, game room, portfolio examples and ending need different rhythms. Keep motion tied to a visitor's action. Leave the work, contact and resume routes available without taking the tour.
+
+| Moment | What the visitor should see |
+| --- | --- |
+| First screen | Joey's role, the two-line introduction, a work link and a visible entrance. The island stays in view on a short phone. |
+| Climb | The carved doors are visible in the distant arch. The camera follows the stair rail under the leaves. The lantern hides the cut to the landing. Show a complete image before the moving inhabitants, then sharpen the same view. Input can skip the trip. |
+| First touch | The firefly visits the cat and leads toward Wickwing. The window seat has a chair icon. Swiping ends at the last machine and Start follows the settled cabinet. No forced tour. |
+| Play and return | The board and first controls share a phone screen. Keep the touch targets stationary as the cabinet color fades. Return to that cabinet and celebrate a new keepsake once. A reply to Astra gets two flashes even before a player owns a car. |
+| Work | Let people reveal a private idea, wake the observatory or inspect a roof. Keep the recipient's view alongside the collaborators' view. Back should return to the same project. |
+| Ending | Repeat the geometry mark beside the article comparison. Leave room for the daylight panorama. On Contact, offer the email and form before the studio referral. |
+
+## December 26, 2026 | One room, coming home
+
+Joey chose to bring the workbench rewards into the arcade. This supersedes the separate desk and phone list below. Keep the site silent. The games retain their sound choices.
+
+| Beat | Focus and action | Recovery |
+| --- | --- | --- |
+| Invitation and landing | Through the island and up to the brass seam. Warm light comes through, the two doors open inward and the room behind advances. Follow the window through the opening. Settle into the controls after the crossing. | The links work independently. Skip on input, omit travel on a direct visit, game return, pause or reduced motion. |
+| Window seat | Let the center of the floor breathe. On phones start within reach of the sleeping cat. A native horizontal pan follows the cabinets around the room. Arrows and illustrated shortcuts reach the same stops. A cabinet wakes up when approached. | The window remains a stop between the machines. Keyboard and direct controls work without a swipe. Keep real links on the page if the painting or script fails. |
+| Returning | Morrow passes beyond the window and the cat notices. Fireflies live among the rafters. The last restored chamber shines in the crystal and the key matches the first car. The journal shows discoveries, clues and driver actions. | Keep play affordances independent of rewards. Read existing saves without modifying them. Hold a composed still when motion is off. Empty or unavailable storage never gates play. |
+
+## December 26, 2026 | Looking back at the treehouse
+
+The signature is one place seen from several distances. The website begins above a dark valley, comes close enough to step through a pair of doors, then looks back from the far side of the valley at daybreak. The role and the projects are immediately accessible. The trip into the arcade is voluntary. The experience is silent, with the existing audio choices inside the games.
+
+Two approaches were considered under Joey’s creative delegation. A lantern trail to the original desk would have kept the three-object still life and a compact phone list. It was cheaper, but left the visitor unable to see the room. The selected alternative is an inhabited arcade. It needs two distinct paintings for the different game lineups and a separate doorway. Cabinet silhouettes, the window seat and an interactive cat establish scale, with the original desk available on demand. Both retain the midnight, ivory and honey palette, Fraunces and Archivo, the illustrated island, and real project evidence immediately following the introduction.
+
+| Moment | Visitor action and visual response | Alternatives and interruption |
+| --- | --- | --- |
+| Island | The same stream reaches down to a new mountain horizon. Lights travel up the stairs on focus or hover. The sixfold bloom and tutorial are still available. | Phone copy and both main actions lead into the illustration. Without JavaScript the door and text remain links. Pausing stops the ambient effects and skips the approach. |
+| Threshold | A normal home link begins navigation. Over about 2.5 seconds the island approaches, the viewer reaches the landing and individually hinged leaves swing inward. The actual room appears through the aperture before its labels settle. Away from the island the route starts at the landing. | Touch and keyboard have the same route. A further tap, key, scroll, page exit or resize clears the overlay. Direct visits, game returns and reduced motion omit the trip. There is no navigation timer or blocking load step. |
+| Cabinets | Each screen and label share one link. Lamp light and game-specific events react to focus. The workbench retains the original keepsakes, optional racing links and local driver objects. | Portrait framing starts at the window and widens into the game list. Each game has a text link even if the art fails. The quiet pose works without canvas. Leaving stops the drawing loop. |
+| Work and play | Real app and project details appear on hover or focus. Twelve prints gather into Still Atlas on approach. Work search, category and list view live in the URL fragment. In-tab returns preserve the place and keyboard focus. | No automatic advance. No script is needed for project links or the illustrated gallery invitation. Opening a shared case directly leaves its route back to all work intact. |
+| Closing | The contact invitation and resume sit above the far view of the island. | Native scrolling in either direction. The phone composition reserves separate space for the skyline. |
+
+Local motion library records reviewed for spatial organization. [The Listening House](https://cd7e267a.listening-house-studio.pages.dev/) (`codorus-listening-house-audio-configurator-golden`) links objects to a physical space. [Fieldpost Press](https://cd13f8a7.fieldpost-press.pages.dev/) (`codorus-fieldpost-book-reader-golden`) preserves the identity of a choice between browsing and opening. Catalog descriptions only. The choreography here uses the measured artwork and local browser observations. No reference timing or assets were imported.
+
+See [artwork and verification](content/treehouse-2026-12-26/README.md) for the asset sources and local build notes.
+
 ## December 11, 2026 | The treehouse
 
 Joey delegated this redesign and chose silence. The following direction replaces the projected wall for the main portfolio. The older study and notes below retain their historical scope.

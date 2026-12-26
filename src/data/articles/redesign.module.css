@@ -177,6 +177,31 @@
   min-width: 0;
   transform: none;
 }
+.flowermark svg {
+  width: clamp(76px, 22vw, 120px);
+  float: left;
+  margin: 0.2rem 1rem 0.35rem 0;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo:has([data-gathered]) + .flowermark svg circle {
+    animation: drawMark 1.3s ease-out both;
+  }
+  .demo:has([data-gathered]) + .flowermark svg {
+    filter: drop-shadow(0 0 8px #ffce7780);
+    transition: filter 1.2s;
+  }
+  @keyframes drawMark {
+    from {
+      stroke-dasharray: 272;
+      stroke-dashoffset: 272;
+    }
+    to {
+      stroke-dasharray: 272;
+      stroke-dashoffset: 0;
+    }
+  }
+}
 .quote {
   font: italic 400 clamp(1.65rem, 3vw, 2.6rem)/1.2 var(--display);
   color: var(--accent);

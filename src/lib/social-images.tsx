@@ -48,6 +48,13 @@ const pages: Record<string, SocialCard> = {
     image: '/portfolio/portal-keeper/observatory-starlight.webp',
     path: 'buildwithtreez.com/playground',
   },
+  arcade: {
+    title: 'Treehouse Arcade',
+    subtitle: 'Pick a cabinet. Bring a little of each world home.',
+    label: 'Free browser games',
+    image: '/portfolio/arcade/three.webp',
+    path: 'buildwithtreez.com/arcade',
+  },
   'geometry-bench': {
     title: 'The Geometry Bench.',
     subtitle: 'Shape a bloom, explore an orbit or twist a portal. Keep what you make.',

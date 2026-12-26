@@ -41,6 +41,53 @@ test('First Keys preserves the starter’s look and resets only its performance'
   assert.deepEqual(loaded.garage.kestrel.style, C.appearance({ rim: 1 }))
   assert.equal(loaded.greeting, null)
 })
+test('A phone opens on two drives, keeps club events accessible and restores the next heat', async (t) => {
+  const b = await chromium.launch({ channel: 'chrome' })
+  t.after(() => b.close())
+  const html = await bundleMidnight({ music: 'off' })
+  const p = await b.newPage({
+    viewport: { width: 320, height: 568 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  await p.route('**/*', (r) =>
+    r.request().isNavigationRequest()
+      ? r.fulfill({ contentType: 'text/html', body: html })
+      : r.abort()
+  )
+  const button = (id) => p.locator('[data-action="' + id + '"]')
+  const tappable = (id) =>
+    button(id).evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return (
+        r.height >= 44 &&
+        el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      )
+    })
+  await p.goto('http://localhost/play/midnight-motor-club')
+  assert.equal(await button('career').textContent(), 'First Night')
+  assert.equal(await button('start').textContent(), 'Quick race')
+  for (const id of ['career', 'start', 'browse']) assert.ok(await tappable(id), id)
+  assert.equal(await tappable('quick'), false)
+  await button('browse').tap()
+  for (const id of ['cover', 'quick', 'help', 'club']) assert.ok(await tappable(id), id)
+  await p.keyboard.press('Escape')
+  assert.ok(await tappable('career'))
+  await button('career').tap()
+  await button('buy').tap()
+  await p.reload()
+  assert.equal(await button('career').textContent(), 'Continue career')
+  assert.match(await p.locator('.nightTitle').innerText(), /Sable Pass.*Pip/)
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('treehouse:two-flashes')), null)
+  await p.setViewportSize({ width: 568, height: 320 })
+  for (const id of ['career', 'start', 'browse']) assert.ok(await tappable(id), id)
+  await button('start').tap()
+  await p.waitForSelector('[data-state=race]')
+  assert.deepEqual(errors, [])
+})
 test('Buy, signal Astra, compare, style, photograph and replay without charging twice', async (t) => {
   const b = await chromium.launch({ channel: 'chrome' })
   t.after(() => b.close())
@@ -82,6 +129,7 @@ test('Buy, signal Astra, compare, style, photograph and replay without charging 
   assert.equal(await phase(), 'astra')
   assert.match(await p.locator('.storyCaption').innerText(), /little one/)
   await action('answer-rev')
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('treehouse:two-flashes')), null)
   assert.equal(await phase(), 'gone')
   assert.equal(await p.locator('#sound').getAttribute('aria-pressed'), 'false')
   await advance(21)
@@ -130,6 +178,7 @@ test('Buy, signal Astra, compare, style, photograph and replay without charging 
   await action('replay')
   await advance(37)
   await action('answer-lights')
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('treehouse:two-flashes')), '1')
   await advance(21)
   await action('skip')
   assert.deepEqual(await save(), customized)

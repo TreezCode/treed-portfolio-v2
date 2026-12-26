@@ -103,17 +103,122 @@
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 20px 48px;
-  padding-block: clamp(40px, 5.5vw, 76px);
+  gap: 12px 40px;
+  padding-block: clamp(30px, 4.5vw, 72px) clamp(24px, 3vw, 48px);
 }
 .folio-work-heading h1 {
   font-size: clamp(2.8rem, 6vw, 6rem);
+}
+.folio-work-heading h1::after {
+  content: '';
+  display: inline-block;
+  width: .115em;
+  height: .115em;
+  margin-left: .055em;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 .3em #ffbe613d;
 }
 .folio-work-heading p {
   font-size: clamp(1rem, 1.42vw, 1.3rem);
   color: var(--muted);
   max-width: 44ch;
   text-wrap: pretty;
+}
+.folio-collection .folio-archive-tools {
+  border: 0;
+  padding: 0;
+}
+.folio-collection .folio-filters button {
+  font-size: .9rem;
+  padding-inline: 12px;
+  gap: 8px;
+}
+.folio-collection .folio-filters button span {
+  font-size: .75rem;
+}
+.folio-collection .folio-search {
+  border: 1px solid var(--line);
+  min-height: 44px;
+}
+.folio-collection .folio-search:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.folio-collection .folio-search svg { flex-shrink: 0; }
+.folio-collection .folio-search input { font-size: 1rem; }
+.folio-collection .folio-search input:focus-visible { outline: none; }
+.folio-collection .folio-search input::-webkit-search-cancel-button { display: none; }
+.folio-collection .folio-view {
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+.folio-collection .folio-results {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 18px;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.folio-collection .folio-results::after {
+  content: '';
+  flex: auto;
+  border-top: 1px solid var(--line);
+}
+.folio-collection .folio-project-card h3 a { scroll-margin-top: calc(var(--folio-upper-height) + var(--folio-primary-height) + 16px); }
+.folio-collection .folio-project-card h3 a:focus-visible { outline: none; }
+.folio-collection .folio-project-card h3 a:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 7px;
+  border-radius: 6px;
+}
+.folio-collection .folio-project-meta { font-size: .84rem; }
+.folio-collection .folio-card-image {
+  border-radius: 6px;
+  background: var(--mat, var(--surface));
+  box-shadow: 0 0 0 1px #faf4e51c;
+}
+.folio-collection .folio-card-image img { padding: 0; }
+.folio-collection .cover-presentsphere { --mat: #2a574f; }
+.folio-collection .cover-codorus-web { --mat: #170f1a; }
+.folio-collection .cover-ascension-roofing { --mat: #142423; }
+.folio-collection .cover-honeyden { --mat: #895b4f; }
+.folio-collection .cover-renamerly { --mat: #0e1013; }
+.folio-collection .cover-russound-learning-course { --mat: #131f2b; }
+.folio-collection .cover-cosmic-zen { --mat: #211d22; }
+.folio-collection .cover-little-portal-studio { --mat: #172432; }
+.folio-collection .cover-rift-riders { --mat: #0f141a; }
+.folio-collection .cover-local-knowledge-base { --mat: #1b1f22; }
+.folio-collection .cover-vanilla-portfolio { --mat: #0c0708; }
+.folio-collection .folio-project-grid .folio-project-card {
+  display: flex;
+  flex-direction: column;
+}
+.folio-collection .folio-project-grid .folio-project-card > p {
+  margin-bottom: 14px;
+  text-wrap: pretty;
+}
+.folio-collection .folio-project-grid .folio-project-kind { margin-top: auto; }
+.folio-collection .folio-project-grid .folio-project-meta { margin-block: 16px 8px; }
+.folio-collection .folio-project-grid h3 a {
+  min-height: 0;
+  align-items: center;
+}
+.folio-collection .folio-project-card h3 svg { margin-top: 0; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .folio-collection .folio-card-image,
+  .folio-collection .folio-project-card h3,
+  .folio-collection .folio-project-card h3 svg {
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1), color .22s, box-shadow .35s;
+  }
+  .folio-collection .folio-project-card:is(:hover, :focus-within) .folio-card-image {
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 1px #ffcf8099, 0 10px 22px #0004;
+  }
+  .folio-collection .folio-project-card:is(:hover, :focus-within) h3 svg {
+    transform: translate(3px, -3px);
+  }
 }
 .folio-project-list .folio-project-card {
   display: grid;
@@ -125,10 +230,10 @@
   align-items: center;
 }
 .folio-project-list .folio-card-image { grid-area: image; }
-.folio-project-list .folio-project-meta { grid-area: meta; justify-content: flex-start; flex-wrap: wrap; margin: 0; }
+.folio-collection .folio-project-list .folio-project-meta { grid-area: meta; justify-content: flex-start; flex-wrap: wrap; margin: 0; gap: 2px 12px; }
 .folio-project-list .folio-project-kind { grid-area: stack; margin: 0; font-size: 14px; }
-.folio-project-list h3 { grid-area: title; font-size: 1.7rem; margin: 0; }
-.folio-project-list h3 a { min-height: 0; justify-content: flex-start; }
+.folio-collection .folio-project-list h3 { grid-area: title; font-size: 1.7rem; margin: 0; }
+.folio-collection .folio-project-list h3 a { min-height: 0; justify-content: flex-start; align-items: center; }
 .folio-project-list p { grid-area: role; }
 @media (max-width: 950px) {
   .folio-project-list .folio-project-card {
@@ -142,13 +247,25 @@
   .folio-project-list p { font-size: .92rem; line-height: 1.45; }
 }
 @media (max-width: 600px) {
+  .folio-work-heading { padding-block: 26px 20px; }
+  .folio-work-heading h1 { font-size: clamp(2rem, 11.4vw, 2.8rem); }
+  .folio-collection .folio-results { padding-block: 11px; }
   .folio-archive-tools .folio-filters {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(42%, 8rem)), 1fr));
   }
-  .folio-filters button { justify-content: space-between; }
-  .folio-view-tools { width: 100%; }
+  .folio-collection .folio-filters button {
+    justify-content: space-between;
+    gap: 4px;
+    padding: 5px 10px;
+    font-size: .84rem;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .folio-collection .folio-archive-tools { gap: 8px; }
+  .folio-collection .folio-search { gap: 6px; padding-left: 12px; flex: 1 1 10rem; }
+  .folio-view-tools { width: 100%; flex-wrap: wrap; }
 }
 .folio-next-conversation {
   border-top: 1px solid var(--line);
@@ -294,8 +411,34 @@
   line-height: 1.7;
 }
 .folio-page .contact-section {
-  padding-block: 90px 100px;
+  padding-block: clamp(48px, 6vw, 90px) clamp(100px, 18vw, 300px);
   border-top: 0;
+  background: linear-gradient(var(--paper) 0%, transparent 90%, var(--paper)), url('/portfolio/daybreak.webp') bottom center / 100% auto no-repeat, var(--paper);
+}
+.folio .contact-section h1 em {
+  color: var(--accent);
+}
+.folio .contact-layout {
+  row-gap: 20px;
+}
+.folio .contact-details {
+  margin-block-start: 0;
+}
+.folio .contact-email {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  margin-top: .75rem;
+  color: var(--accent);
+}
+.folio .contact-email:hover {
+  text-decoration: underline;
+}
+@media (min-width: 64rem) {
+  .folio .contact-form-shell {
+    grid-area: 1 / 2 / span 2;
+  }
 }
 .folio .contact-section h1 {
   font-size: clamp(3.3rem, 5.5vw, 5.5rem);
@@ -648,21 +791,6 @@
   gap: 24px;
   align-items: center;
 }
-.sharing-art {
-  background: var(--surface);
-  min-height: 195px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  color: var(--case-accent);
-  text-align: center;
-  padding: 18px;
-}
-.sharing-art span {
-  font-size: 14px;
-}
 .sharing-people {
   list-style: none;
   padding: 0;
@@ -814,12 +942,22 @@
     padding-bottom: 70px;
   }
   .folio-about-opening {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px;
+    padding-block: 38px 32px;
+  }
+  .folio-about-opening > div {
+    display: contents;
+  }
+  .folio-about-opening h1 {
+    grid-column: 1 / -1;
+    font-size: clamp(2rem, 10.45vw, 4.5rem);
+  }
+  .folio-about-opening > div > p {
+    margin-top: 0;
   }
   .folio-about-mark {
-    width: 105px;
-    justify-self: end;
+    width: clamp(62px, 18vw, 100px);
   }
   .folio-about-story,
   .folio-origin-note {
@@ -847,10 +985,15 @@
     margin-top: 0;
   }
   .folio-page .contact-section {
-    padding-block: 55px 70px;
+    padding-block: 32px 41vw;
+    background: linear-gradient(var(--paper) 0%, transparent 90%, var(--paper)), url('/portfolio/daybreak-small.webp') 78% bottom / 155% auto no-repeat, var(--paper);
+  }
+  .folio .contact-intro > p {
+    margin-top: 1rem;
   }
   .folio .contact-section h1 {
-    font-size: 3rem;
+    font-size: clamp(2.1rem, 11.8vw, 3rem);
+    margin-bottom: 1rem;
   }
   .folio-case-page .folio-detail-header {
     padding-block: 24px 0;
@@ -963,10 +1106,6 @@
   .sharing-stage {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-  }
-  .sharing-art {
-    min-height: 125px;
-    flex-direction: row;
   }
   .sharing-explanation {
     padding-top: 0;

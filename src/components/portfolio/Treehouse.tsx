@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Pause, Play, Sparkles } from 'lucide-react'
+import ArcadeLink from './ArcadeLink'
 import { mountFireflies } from './fireflies'
 import styles from './home.module.css'
 
@@ -29,7 +30,12 @@ export default function Treehouse({ arcade = false }: { arcade?: boolean }) {
   }, [gathered, paused])
 
   return (
-    <div className={styles.world}>
+    <div
+      className={styles.world}
+      data-island={arcade || undefined}
+      data-paused={paused || undefined}
+      data-gathered={gathered || undefined}
+    >
       <link
         rel="preload"
         as="image"
@@ -57,17 +63,12 @@ export default function Treehouse({ arcade = false }: { arcade?: boolean }) {
         />
       </picture>
       <canvas ref={canvas} aria-hidden="true" />
-      {arcade && !gathered && (
-        <Link
-          className={styles.door}
-          aria-label="Step inside Treehouse Arcade"
-          href="/arcade"
-          prefetch={false}
-        >
+      {arcade && (
+        <ArcadeLink className={styles.door} label="Step inside Treehouse Arcade">
           <span>
             Step inside <ArrowUpRight size={15} />
           </span>
-        </Link>
+        </ArcadeLink>
       )}
       <div className={styles.lights}>
         <button type="button" onClick={() => setGathered(!gathered)}>

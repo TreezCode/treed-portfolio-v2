@@ -177,6 +177,13 @@
           : s.story
             ? s.land
             : "race";
+    if (mode === "run" && s.story) {
+      for (const stop of document.querySelectorAll("[data-district]")) {
+        const land = stop.dataset.district;
+        stop.classList.toggle("lit", Object.hasOwn(s.story.stops, land));
+        stop.classList.toggle("here", land === area);
+      }
+    }
     const cue =
       area === "crown" ? "race" : window.rooftailScore[area] ? area : "town";
     const landing = area === "flight" && s.arrived;
@@ -222,6 +229,7 @@
     text("kicker", kicker);
     text("heading", title);
     el("detail").innerHTML = copy;
+    el("overlay").scrollTop = 0;
     const row = el("options");
     row.replaceChildren();
     for (const [label, go, kind] of buttons) {

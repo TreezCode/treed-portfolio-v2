@@ -561,6 +561,8 @@
     }
   }
 
+  // Frame the two characters together above the touch controls.
+  const portrait = window.matchMedia("(orientation:portrait) and (max-width:900px)");
   window.drawRooftail = function (
     ctx,
     s,
@@ -576,15 +578,20 @@
     t = still ? 0.45 : time;
     c.lineCap = c.lineJoin = "round";
     if (mode === "title") {
+      const tall = portrait.matches;
       drawLands(c, 0, 200, t, "crown", still);
       c.save();
-      c.translate(805 + cos(t * 0.34) * 19, 213 + sin(t * 0.88) * 11);
-      c.scale(0.89, 0.89);
+      c.translate(
+        (tall ? 754 : 805) + cos(t * 0.34) * 19,
+        (tall ? 188 : 213) + sin(t * 0.88) * 11,
+      );
+      const size = tall ? 0.76 : 0.89;
+      c.scale(size, size);
       drawWhale(c, t, 2, still);
       c.restore();
       specks(0, 0);
       c.save();
-      c.translate(496, 492);
+      c.translate(tall ? 519 : 496, 492);
       c.scale(1.53, 1.53);
       drawTerrain(
         c,
@@ -595,7 +602,7 @@
       );
       c.restore();
       c.save();
-      c.translate(638, 493);
+      c.translate(tall ? 666 : 638, 493);
       c.scale(2.66, 2.66);
       drawFox(
         c,
@@ -604,6 +611,7 @@
         still,
       );
       c.restore();
+      if (tall) return;
       const g = c.createLinearGradient(0, 0, 745, 90);
       g.addColorStop(0, "#090f2ded");
       g.addColorStop(0.39, "#171433bc");

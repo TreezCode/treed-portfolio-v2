@@ -1,5 +1,6 @@
 // Each door frames a small scene from its room's ending.
 const horizon: Record<string, string> = {
+  observatory: '#59e2cd',
   glasshouse: '#58d5ac',
   tide: '#56cde7',
   kiln: '#ff683f',
@@ -104,6 +105,49 @@ function Garden({ prefix, finale }: { prefix: string; finale: boolean }) {
         </>
       )}
     </>
+  )
+}
+
+function GoldenFlower({ prefix }: { prefix: string }) {
+  const gold = `url(#${prefix}gold)`
+  return (
+    <g>
+      <path d="M170 500Q370 440 603 502V596H170Z" fill="#082933" stroke="#64f2c8" strokeWidth="3" />
+      <path d="M380 533Q354 406 380 327" fill="none" stroke="#6cd8ae" strokeWidth="8" />
+      {[
+        [-66, 477],
+        [58, 488],
+        [-43, 445],
+        [72, 550],
+        [-74, 567],
+      ].map(([a, y]) => (
+        <path
+          key={y}
+          d={leaf}
+          transform={`translate(373 ${y}) rotate(${a})`}
+          fill="#1b956e"
+          stroke="#96f9bf"
+          strokeWidth="3"
+        />
+      ))}
+      <g transform="translate(380 323)">
+        <circle r="147" fill="none" stroke={gold} strokeWidth="3" />
+        <circle r="155" fill="none" stroke="#ffe588" strokeWidth="7" strokeDasharray="1 12" />
+        {Array.from({ length: 16 }, (_, i) => (
+          <path
+            key={i}
+            d={leaf}
+            transform={`rotate(${i * 22.5}) scale(${i % 2 ? 0.76 : 1.06})`}
+            fill={i % 2 ? '#ffa033' : gold}
+            stroke="#fff4ac"
+            strokeWidth="2.3"
+          />
+        ))}
+        <circle r="36" fill={gold} stroke="#ffe8a6" strokeWidth="4" />
+        <circle r="103" fill={`url(#${prefix}glow)`} />
+        <use href={'#' + prefix + 'star'} transform="scale(1.55)" />
+      </g>
+    </g>
   )
 }
 
@@ -257,7 +301,9 @@ export default function ChamberVista({ room, prefix }: { room: string; prefix: s
           opacity=".63"
         />
         <path d="M165 521L246 453L374 485L405 470L468 484L588 445V596H165Z" fill="#031628" />
-        {room === 'tide' ? (
+        {room === 'observatory' ? (
+          <GoldenFlower prefix={prefix} />
+        ) : room === 'tide' ? (
           <Waterwheel prefix={prefix} />
         ) : room === 'kiln' ? (
           <Bell prefix={prefix} />

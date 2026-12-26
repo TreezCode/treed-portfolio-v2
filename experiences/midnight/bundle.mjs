@@ -133,6 +133,7 @@ export async function bundleMidnight({
       game('built.css'),
       game('menu-fit.css'),
       game('legends.css'),
+      game('title.css'),
     ]).then((files) => files.join('\n')),
     vendor('LICENSE'),
     vendor('build/three.cjs'),

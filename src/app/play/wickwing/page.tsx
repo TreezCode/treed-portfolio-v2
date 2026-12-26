@@ -1,5 +1,5 @@
 import Wickwing from '@/components/wickwing/Wickwing'
-import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
+import { GameStage } from '@/components/arcade/GameStage'
 import { createPageMetadata } from '@/lib/metadata'
 
 export const metadata = createPageMetadata({
@@ -15,8 +15,8 @@ export const metadata = createPageMetadata({
 
 export default function WickwingPage() {
   return (
-    <PortfolioShell active="playground">
+    <GameStage>
       <Wickwing />
-    </PortfolioShell>
+    </GameStage>
   )
 }

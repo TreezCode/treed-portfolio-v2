@@ -5,7 +5,10 @@ import { articles, articleDate, articlePath } from '@/data/articles'
 import { portfolioProjects, studioReleases } from '@/data/portfolio'
 import { PortfolioShell, PortfolioCTA } from './PortfolioShell'
 import { GeometryMark } from './PortfolioChrome'
+import ArcadeLink from './ArcadeLink'
+import AtlasInvitation from './AtlasInvitation'
 import Treehouse from './Treehouse'
+import ProjectPreview from './ProjectPreview'
 import styles from './home.module.css'
 
 const selections = [
@@ -19,18 +22,18 @@ const selections = [
   {
     id: 'portal-keeper',
     decision:
-      'I built six light puzzles. A miniature observatory in Three.js opens the way to five rooms of mirrors, split beams and linked gears.',
+      'I built six miniature worlds in Three.js. To get from the observatory to the sky garden, you have to find a path for the light.',
     action: 'Play the game',
     href: '/play/portal-keeper',
   },
   {
     id: 'ascension-roofing',
     decision:
-      'I rebuilt a Colorado roofing site in Next.js, preserving its old WordPress links and the path from a project photo to an estimate.',
-    action: 'See the rebuild',
-    href: '/work/ascension-roofing',
+      'I moved a Colorado roofing site to Next.js, kept the old links working and gave homeowners a look inside real projects.',
+    action: 'See the Roof Record',
+    href: '/work/ascension-roofing#a-closer-look',
   },
-]
+] as const
 
 function Projects() {
   return (
@@ -46,15 +49,8 @@ function Projects() {
           const project = portfolioProjects.find((item) => item.id === id)!
           return (
             <article key={id}>
-              <Link href={`/work/${id}`} className={styles.project} data-project={id}>
-                <div className={styles.frame}>
-                  <Image
-                    src={project.image.src}
-                    alt={project.image.alt}
-                    fill
-                    sizes="(max-width: 760px) 95vw, (max-width: 1600px) 30vw, 464px"
-                  />
-                </div>
+              <ProjectPreview id={id} />
+              <Link href={`/work/${id}`} className={styles.project}>
                 <h3>
                   {project.title}
                   <ArrowUpRight size={22} />
@@ -75,53 +71,35 @@ function Projects() {
 function Playground() {
   return (
     <section className={styles.playground} aria-labelledby="play-title" id="playground">
-      <div>
+      <div className={styles.lab}>
         <h2 id="play-title">Playground</h2>
         <p>
-          Sometimes I follow a question just to see where it goes. What happens if you give a photo
-          gallery a little gravity?
+          What happens if you give a photo gallery a little gravity? In Still Atlas, you can spin
+          the whole collection and catch a picture as it goes by.
         </p>
+      </div>
+      <AtlasInvitation />
+      <div className={styles.more}>
+        <div className={styles.experiments}>
+          <Link href="/playground/geometry-bench" prefetch={false}>
+            <Image src="/portfolio/geometry-bench.webp" alt="" width={144} height={96} />
+            <div>
+              <h3>Geometry Bench</h3>
+              <p>Turn a handful of circles into a print.</p>
+            </div>
+            <ArrowUpRight />
+          </Link>
+          <ArcadeLink>
+            <Image src="/portfolio/arcade/entry-small.webp" alt="" width={144} height={96} />
+            <div>
+              <h3>Treehouse Arcade</h3>
+              <p>Pick a cabinet and play a game.</p>
+            </div>
+            <ArrowUpRight />
+          </ArcadeLink>
+        </div>
         <Link href="/playground" prefetch={false} className={styles.action}>
           Inside the Playground <ArrowRight size={17} />
-        </Link>
-      </div>
-      <div className={styles.experiments}>
-        <Link href="/play/wickwing" prefetch={false}>
-          <Image src="/portfolio/wickwing/flight.webp" alt="" width={144} height={96} />
-          <div>
-            <h3>Wickwing</h3>
-            <p>Lead a trail of fireflies through the night.</p>
-          </div>
-          <ArrowUpRight />
-        </Link>
-        <a href="/playground/still-atlas">
-          <Image src="/portfolio/still-atlas-celestial.webp" alt="" width={144} height={96} />
-          <div>
-            <h3>Still Atlas</h3>
-            <p>Spin a sphere of photographs and illustrations.</p>
-          </div>
-          <ArrowUpRight />
-        </a>
-        <Link href="/playground/geometry-bench" prefetch={false}>
-          <Image src="/portfolio/geometry-bench.webp" alt="" width={144} height={96} />
-          <div>
-            <h3>Geometry Bench</h3>
-            <p>Turn a handful of circles into a print.</p>
-          </div>
-          <ArrowUpRight />
-        </Link>
-        <Link href="/play/portal-keeper" prefetch={false}>
-          <Image
-            src="/portfolio/portal-keeper/awake-starlight.webp"
-            alt=""
-            width={144}
-            height={96}
-          />
-          <div>
-            <h3>The Portal Keeper</h3>
-            <p>Steer a beam of light through six puzzle rooms.</p>
-          </div>
-          <ArrowUpRight />
         </Link>
       </div>
     </section>
@@ -172,26 +150,30 @@ export default function HomeArchive() {
   return (
     <PortfolioShell>
       <section className={styles.opening} aria-labelledby="folio-title">
+        <div className={styles.valley} aria-hidden="true" />
         <div className={styles.stage}>
           <div className={styles.copy}>
+            <div className={styles.signature}>
+              Joey Kubalak <span /> Software engineer
+            </div>
             <h1 id="folio-title">
               Useful things. <br />
               <em>
-                Unexpected <br />
+                Unexpected <br className={styles.wide} />
                 worlds.
               </em>
             </h1>
             <p>
-              I’m <strong>Joey Kubalak</strong>, a software engineer and creative maker in
-              Pennsylvania. I build web apps, design games and occasionally get lost in geometry.
+              I build web apps, design games and occasionally get lost in geometry.
+              <span className={styles.wide}> Welcome to my corner of Pennsylvania.</span>
             </p>
             <div className={styles.links}>
-              <a className="folio-button" href="#work">
+              <Link className="folio-button" href="/#work" prefetch={false}>
                 Explore my work <ArrowDown size={18} />
-              </a>
-              <Link href="/arcade" prefetch={false}>
-                <Gamepad2 size={21} /> Treehouse Arcade
               </Link>
+              <ArcadeLink>
+                <Gamepad2 size={21} /> Treehouse Arcade
+              </ArcadeLink>
             </div>
           </div>
           <Treehouse arcade />
@@ -250,7 +232,9 @@ export default function HomeArchive() {
           </div>
         </section>
       </div>
-      <PortfolioCTA />
+      <div className={styles.daybreak}>
+        <PortfolioCTA />
+      </div>
     </PortfolioShell>
   )
 }
