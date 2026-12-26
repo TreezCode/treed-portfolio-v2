@@ -209,7 +209,8 @@ test('the active license and first car follow the save without modifying it', ()
           profile: { identity: { name: 'Joey' }, starter: null },
         })
       )
-      window.dispatchEvent(new Event('pageshow'))
+      // A cached return restores the cabinet. A normal load runs the initial mount instead.
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
     }, saves)
     await expect(page.getByRole('button', { name: 'Keepsakes, 3 of 4' })).toBeVisible()
     await expect(page.locator('[data-key="starter"]')).toHaveCount(0)
