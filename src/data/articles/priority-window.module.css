@@ -1,0 +1,134 @@
+.exchange {
+  margin-block: 1.65em;
+  padding-block: 1.15em;
+  border-block: 1px solid var(--line);
+}
+
+.exchange figcaption {
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.exchange dl {
+  margin-top: 1.2em;
+  padding-left: 1.15em;
+  border-left: 1px solid var(--line);
+}
+
+.exchange dl > div + div {
+  margin-top: 1.15em;
+}
+
+.exchange dt {
+  position: relative;
+  color: var(--accent);
+  font-size: 0.96em;
+  line-height: 1.4;
+  font-weight: 550;
+}
+
+.exchange dt::before {
+  content: '';
+  position: absolute;
+  width: 0.5em;
+  height: 0.5em;
+  left: calc(-1.45em - 0.5px);
+  top: 0.43em;
+  background: currentColor;
+  border-radius: 50%;
+  outline: 0.26em solid var(--paper);
+}
+
+.exchange dt span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.exchange dd {
+  margin-top: 0.23em;
+  font-family: var(--display);
+  font-size: clamp(1.35rem, 2.25vw, 1.8rem);
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+
+.request,
+.timeline {
+  margin-block: 1.6em;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--surface);
+  line-height: 1.45;
+}
+
+.request figcaption,
+.request span,
+.timeline figcaption {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.request blockquote {
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: clamp(1.45rem, 2.9vw, 2.2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.request div {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2em;
+  padding-top: 1em;
+}
+
+.request small {
+  display: block;
+  margin-top: 0.85rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.timeline {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem clamp(0.8rem, 3vw, 1.6rem);
+  border-top: 1px solid var(--line);
+  padding-block: 0.75rem;
+}
+
+.timeline dt {
+  font-weight: 550;
+}
+
+.timeline dd {
+  flex: 1 1 9rem;
+}
+
+.timeline strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.duration {
+  margin-block: 0.5rem 0.75rem;
+  height: 0.4rem;
+  background: var(--line);
+}
+
+.duration span {
+  display: block;
+  height: 100%;
+  width: calc(75 / 210 * 100%);
+  background: var(--accent);
+}

@@ -167,6 +167,21 @@
   justify-self: end;
 }
 
+.media[data-portrait] {
+  justify-self: center;
+  max-width: min(22rem, 43svh);
+}
+
+.media[data-portrait] video {
+  scroll-margin-block-start: calc(var(--folio-header-visible-height) + 0.75rem);
+}
+
+@media (min-width: 761px) {
+  .media[data-portrait] {
+    max-width: min(22rem, max(13rem, 56.25svh - 8.25rem));
+  }
+}
+
 .media figcaption {
   margin-top: 0.65rem;
   font-size: 0.85rem;

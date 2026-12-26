@@ -1,9 +1,15 @@
+import { anthropicAiAgents } from './anthropic-ai-agents-23-seconds'
 import { steamAiDisclosures } from './steam-ai-disclosures'
 import { radialSymmetry } from './radial-symmetry'
 import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
-const entries: Article[] = [portfolioRedesign, radialSymmetry, steamAiDisclosures]
+const entries: Article[] = [
+  anthropicAiAgents,
+  portfolioRedesign,
+  radialSymmetry,
+  steamAiDisclosures,
+]
 
 export const articles = entries.sort((a, b) => b.date.localeCompare(a.date))
 export const articlePath = (slug: string) => `/articles/${slug}`

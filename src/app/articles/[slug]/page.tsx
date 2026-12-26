@@ -91,7 +91,12 @@ export default async function ArticlePage({ params }: Props) {
             </div>
           </div>
           {media && (
-            <figure className={styles.media}>
+            <figure
+              className={styles.media}
+              data-portrait={
+                media.kind === 'video' && media.height > media.width ? 'true' : undefined
+              }
+            >
               {media.kind === 'video' ? (
                 <video
                   controls
