@@ -1884,7 +1884,7 @@
                   : race.title
               : delta
                 ? (near?.name || rivalName) + ' ' + (lead ? '−' : '+') + delta + ' m'
-                : 'Level with ' + (near?.name || rivalName)
+                : (w <= 360 ? 'Even · ' : 'Level with ') + (near?.name || rivalName)
     )
     if ($('pos').firstChild.data !== String(rank + 1)) $('pos').firstChild.data = String(rank + 1)
     text('timer', time(p.time))
@@ -2081,6 +2081,11 @@
       const city = !interior && shown === 3
       const coast = !interior && shown === 4
       const mill = !interior && shown === 1 && (desk.screen === 'mill' || desk.screen === 'test')
+      // Track out from the taillights on first arrival. Keep the actual car
+      // between the wordmark and the two thumb controls on a portrait phone.
+      const pull = !calm && !deck && city ? (1 - clamp(t / 2.35)) ** 3 : 0
+      // The same car stays parked in view beneath the club menu as it rolls in.
+      const menuShift = !deck && !calm ? desk.directory : 0
       const angle = desk.rotation
       carAngle +=
         Math.atan2(sin(angle - carAngle), cos(angle - carAngle)) *
@@ -2093,7 +2098,8 @@
       const orbit =
         (interior ? 0 : carAngle) -
         (coast ? v.a - 0.49 : city ? v.a - 0.76 : mill ? v.a + 0.52 : berth ? v.a - 0.6 : 0.74) +
-        0.055 * sin(t * 0.32)
+        0.055 * sin(t * 0.32) -
+        0.43 * pull
       const ticket = desk.screen === 'underground' || desk.screen === 'legends'
       const shortTicket = ticket && portrait && h < 720
       const distance = shortTicket
@@ -2106,9 +2112,9 @@
             ? 8.55
             : 7.75
       camera.position.set(
-        v.x + distance * sin(orbit),
-        v.y + 1.55 + 0.08 * cos(t * 0.42),
-        v.z + distance * cos(orbit)
+        v.x + (distance - 1.85 * pull) * sin(orbit),
+        v.y + 1.55 + 0.08 * cos(t * 0.42) - 0.82 * pull,
+        v.z + (distance - 1.85 * pull) * cos(orbit)
       )
       camera.lookAt(v.x, v.y + 0.62, v.z)
       camera.setViewOffset(
@@ -2122,7 +2128,7 @@
                 ? -0.245
                 : deck
                   ? -0.204
-                  : -0.175) * w,
+                  : -0.175 - 0.04 * menuShift) * w,
         (shortTicket
           ? -Math.min(0.425, 0.31 + (720 - h) * 0.00076)
           : ticket && !portrait && h <= 605
@@ -2134,7 +2140,7 @@
               : portrait
                 ? deck
                   ? -0.31
-                  : -0.21
+                  : -0.045 - 0.2 * menuShift
                 : deck
                   ? -0.052
                   : -0.105) * h,
@@ -2566,6 +2572,7 @@
     else if (
       mode === 'garage' &&
       desk.screen === 'home' &&
+      !desk.directory &&
       ['Enter', 'Space', 'KeyW', 'ArrowUp'].includes(k) &&
       !document.activeElement.matches('button,a')
     ) {

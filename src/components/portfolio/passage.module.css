@@ -1,0 +1,246 @@
+.passage {
+  contain: strict;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 300;
+  pointer-events: auto;
+  isolation: isolate;
+}
+.sky,
+.house,
+.island {
+  will-change: transform;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.arch {
+  position: absolute;
+  left: 41.5%;
+  top: 33%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: radial-gradient(#fff9d9, #ffcd5b85 20%, #ff9f2e2b 35%, transparent 70%);
+}
+.night,
+.dusk {
+  position: absolute;
+  inset: 0;
+  background: #090909;
+}
+.dusk {
+  background: radial-gradient(ellipse at center, transparent 30%, #17070620 62%, #06050cc7 96%);
+}
+.sky {
+  width: 100%;
+  height: 100%;
+  background:
+    url('/portfolio/nightsky.svg') center / 1480px auto repeat,
+    url('/portfolio/valley.webp') center bottom / 100% auto no-repeat,
+    radial-gradient(ellipse at 46% 50%, #102a35, #03121b 75%);
+}
+.island {
+  aspect-ratio: 1;
+  background: center / contain no-repeat;
+  mask-image: radial-gradient(closest-side, black 88%, transparent 110%);
+}
+/* These measurements are registered to the original 1672 by 941 painting.
+   The cutout exposes the live arcade, including the moving screens. */
+.house {
+  aspect-ratio: 1672/941;
+  width: max(100vw, 135vh, min(190vw, 177.7vh));
+  will-change: transform;
+  transform-origin: 50% 51%;
+  outline: 32vmax solid #090909;
+}
+.frame {
+  position: absolute;
+  inset: 0;
+  background: var(--oak) center / 100% 100%;
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    34% 24.1%,
+    34% 77.6%,
+    66.1% 77.6%,
+    66.1% 24.1%,
+    34% 24.1%
+  );
+}
+.frame::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background:
+    linear-gradient(#090909, transparent 14% 86%, #090909),
+    linear-gradient(90deg, #090909, transparent 11% 89%, #090909);
+}
+.shade {
+  position: absolute;
+  inset: 24% 33.8% 22.3% 33.9%;
+  background: radial-gradient(ellipse at center, #0908185e, #0b0711 73%);
+}
+.doors {
+  position: absolute;
+  inset: 24% 33.8% 22.3% 33.9%;
+  display: flex;
+  perspective: max(68vh, 46vw);
+}
+.left,
+.right {
+  will-change: transform;
+  flex: none;
+  width: 50.1%;
+  height: 100%;
+  background: var(--oak) 40.44% 51.84% / 618% 186.22%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  box-shadow: 0 0 8px #351409;
+}
+.right {
+  background-position-x: 59.65%;
+  transform-origin: right center;
+  margin-left: -0.2%;
+}
+/* Thickness of the door and a brass strip along its lit edge. */
+.left::after,
+.right::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 99.9%;
+  width: 5%;
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, #ffe99e, #af561b 12%, #562909 38%, #441b05 70%, #ffa438);
+}
+.right::after {
+  inset: 0 99.9% 0 auto;
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+  background: linear-gradient(-90deg, #ffe99e, #af561b 12%, #562909 38%, #441b05 70%, #ffa438);
+}
+.shadow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #120814 0%, #240e10 62%, #321b1a96 97%, #ffbf53a8);
+}
+.right .shadow {
+  transform: scaleX(-1);
+}
+.shine {
+  position: absolute;
+  inset: 15% 30% 27%;
+  background: radial-gradient(
+    ellipse closest-side,
+    #fffce8 0%,
+    #fff3a0b0 18%,
+    #ffa32d40 52%,
+    transparent
+  );
+}
+.pool {
+  position: absolute;
+  inset: 77.6% 25% 14%;
+  background: linear-gradient(#ffefae, #ffbb438b 48%, #ff902813);
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+}
+.mote {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  width: clamp(16px, 3vmin, 32px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(#fff, #fffec6 9%, #ffdd74a8 16%, #ffbb513b 36%, transparent 70%);
+}
+@media (max-width: 600px) {
+  .sky {
+    background-image:
+      url('/portfolio/nightsky.svg'), url('/portfolio/valley-small.webp'),
+      radial-gradient(ellipse at 45% 60%, #10323c, #03121b 74%);
+  }
+  .island {
+    mask-image: linear-gradient(transparent, black 9% 91%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passage {
+    display: none;
+  }
+}
+.echo:global(.folio) {
+  background: none;
+  position: absolute;
+  inset: 0;
+}
+.gate {
+  position: absolute;
+  left: 54.05%;
+  top: 44.82%;
+  width: 8.32%;
+  height: 6%;
+  background: var(--oak) 50% 52% / 265% 150%;
+  mask-image: radial-gradient(ellipse 66% 65%, black 52%, transparent 94%);
+}
+.bough {
+  filter: blur(1px);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(110vw, 116vh);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.lantern {
+  width: clamp(39vh, 55vw, 53vh);
+  filter: blur(1.6px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -31%;
+  transform-origin: 50% 31%;
+  aspect-ratio: 48/110;
+}
+.lantern canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rail {
+  position: absolute;
+  top: 60%;
+  left: 45%;
+  width: 10%;
+  height: 240%;
+  transform-origin: 50% 0;
+  transform: rotate(47deg);
+  background:
+    linear-gradient(90deg, #1e0f12, #4e290daa 30%, #8648103b 75%, #331b0c),
+    repeating-linear-gradient(140deg, #562406 0px, #bc782f 4px, #ffca76 7px, #5a230a 9px);
+}
+.rail:nth-child(2) {
+  transform: rotate(-43deg);
+}
+.lantern::after {
+  position: absolute;
+  content: '';
+  left: -50%;
+  width: 200%;
+  top: 31%;
+  translate: 0 -50%;
+  aspect-ratio: 1;
+  background: radial-gradient(#fffedcca 3%, #ffbf4555 20%, #ff841322 44%, transparent 68%);
+}
+.flare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse farthest-corner, #fff4b2, #ffb240 44%, #a4431280 92%);
+}

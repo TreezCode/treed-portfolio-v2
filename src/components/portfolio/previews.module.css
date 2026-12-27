@@ -1,0 +1,284 @@
+.frame {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  aspect-ratio: 1.5;
+  background: #0a2430;
+  border-radius: 14px;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff23;
+  background: linear-gradient(0deg, #03101876, transparent 38%);
+}
+.frame button {
+  position: absolute;
+  bottom: 4%;
+  right: 3%;
+  z-index: 1;
+  padding: 0.55rem 0.85rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 550;
+  font-size: clamp(0.8rem, 3.6cqw, 0.96rem);
+  color: var(--ink);
+  border: 1px solid #ffda9799;
+  border-radius: 99px;
+  background: #05151bea;
+  box-shadow: 0 3px 15px #02121f4f;
+  cursor: pointer;
+}
+.frame button svg {
+  color: var(--accent);
+}
+.frame button:hover,
+.frame button:focus-visible {
+  background: #20343b;
+  border-color: var(--accent);
+}
+.frame[data-exhibit='presentsphere'] .scene {
+  background: radial-gradient(ellipse at 62% 25%, #658d82, #193f3f 69%, #0d252c);
+}
+.frame[data-exhibit='presentsphere'] .scene::before {
+  content: '';
+  position: absolute;
+  inset: 4% -8%;
+  border-radius: 50%;
+  border: 1px solid #f5dfb079;
+  box-shadow:
+    0 0 0 12px #f5dfb01a,
+    0 0 0 45px #f5dfb011;
+  transform: rotate(-26deg);
+}
+.profile,
+.plan,
+.sleeve {
+  position: absolute;
+  width: 48%;
+  top: 7%;
+  left: 12%;
+  border-radius: 5cqw;
+  border: 1.25cqw solid #071b21;
+  box-shadow:
+    0 0 0 1px #fff9,
+    0 8px 24px #04121685;
+  transform-origin: 50% 20%;
+  rotate: -9deg;
+}
+.plan,
+.sleeve {
+  left: 53%;
+  top: 32%;
+  rotate: 10deg;
+}
+.sleeve {
+  height: 140%;
+  background: radial-gradient(ellipse at 48% 5%, #f6e8ff, #ac8ecb 50%);
+  color: #392354;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2cqw;
+  padding-top: 6cqw;
+  font-size: clamp(0.76rem, 3.75cqw, 1.1rem);
+  font-weight: 550;
+}
+.sleeve svg {
+  width: 6cqw;
+  height: 6cqw;
+}
+.frame[data-open='true'] .sleeve {
+  translate: 105% 35%;
+  rotate: 21deg;
+  opacity: 0;
+}
+.frame[data-open='true'] .profile {
+  rotate: -14deg;
+  translate: -38% 13%;
+  filter: brightness(0.52);
+}
+.frame[data-open='true'] .plan {
+  rotate: 3deg;
+  translate: -50% -16%;
+  width: 61%;
+}
+.lock,
+.people,
+.town,
+.marker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(0.78rem, 3.5cqw, 0.93rem);
+  line-height: 1.2;
+  font-weight: 550;
+  background: #111a2af5;
+  color: #f5edff;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px #02131e55;
+  padding: 0.55em 0.75em;
+}
+.people {
+  left: 4%;
+  bottom: 17%;
+  color: #233633;
+  background: #e5d2ff;
+  z-index: 1;
+}
+.lock {
+  right: 4%;
+  top: 33%;
+  color: #fff;
+  background: #403256;
+  opacity: 0;
+}
+.frame[data-open='true'] .lock {
+  opacity: 1;
+}
+.frame[data-open='true'] .people {
+  opacity: 0;
+}
+.awake {
+  opacity: 0;
+}
+.light {
+  position: absolute;
+  width: 32%;
+  aspect-ratio: 1;
+  left: 55%;
+  top: 17%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff7bcde, #ffe68350, transparent);
+  opacity: 0;
+}
+.frame[data-open='true'] .awake {
+  opacity: 1;
+}
+.frame[data-open='true'] .light {
+  opacity: 0.45;
+}
+/* Show the original photograph in the Crestone project capture, x=655–1397, y=300–856. */
+.scene .roof {
+  position: absolute;
+  width: 195%;
+  max-width: none;
+  height: auto;
+  left: -89%;
+  top: -68%;
+  transform-origin: 91% 62%;
+}
+.frame[data-open='true'] .roof {
+  scale: 1.65;
+}
+.town {
+  top: 6%;
+  left: 4%;
+  color: #fff0da;
+  background: #08191bd9;
+}
+.marker {
+  opacity: 0;
+  right: 12%;
+  top: 30%;
+  background: #07171e;
+  color: #ffe2a5;
+}
+.marker::after {
+  content: '';
+  position: absolute;
+  left: 70%;
+  top: 100%;
+  height: 12cqw;
+  border-right: 1px solid #ffe3a1;
+}
+.marker::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  top: calc(100% + 12cqw - 4px);
+  background: #ffe3a1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #422b1b70;
+  left: calc(70% - 3px);
+}
+.frame[data-open='true'] .marker {
+  opacity: 1;
+}
+.frame[data-open='true'] .town {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile,
+  .plan,
+  .roof {
+    transition:
+      rotate 0.55s cubic-bezier(0.2, 0.68, 0.19, 1),
+      translate 0.55s cubic-bezier(0.2, 0.68, 0.19, 1),
+      width 0.55s ease-out,
+      filter 0.45s,
+      scale 0.75s cubic-bezier(0.17, 0.71, 0.2, 1);
+  }
+  .sleeve {
+    transition:
+      translate 0.55s cubic-bezier(0.2, 0.68, 0.19, 1),
+      rotate 0.55s,
+      opacity 0.45s;
+  }
+  .light,
+  .awake,
+  .people,
+  .lock,
+  .marker,
+  .town {
+    transition: opacity 0.26s;
+  }
+  .frame[data-open='true'] :is(.lock, .marker) {
+    transition-delay: 0.45s;
+  }
+  .frame[data-open='true'] .light {
+    animation: ignite 0.8s both;
+  }
+  @keyframes ignite {
+    from {
+      opacity: 0;
+      scale: 0.2;
+      translate: -160% 50%;
+    }
+    52% {
+      opacity: 0.99;
+      scale: 0.9;
+      translate: 0;
+    }
+    to {
+      opacity: 0.35;
+      scale: 1.4;
+      translate: 0;
+    }
+  }
+}
+@media (scripting: none) {
+  .frame button,
+  .sleeve {
+    display: none;
+  }
+}
+@container (max-width: 274px) {
+  .people {
+    display: none;
+  }
+}

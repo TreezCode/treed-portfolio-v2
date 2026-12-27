@@ -1,0 +1,109 @@
+.crystal,
+.keys {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.crystal {
+  width: calc(100% * 100 / 1672);
+  translate: -50% -50%;
+  filter: drop-shadow(0 1px 4px #260b2e) drop-shadow(0 0 9px #dd78ffba);
+}
+
+.keys {
+  /* Bolt the ignition to the brass rail just right of the wheel. */
+  width: calc(100% * 108 / 1672);
+  left: calc(100% * 1502 / 1672);
+  top: calc(100% * 589 / 941);
+  translate: -50% -10.5%;
+  transform-origin: 50% 10.5%;
+  filter: drop-shadow(2px 4px 2px #090418ec) drop-shadow(0 0 6px #ffb23870);
+}
+
+.crystal svg,
+.keys svg,
+.detail {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.detail {
+  max-height: 110px;
+  filter: drop-shadow(1px 4px 4px #13071bac);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crystal[data-still='false'] {
+    transition: scale 540ms cubic-bezier(0.2, 0.75, 0.27, 1);
+  }
+  .crystal[data-still='false'][data-lit='true'] {
+    scale: 1.23;
+  }
+  .keys[data-still='false'][data-lit='true'] {
+    animation: swing 1.65s ease-in-out;
+  }
+}
+
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  12% {
+    transform: rotate(-11deg);
+  }
+  35% {
+    transform: rotate(7deg);
+  }
+  58% {
+    transform: rotate(-4deg);
+  }
+  80% {
+    transform: rotate(2deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-award='2']) .crystal[data-still='false'] svg {
+    animation: materialize 1.75s cubic-bezier(0.17, 0.75, 0.2, 1) both;
+  }
+  :global([data-award='3']) .keys[data-still='false'] svg {
+    transform-origin: 50% 10%;
+    animation: hook 1.6s ease-in-out both;
+  }
+}
+@keyframes materialize {
+  0%,
+  27% {
+    opacity: 0;
+    transform: translateY(34%) scale(0.1) rotate(-32deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(4deg);
+    filter: brightness(2.2);
+  }
+  76%,
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+}
+@keyframes hook {
+  0% {
+    opacity: 0;
+    transform: translateY(-30%) rotate(-34deg);
+  }
+  27% {
+    opacity: 1;
+    transform: rotate(22deg);
+  }
+  65% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: none;
+  }
+}

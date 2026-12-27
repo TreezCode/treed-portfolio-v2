@@ -12,18 +12,43 @@
   background: url('/portfolio/nightsky.svg') center / 1480px auto repeat;
   pointer-events: none;
 }
+.valley {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('/portfolio/valley.webp') bottom center / 100% auto no-repeat;
+  mask-image: linear-gradient(transparent 56%, black 78%, black 94%, transparent 100%);
+}
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  color: #eed8ad;
+  font:
+    550 clamp(0.76rem, 1.02vw, 0.98rem)/1.5 var(--font-archivo),
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: clamp(20px, 1.9vw, 36px);
+}
+.signature span {
+  background: var(--accent);
+  width: 0.43em;
+  height: 0.43em;
+  rotate: 45deg;
+}
 .stage {
   position: relative;
   display: flex;
   align-items: center;
   width: min(1440px, 100% - 112px);
   margin: auto;
-  min-height: clamp(620px, min(55vw, 83svh), 880px);
+  min-height: clamp(640px, min(59vw, 91svh), 930px);
 }
 .copy {
   position: relative;
   z-index: 1;
-  padding: 4rem 0 5rem;
+  padding: 4rem 0 8.6rem;
   width: 50%;
   pointer-events: none;
 }
@@ -43,17 +68,14 @@
   font-weight: 400;
 }
 .copy p {
-  max-width: min(45ch, 91%);
+  max-width: min(42ch, 90%);
   font-size: clamp(1.06rem, 1.36vw, 1.28rem);
   margin-block: clamp(1.5rem, 2.35vw, 2rem);
   color: var(--muted);
   line-height: 1.58;
   text-wrap: pretty;
 }
-.copy strong {
-  font-weight: 600;
-  color: var(--ink);
-}
+
 .links,
 .links a,
 .lights,
@@ -122,32 +144,91 @@
   mask-image: radial-gradient(circle, black 59%, transparent 71%);
 }
 .door {
-  display: grid;
-  place-items: center;
-  width: 29%;
-  height: 22%;
   position: absolute;
   left: 37%;
-  top: 33%;
+  top: 32%;
+  width: 30%;
+  height: 26%;
   border-radius: 45%;
+  color: var(--accent);
+}
+.door::before,
+.door::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.door::before {
+  background: radial-gradient(ellipse, #ffbf4659, #ffad3214 42%, transparent 65%);
+  inset: -15% -10%;
+  mix-blend-mode: screen;
+}
+.door::after {
+  width: 18%;
+  border-top: 1px solid #ffdd93cf;
+  top: 63%;
+  left: 81%;
+  transform-origin: left;
+  rotate: 23deg;
 }
 .door span {
+  position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.72rem 1rem;
-  background: #041219f5;
-  box-shadow: 0 0 0 1px #fbd49566;
-  color: var(--accent);
-  font-size: 14px;
-  border-radius: 30px;
+  gap: 0.4em;
+  top: 70%;
+  left: 94%;
+  min-height: 42px;
+  padding: 0.5em 1em;
+  font-size: clamp(0.8rem, 2.1cqi, 1rem);
+  font-weight: 550;
   white-space: nowrap;
+  background: #061820ed;
+  border-radius: 36px;
+  box-shadow:
+    0 0 0 1px #fbd49599,
+    0 4px 20px #03121988;
+}
+.door:is(:hover, :focus-visible) span {
+  color: var(--paper);
+  background: var(--accent);
+}
+.world[data-gathered] .door:not(:hover, :focus-visible) :is(span),
+.world[data-gathered] .door:not(:hover, :focus-visible)::after {
   opacity: 0;
 }
-.door:is(:hover,:focus-visible) span { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .door span { transition: opacity 180ms; }
+  .door span {
+    transition:
+      background-color 220ms,
+      color 220ms;
+  }
+  .door::before {
+    opacity: 0;
+    transition: opacity 400ms;
+  }
+  .world:has(.door:is(:hover, :focus-visible)) .door::before {
+    opacity: 1;
+  }
+}
+@container (max-width: 29rem) {
+  .door span {
+    left: 82%;
+    top: 85%;
+    min-height: 38px;
+  }
+  .door::after {
+    rotate: 56deg;
+    width: 27%;
+    left: 69%;
+  }
+}
+@container (max-width: 22rem) {
+  .door span {
+    left: 68%;
+    padding: 0.42em 0.7em;
+  }
 }
 .pattern {
   position: absolute;
@@ -204,7 +285,8 @@
   padding-block: clamp(3.2rem, 6vw, 6rem);
 }
 .section:first-child {
-  padding-top: clamp(2.25rem, 3.8vw, 4rem);
+  border: none;
+  padding-top: clamp(2.25rem, 4.2vw, 5rem);
 }
 .heading {
   display: flex;
@@ -237,31 +319,11 @@
 .projects article {
   display: grid;
   grid-template-rows: subgrid;
-  grid-row: span 3;
+  grid-row: span 4;
   row-gap: 0.9rem;
 }
 .project {
   display: block;
-}
-.frame {
-  position: relative;
-  aspect-ratio: 1.5;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--surface);
-}
-.frame img {
-  object-fit: contain;
-  transition: scale 0.45s ease-out;
-}
-.project[data-project='presentsphere'] .frame {
-  background: #335652;
-}
-.project[data-project='portal-keeper'] .frame {
-  background: #142421;
-}
-.project[data-project='ascension-roofing'] .frame {
-  background: #141d24;
 }
 .project h3 {
   font-family: var(--display);
@@ -273,7 +335,7 @@
   line-height: 1.12;
   align-items: flex-start;
   gap: 0.5rem;
-  margin-top: clamp(1.25rem, 1.8vw, 1.6rem);
+  margin-top: 0.4rem;
 }
 .project h3 svg {
   height: 1.12em;
@@ -293,14 +355,28 @@
 }
 .playground {
   display: grid;
-  grid-template-columns: 0.84fr 1.16fr;
-  align-items: center;
-  gap: 9%;
+  grid-template-columns: 1.12fr 1fr;
+  column-gap: 9%;
+  position: relative;
 }
-.playground > div:first-child p,
+.lab {
+  grid-column: 2;
+  align-self: end;
+}
+.more {
+  grid-column: 2;
+  align-self: start;
+}
+.playground > a {
+  grid-area: 1 / 1 / span 2 / 2;
+}
+.lab > p,
 .about p {
   margin-block: 1.5rem 1rem;
   text-wrap: pretty;
+}
+.experiments {
+  margin-bottom: 1.3rem;
 }
 .experiments a {
   display: grid;
@@ -316,7 +392,7 @@
   width: 100%;
   aspect-ratio: 1.5;
   height: auto;
-  object-fit: contain;
+  object-fit: cover;
   border-radius: 10px;
   background: var(--surface);
 }
@@ -423,8 +499,17 @@
   color: var(--accent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .project:hover img {
-    scale: 0.97;
+  .project h3 svg,
+  .action svg,
+  .reel h3 svg {
+    transition: translate 250ms ease-out;
+  }
+  .project:hover h3 svg,
+  .reel a:hover h3 svg {
+    translate: 3px -3px;
+  }
+  .action:hover svg {
+    translate: 4px;
   }
   .project h3,
   .writing h3,
@@ -481,39 +566,77 @@
   }
 }
 @media (max-width: 760px) {
+  .wide {
+    display: none;
+  }
+  .valley {
+    background: url('/portfolio/valley-small.webp') 40% bottom / auto 44% no-repeat;
+  }
+  .signature {
+    font-size: clamp(0.64rem, 2.95vw, 0.82rem);
+    letter-spacing: 0.095em;
+    gap: 0.7em;
+    margin-bottom: 14px;
+  }
   .stage {
     display: block;
     width: 100%;
     min-height: 0;
-    padding: 2.6rem 32px 1rem;
+    padding: clamp(16px, 3svh, 30px) 32px 1.85rem;
   }
   .copy {
     width: 100%;
     padding: 0;
   }
   .copy h1 {
-    font-size: min(17vw, clamp(2.7rem, 13.2vw, 4.6rem));
+    font-size: min(10.7vw, 2.875rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+  .copy h1 em {
+    font-size: 0.895em;
   }
   .copy p {
     max-width: 42ch;
-    font-size: 1.03rem;
+    font-size: 1rem;
     margin-block: 1.25rem;
-  }
-  .links a:first-child {
-    padding: 0.85rem 1.08rem;
-    gap: 0.8rem;
+    line-height: 1.45;
   }
   .links {
-    gap: 0.45rem 1.4rem;
+    gap: 0.45rem 14px;
+  }
+  .links a {
+    font-size: 0.875rem;
+    padding-block: 0.65rem;
+    gap: 0.45rem;
+  }
+  .links a:first-child {
+    gap: 0.45rem;
+    padding: 0.65rem 1rem;
+  }
+  .links a + a svg {
+    width: 17px;
+  }
+  .lab,
+  .more,
+  .playground > a {
+    grid-area: auto;
+  }
+  .lab > p {
+    margin-bottom: 0;
   }
   .world {
     position: relative;
     inset: auto;
     width: min(108%, 490px);
-    margin: 1.2rem auto 2.35rem;
+    margin: 0.45rem auto 2.35rem;
     left: 50%;
     transform: translateX(-50%);
     margin-inline: 0;
+  }
+  .world[data-island] {
+    width: min(112%, 420px);
+    margin-top: 5px;
   }
   .lights {
     inset: 0 3% auto;
@@ -564,6 +687,9 @@
   .projects article {
     row-gap: 0.5rem;
   }
+  .project h3 {
+    margin-top: 0.75rem;
+  }
   .heading h2,
   .playground h2,
   .worldsText h2,
@@ -590,6 +716,28 @@
     padding-inline: 20px;
   }
 }
+@media (max-height: 690px) and (max-width: 760px) {
+  .copy p {
+    font-size: 0.95rem;
+    line-height: 1.37;
+    margin-block: 11px;
+  }
+  .signature {
+    margin-bottom: 9px;
+  }
+  .stage {
+    padding-top: 16px;
+  }
+  .links {
+    column-gap: 12px;
+  }
+  .links a:first-child {
+    padding-inline: 12px;
+  }
+  .world[data-island] {
+    margin-top: 0;
+  }
+}
 @media (max-width: 580px) {
   .writing a {
     grid-template-columns: minmax(0, 1fr);
@@ -601,7 +749,10 @@
 }
 @media (max-width: 355px) {
   .links a {
-    font-size: 0.847rem;
+    font-size: 0.815rem;
+  }
+  .links a + a svg {
+    display: none;
   }
   .links {
     gap: 0.65rem;
@@ -616,5 +767,41 @@
   }
   .lights button:first-child {
     min-width: min(10.5rem, 78cqi);
+  }
+}
+.daybreak {
+  background: url('/portfolio/daybreak.webp') center bottom / 100% auto no-repeat;
+  min-height: min(45vw, 1250px);
+  position: relative;
+  isolation: isolate;
+}
+.daybreak::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: -1;
+  background: linear-gradient(var(--paper), transparent 65%, transparent 92%, var(--paper));
+}
+.daybreak > section:global(.folio-next-conversation) {
+  gap: 1.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding-bottom: 20vw;
+}
+.daybreak :global(.folio-next-actions) {
+  justify-content: start;
+}
+@media (max-width: 760px) {
+  .section:first-child[id] {
+    scroll-margin-top: 64px;
+  }
+  .daybreak {
+    background-image: url('/portfolio/daybreak-small.webp');
+    background-size: 155% auto;
+    background-position: 78% bottom;
+  }
+  .daybreak > section:global(.folio-next-conversation) {
+    padding-bottom: 46vw;
   }
 }

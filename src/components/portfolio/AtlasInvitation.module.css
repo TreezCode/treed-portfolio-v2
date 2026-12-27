@@ -1,0 +1,135 @@
+.invitation {
+  --yaw: 0deg;
+  --pitch: 0deg;
+  display: block;
+  container-type: inline-size;
+  color: var(--accent);
+  text-align: center;
+  align-self: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.sky {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 76;
+  background: radial-gradient(ellipse closest-side, #1a5369, #0f3749a1 72%, transparent);
+  pointer-events: none;
+}
+
+.sky::before {
+  content: '';
+  background: url('/portfolio/nightsky.svg') center / 155% auto;
+  mask-image: radial-gradient(ellipse closest-side, black 65%, transparent);
+}
+
+.sky::before,
+.sky svg,
+.globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky svg {
+  opacity: 0.9;
+}
+
+.globe {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.print {
+  /* Project the turned vertices explicitly. This keeps depth, stacking and
+     print size in agreement even on browsers that flatten 3D layers. */
+  --across: calc(var(--x) * cos(var(--yaw)) + var(--z) * sin(var(--yaw)));
+  --away: calc(var(--z) * cos(var(--yaw)) - var(--x) * sin(var(--yaw)));
+  --down: calc(var(--y) * cos(var(--pitch)) - var(--away) * sin(var(--pitch)));
+  --depth: calc(var(--away) * cos(var(--pitch)) + var(--y) * sin(var(--pitch)));
+  --zoom: calc(76 / (76 - var(--depth)));
+  position: absolute;
+  width: 17.5%;
+  aspect-ratio: 4 / 3;
+  z-index: calc(100 + var(--depth));
+  opacity: clamp(0.58, calc(0.82 + var(--depth) * 0.012), 1);
+  border-radius: 3%;
+  background: var(--surface) url('/portfolio/atlas-tiles.webp') no-repeat 0 0 / 400% 300%;
+  box-shadow: 0 0.7cqi 2.4cqi #010b14aa;
+  outline: 1px solid #ffe6b157;
+  transform: translate(
+      calc(var(--across) * var(--zoom) * 1cqi),
+      calc(var(--down) * var(--zoom) * 1cqi)
+    )
+    scale(var(--zoom)) rotate(var(--twist));
+}
+
+.caption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 44px;
+  margin-top: 0.7rem;
+  font-weight: 500;
+}
+
+.invitation:is(:hover, :focus-visible) .caption {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .invitation:focus-visible {
+    --yaw: -18deg;
+    --pitch: 14deg;
+  }
+
+  .print {
+    transition:
+      transform 0.88s cubic-bezier(0.22, 0.68, 0.16, 1) var(--delay),
+      z-index 0.88s,
+      opacity 0.88s;
+  }
+
+  .sky svg {
+    transition:
+      transform 1s ease-out,
+      opacity 0.8s;
+  }
+
+  .invitation[data-rows] .sky svg {
+    transform: scale(0.7) rotate(-24deg);
+    opacity: 0.18;
+  }
+
+  .invitation[data-rows] .print {
+    opacity: 1;
+    transform: translate(var(--row-x), var(--row-y));
+    transition: none;
+  }
+
+  .invitation:is(:hover, :focus-visible) .print {
+    transition:
+      transform 0.55s cubic-bezier(0.2, 0.75, 0.25, 1),
+      z-index 0.55s,
+      opacity 0.55s;
+  }
+}
+
+@supports not ((width: 1cqi) and (opacity: cos(0deg))) {
+  .globe {
+    grid-template-columns: repeat(4, 1fr);
+    align-content: center;
+    gap: 3%;
+    padding: 6%;
+  }
+  .invitation .globe .print {
+    position: static;
+    width: 100%;
+    transform: none;
+  }
+}

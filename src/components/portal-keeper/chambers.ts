@@ -1,7 +1,12 @@
-/** The five clockwork tables beyond the original 3D observatory. */
+/** All six tables share the same ray tracing, hint and scoring rules. */
 export type Point = { x: number; y: number }
 type Direction = 'up' | 'right' | 'down' | 'left'
-export type Instrument = Point & { id: string; kind: 'mirror' | 'splitter'; links: string[] }
+export type Instrument = Point & {
+  id: string
+  kind: 'mirror' | 'splitter'
+  links: string[]
+  twoStops?: boolean
+}
 export type Chamber = {
   id: string
   name: string
@@ -41,6 +46,23 @@ const splitter = (id: string, x: number, y: number): Instrument => ({
 // 0 = rising diagonal, 1 = falling diagonal, 2 = open. The optical solution
 // seeds the hint search only. A win always comes from tracing the actual rays.
 export const chambers: Chamber[] = [
+  {
+    id: 'observatory',
+    name: 'The Sleeping Observatory',
+    source: { x: 0, y: 5, direction: 'right' },
+    targets: [{ x: 5, y: 1 }],
+    instruments: [
+      { ...mirror('A', 2, 5), twoStops: true },
+      { ...mirror('B', 2, 1), twoStops: true },
+    ],
+    start: [1, 1],
+    solution: [0, 0],
+    par: 2,
+    rule: 'Tap a brass letter to turn its mirror. Guide the light from the lantern to the numbered socket.',
+    nudge: 'Start at the lantern. Which mirror does the light hit first?',
+    clue: 'Turn A to send the beam up to B. Turn B to send it across to the socket.',
+    ending: 'A flower opens in the starlight. Beyond the arch, a glasshouse is stirring.',
+  },
   {
     id: 'glasshouse',
     name: 'The Curious Glasshouse',
@@ -235,7 +257,7 @@ export function traceChamber(room: Chamber, turns: number[]): Trace {
 }
 
 function stops(piece: Instrument) {
-  return piece.kind === 'splitter' ? 2 : 3
+  return piece.kind === 'splitter' || piece.twoStops ? 2 : 3
 }
 
 export function turnInstrument(room: Chamber, turns: number[], index: number): number[] {
@@ -319,6 +341,7 @@ export type RoomProgress = { state: TableState; best: number | null }
 export type Journey = {
   active: string
   last?: string
+  bonus?: boolean
   observatoryComplete: boolean
   rooms: Record<string, RoomProgress>
 }
@@ -349,13 +372,17 @@ export function parseJourney(raw: string | null): Journey | null {
     if (
       saved?.version !== 1 ||
       typeof saved.observatoryComplete !== 'boolean' ||
-      !['observatory', ...chambers.map((room) => room.id)].includes(saved.active)
+      !chambers.some((room) => room.id === saved.active)
     )
       return null
     const clean = newJourney()
     clean.active = saved.active
     clean.observatoryComplete = saved.observatoryComplete
+    if (saved.bonus === true && saved.active === 'observatory') clean.bonus = true
     for (const room of chambers) {
+      // The original five-table save kept the Observatory in its own slot.
+      // Preserve completion without inventing a score for that older puzzle.
+      if (room.id === 'observatory' && saved.rooms?.observatory === undefined) continue
       const { state, best } = saved.rooms[room.id]
       const { turns, moves, entered } = state
       if (
@@ -371,6 +398,7 @@ export function parseJourney(raw: string | null): Journey | null {
         (entered && (best === null || best > moves || !traceChamber(room, turns).solved))
       )
         return null
+      if (room.id === 'observatory' && best !== null) clean.observatoryComplete = true
       clean.rooms[room.id] = { state: { turns, moves, entered }, best }
     }
     if (

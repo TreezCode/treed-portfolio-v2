@@ -35,7 +35,7 @@ import { ChamberDesk, RoomMap, nextRoom } from './ChamberDesk'
 
 const ObservatoryCanvas = dynamic(() => import('./ObservatoryCanvas'), {
   ssr: false,
-  loading: () => <div className="keeper-loading">Opening the observatory…</div>,
+  loading: () => null,
 })
 const SAVE_KEY = 'portal-keeper:observatory:v1'
 const JOURNEY_KEY = 'portal-keeper:journey:v1'
@@ -88,7 +88,8 @@ export default function PortalKeeper() {
   })
   const { state } = session
   const [journey, setJourney] = useState(newJourney)
-  const room = chambers.find((entry) => entry.id === journey.active)
+  const [lensAvailable, setLensAvailable] = useState(false)
+  const room = journey.bonus ? undefined : chambers.find((entry) => entry.id === journey.active)
   const nextStop = nextRoom(journey)
   const mapRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<Mechanism>('mirrorA')
@@ -127,33 +128,39 @@ export default function PortalKeeper() {
         restored = raw ? parseSavedState(raw) : null
         if (raw && !restored)
           setNotice('That saved room could not be opened. A fresh observatory is ready.')
-        if (restored) setNotice('Welcome back. Your observatory is just as you left it.')
+        if (restored) {
+          const lens = restored
+          setLensAvailable(
+            (Object.keys(INITIAL_STATE) as (keyof PuzzleState)[]).some(
+              (key) => lens[key] !== INITIAL_STATE[key]
+            )
+          )
+        }
         const saved = localStorage.getItem(JOURNEY_KEY)
         const progress = parseJourney(saved)
         if (saved && !progress)
           setNotice('The room map could not be restored. Your observatory has its own save.')
         const restoredJourney = progress ?? newJourney()
         if (restored?.entered) restoredJourney.observatoryComplete = true
+        completionReported.current = restoredJourney.observatoryComplete
         setJourney(restoredJourney)
       } catch {
         setSaveAvailable(false)
       }
-      // Returning to a completed save is not a new room completion.
-      completionReported.current = Boolean(restored?.entered)
       dispatch({ type: 'restore', state: restored ?? INITIAL_STATE })
     })
     return () => cancelAnimationFrame(frame)
   }, [])
 
   useEffect(() => {
-    if (!session.hydrated || !saveAvailable) return
+    if (!session.hydrated || !saveAvailable || !journey.bonus) return
     try {
       localStorage.setItem(SAVE_KEY, serializeState(state))
     } catch {
       const frame = requestAnimationFrame(() => setSaveAvailable(false))
       return () => cancelAnimationFrame(frame)
     }
-  }, [state, session.hydrated, saveAvailable])
+  }, [state, session.hydrated, saveAvailable, journey.bonus])
 
   useEffect(() => {
     if (!session.hydrated || !saveAvailable) return
@@ -183,7 +190,7 @@ export default function PortalKeeper() {
       observer.disconnect()
       resize.disconnect()
     }
-  }, [journey.active])
+  }, [journey.active, journey.bonus])
 
   useEffect(() => {
     // Feedback belongs to explicit play, not the visual scene's motion loop.
@@ -261,25 +268,24 @@ export default function PortalKeeper() {
   }
   const readyToTurn = selected !== 'lens' || state.lensPlaced
 
-  function visit(id: string) {
-    if (!session.hydrated || id === journey.active) return
-    setJourney((current) => ({ ...current, active: id }))
+  function showHint(level: number) {
+    if (!startReported.current) startReported.current = trackAnalytics('game_start')
+    trackAnalytics('game_hint', { hint_level: level })
+  }
+
+  function visit(id: string, bonus = false) {
+    if (!session.hydrated || (id === journey.active && bonus === Boolean(journey.bonus))) return
+    setJourney((current) => ({ ...current, active: id, bonus }))
     setNotice('')
     if (sound) audioRef.current?.play('visit', { room: id })
     requestAnimationFrame(() => {
       const map = mapRef.current
-      map?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true })
+      map
+        ?.querySelector<HTMLButtonElement>('[aria-current="step"], .keeper-bonus')
+        ?.focus({ preventScroll: true })
       if (!map) return
-      // Scrolling down folds the two-row header, while scrolling up restores it.
-      // Leave the map in place if the player is already looking right at it.
-      const top = map.getBoundingClientRect().top
-      const styles = getComputedStyle(map)
-      const upper = parseFloat(styles.getPropertyValue('--folio-upper-height')) || 0
-      const primary = parseFloat(styles.getPropertyValue('--folio-primary-height')) || 0
-      const full = upper + primary
-      if (top > full + 10 || top < primary) {
-        const offset = reducedMotion || top < primary ? full : primary
-        window.scrollBy({ top: top - offset - 8, behavior: 'instant' })
+      if (map.getBoundingClientRect().top < 0) {
+        map.scrollIntoView({ block: 'start', behavior: 'instant' })
       }
     })
   }
@@ -316,7 +322,17 @@ export default function PortalKeeper() {
       }
     >
       <div className="keeper-route" ref={mapRef}>
-        <RoomMap journey={journey} visit={visit} ready={session.hydrated} />
+        {journey.bonus ? (
+          <button
+            type="button"
+            className="folio-text-link keeper-bonus"
+            onClick={() => visit('observatory')}
+          >
+            <ArrowLeft size={16} /> Return to Observatory
+          </button>
+        ) : (
+          <RoomMap journey={journey} visit={visit} ready={session.hydrated} />
+        )}
       </div>
       {room ? (
         <div ref={stageRef}>
@@ -334,9 +350,21 @@ export default function PortalKeeper() {
             reducedMotion={reducedMotion}
             saveAvailable={saveAvailable}
             soundNotice={notice.startsWith('Sound') ? notice : ''}
+            onHint={showHint}
+            onBonus={
+              room.id === 'observatory' && (journey.observatoryComplete || lensAvailable)
+                ? () => visit('observatory', true)
+                : undefined
+            }
             onChange={(progress, chime, cue) => {
+              if (!session.hydrated) return
+              if (!startReported.current) startReported.current = trackAnalytics('game_start')
+              const restored = room.id === 'observatory' && progress.state.entered
+              if (restored && !completionReported.current)
+                completionReported.current = trackAnalytics('game_complete')
               setJourney((current) => ({
                 ...current,
+                observatoryComplete: current.observatoryComplete || restored,
                 last: progress.state.entered ? room.id : current.last,
                 rooms: { ...current.rooms, [room.id]: progress },
               }))
@@ -348,7 +376,7 @@ export default function PortalKeeper() {
         <div className="keeper-workspace">
           <div className="keeper-stage" ref={stageRef}>
             <div className="keeper-stage-label">
-              <span>{state.entered ? 'The garden beyond' : 'The Sleeping Observatory'}</span>
+              <span>{state.entered ? 'The garden beyond' : 'Bonus · Pattern lens challenge'}</span>
               <span className={light.solved ? 'keeper-awake' : ''}>
                 <span aria-hidden="true" />
                 {state.entered
@@ -360,6 +388,7 @@ export default function PortalKeeper() {
             </div>
             <div
               className="keeper-scene"
+              data-diagram={flat || failed || undefined}
               role="img"
               aria-label={
                 state.entered
@@ -367,24 +396,26 @@ export default function PortalKeeper() {
                   : `An optical observatory with two mirrors, a lens and a sleeping portal. ${describeState(state)}`
               }
             >
-              {flat || failed || !session.hydrated ? (
+              {flat || failed ? (
                 <ObservatoryDiagram state={state} selected={selected} onSelect={selectMechanism} />
               ) : (
-                <SceneBoundary onFailure={failedScene}>
-                  <ObservatoryCanvas
-                    state={state}
-                    selected={selected}
-                    onSelect={selectMechanism}
-                    active={active}
-                    reducedMotion={reducedMotion}
-                    onFailure={failedScene}
-                  />
-                </SceneBoundary>
+                session.hydrated && (
+                  <SceneBoundary onFailure={failedScene}>
+                    <ObservatoryCanvas
+                      state={state}
+                      selected={selected}
+                      onSelect={selectMechanism}
+                      active={active}
+                      reducedMotion={reducedMotion}
+                      onFailure={failedScene}
+                    />
+                  </SceneBoundary>
+                )
               )}
             </div>
           </div>
           <div className="keeper-utilities">
-            <span>
+            <span className={!failed && !flat ? 'keeper-overview' : undefined}>
               {failed
                 ? '3D is unavailable. The flat puzzle still works.'
                 : flat
@@ -417,29 +448,29 @@ export default function PortalKeeper() {
                     : 'Six doors open. Even here in the observatory, you can smell the flowers of the sky garden.'}
                 </p>
                 <div className="keeper-completion-actions">
-                  {nextStop ? (
+                  {nextStop && (
                     <button
                       className="folio-button"
                       type="button"
                       onClick={() => visit(nextStop.id)}
                     >
-                      {nextStop !== chambers[0] ? nextStop.name : 'Enter the Glasshouse'}{' '}
-                      <ArrowRight size={17} />
+                      {nextStop.name} <ArrowRight size={17} />
                     </button>
-                  ) : (
-                    <Link className="folio-button" href="/playground">
-                      Back to the Playground <ArrowUpRight size={17} />
-                    </Link>
                   )}
                   <button
                     className="folio-text-link"
                     type="button"
                     onClick={() => change({ ...state, entered: false })}
                   >
-                    Back to the observatory <ArrowLeft size={17} />
+                    Adjust the lens <ArrowLeft size={17} />
                   </button>
-                  <Link className="folio-text-link" href="/work">
-                    Explore my other worlds <ArrowUpRight size={17} />
+                  <Link
+                    className={nextStop ? 'folio-text-link' : 'folio-button'}
+                    href="/arcade"
+                    prefetch={false}
+                  >
+                    {saveAvailable ? 'See your crystal in the arcade' : 'Return to the arcade'}{' '}
+                    <ArrowUpRight size={17} />
                   </Link>
                 </div>
               </div>
@@ -478,7 +509,7 @@ export default function PortalKeeper() {
                         ? state.lensPlaced
                           ? 'Match the notch to the receiver: point it left.'
                           : 'The empty holder sits in front of the receiver.'
-                        : 'Turn the mirror. Follow where the light goes.'}
+                        : 'Turn to guide the light.'}
                     </p>
                   </div>
                   {selected === 'lens' && !state.lensPlaced ? (
@@ -587,11 +618,7 @@ export default function PortalKeeper() {
                   aria-controls="keeper-hint"
                   onClick={() => {
                     const next = hintLevel === 3 ? 0 : hintLevel + 1
-                    if (next) {
-                      if (!startReported.current)
-                        startReported.current = trackAnalytics('game_start')
-                      trackAnalytics('game_hint', { hint_level: next })
-                    }
+                    if (next) showHint(next)
                     setHintLevel(next)
                   }}
                 >

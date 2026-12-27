@@ -103,6 +103,15 @@ function stars(count: number) {
 export default function Wickwing() {
   const [mode, setMode] = useState<Mode>('title')
   const [id, setId] = useState(0)
+  const [guiding, setGuiding] = useState(false)
+  const waiting = useRef(false)
+  const introduced = useRef(false)
+  function takeOff() {
+    if (!waiting.current) return
+    waiting.current = false
+    introduced.current = true
+    setGuiding(false)
+  }
   const [calm, setCalm] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [marks, setMarks] = useState<Records>({})
@@ -159,6 +168,7 @@ export default function Wickwing() {
           flights[previous.id] &&
           typeof previous.calm === 'boolean'
         ) {
+          introduced.current = true
           setId(previous.id)
           setCalm(previous.calm)
         }
@@ -203,13 +213,18 @@ export default function Wickwing() {
       /* No storage needed to play. */
     }
     setHud(snapshot(run))
-    // Keep Pulse accessible if a first-time visitor starts without choosing analytics.
-    if (window.innerHeight < 550 || document.querySelector('.analytics-notice')) setExpanded(true)
+    // The first Lantern Wood lesson is safe until the visitor actually moves.
+    // The daily challenge and later courses always keep their original clock.
+    const phone = matchMedia('(max-width:760px), (max-height:550px), (pointer: coarse)').matches
+    waiting.current = phone && !introduced.current && !course && next === 0
+    setGuiding(waiting.current)
+    if (phone) setExpanded(true)
     setId(next)
     transition('playing', true)
   }
   function steer(e: PointerEvent<HTMLCanvasElement>) {
     if (!playing || (e.pointerType !== 'mouse' && !e.buttons && e.type !== 'pointerdown')) return
+    takeOff()
     const box = e.currentTarget.getBoundingClientRect()
     const unit = height / box.height
     pointer.current = { x: (e.clientX - box.left) * unit, y: (e.clientY - box.top) * unit }
@@ -254,7 +269,7 @@ export default function Wickwing() {
       const dt = last ? Math.min(0.075, (ms - last) / 1000) : 0
       last = ms
       elapsed += dt
-      if (playing && run) {
+      if (playing && run && !waiting.current) {
         accumulator += dt
         const axis = input()
         while (accumulator >= 1 / 120) {
@@ -342,7 +357,7 @@ export default function Wickwing() {
       if (e.target instanceof Element && e.target.closest('[data-arcade-mix]')) return
       if (expanded && e.key === 'Tab') {
         const targets = Array.from(
-          bounds.querySelectorAll<HTMLElement>('canvas[tabindex="0"],button:enabled,input')
+          bounds.querySelectorAll<HTMLElement>('canvas[tabindex="0"],button:enabled,input,a[href]')
         ).filter((item) => item.getClientRects().length)
         const first = targets[0]
         const last = targets[targets.length - 1]
@@ -367,10 +382,12 @@ export default function Wickwing() {
       if (directions.has(e.code)) {
         e.preventDefault()
         pointer.current = null
+        takeOff()
         keys.add(e.code)
       }
       if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
+        takeOff()
         if (!e.repeat) run?.pulse()
       }
     }
@@ -461,6 +478,14 @@ export default function Wickwing() {
               pointer.current = null
             }}
           />
+          {guiding && playing && (
+            <div className={styles.lesson}>
+              <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d="M47 52 Q36 31 15 33" />
+              </svg>
+              <span>Drag through the lights to the lantern</span>
+            </div>
+          )}
           {title ? (
             <div className={styles.intro}>
               <div className={styles.overline}>
@@ -611,6 +636,11 @@ export default function Wickwing() {
                     <button type="button" onClick={leave}>
                       Choose flight
                     </button>
+                    {expanded && (
+                      <Link prefetch={false} href="/arcade" className={styles.returnLink}>
+                        <ArrowLeft size={16} /> Back to the Arcade
+                      </Link>
+                    )}
                   </div>
                 </div>
               )}
@@ -696,6 +726,7 @@ export default function Wickwing() {
               disabled={!playing || hud.cooldown > 0}
               style={{ backgroundSize: (1 - hud.cooldown / pulseDelay) * 100 + '% 100%' }}
               onClick={() => {
+                takeOff()
                 game.current?.pulse()
                 screen.current?.focus({ preventScroll: true })
               }}

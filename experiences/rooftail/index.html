@@ -49,6 +49,15 @@
 <div class="extra"><button id="how" class="link micro">How to play <span>↗</span></button><button id="race" class="link micro">Race Astra <span>»</span></button></div>
 </div>
 <div id="hud" hidden>
+<div class="postal" aria-hidden="true">
+  <svg viewBox="0 0 336 62" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#c5b1cf" opacity=".7" stroke-dasharray="1 5" d="M41 28Q69 6 100 28 M139 28Q168 52 197 28 M236 28Q264 6 295 28"/>
+    <g data-district="town" transform="translate(23 28)"><circle r="20"/><path d="M-11 -1L0 -10L11 -1M-8 -3V9H8V-3M-3 9V2H3V9 M6 -5V-10H9V-3"/></g>
+    <g data-district="grotto" transform="translate(120 28)"><circle r="20"/><path d="M-11 9V0a11 11 0 0 1 22 0V9M-9 9L-2 -1M9 9L2 -1M-5 5H5M-3 2H3"/></g>
+    <g data-district="orchard" transform="translate(216 28)"><circle r="20"/><path d="M0 11V-2L5 -6M0 2L-5 -3M-3 5C-14 6 -13 -5 -7 -6C-6 -14 6 -14 7 -6C13 -5 14 6 3 5M-5 11H5"/></g>
+    <g data-district="crown" transform="translate(313 28)"><circle r="20"/><path d="M-10 6H10L7 1V-3A7 7 0 0 0 -7 -3V1ZM-2 9Q0 13 2 9M0 -10V-13"/></g>
+  </svg>
+</div>
 <div class="location"><div id="place"></div><div id="stars"></div></div>
 <div id="rival" hidden></div><div id="clock">0:00.00</div>
 <div id="charge"><span>»</span> Dash</div>
@@ -79,6 +88,7 @@
 <div><button data-control="left" aria-label="Left">‹</button><button data-control="right" aria-label="Right">›</button></div>
 <div><button data-control="dash" aria-label="Dash">»</button><button data-control="jump" aria-label="Jump">↑</button></div>
 </div>
+<div id="orientationTip">Turn sideways for a wider view</div>
 <div id="controls">
 <div class="airKey"><kbd>↑</kbd><kbd>↓</kbd> Steer</div>
 <div class="footKey"><kbd>A</kbd><kbd>D</kbd> Move</div><div class="footKey"><kbd>Space</kbd> Jump</div><div><kbd>X</kbd> Dash</div><div class="storyKeys footKey"><kbd>E</kbd> Talk / Enter</div><div class="storyKeys"><kbd>M</kbd> Map</div><div><kbd>R</kbd> Retry</div><div><kbd>Esc</kbd> Pause</div>

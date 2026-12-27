@@ -1,5 +1,18 @@
 # Build With Treez: release verification
 
+## December 26, 2026 | Local first-visit pass
+
+Built both versions locally. The regular build has three cabinets. The optional preview includes solo Midnight Motor Club. No deployment, public launch or contact delivery was part of this pass.
+
+| Path | Local evidence |
+| --- | --- |
+| Invitation, games and return | All 12 arcade browser checks passed on each build. Included native swiping, keyboard navigation, reduced motion, unavailable art, no scripts, a real observatory solve and a repeat visit. The three-game room also reached all three cabinets in phone-sized WebKit. |
+| Getting inside | A simulated 1.6 Mbps Chrome run showed a decoded room before the doors opened and the detailed painting at about five seconds after the tap. Network simulation on a computer does not establish phone performance. |
+| Portfolio and Playground | Tested featured work, browser history, project filters, hands-on examples and the first screen of Contact. All 15 Playground and Wickwing browser checks passed. The role and both primary actions remain visible at 320 × 568. |
+| Preferences | Eight analytics policy checks and four isolated consent tests passed. The automatic notice stays clear of play. |
+
+The local captures under `output/playwright/inside/` include a self-contained comparison of 12 mobile views and two silent walkthroughs. The walkthroughs start in fresh profiles, with the optional fourth cabinet visible. Use physical iOS and Android devices to judge touch, browser chrome, rendering and frame pacing before a public launch.
+
 Date: November 3, 2026. Status: the approved Living Archive portfolio, curated work, Geometry Bench and Portal Keeper are published at `https://buildwithtreez.com`. Current release commit `852c6ee0bc00c5e1f052324568ac5fdff7fa02fd`, Netlify deploy `6aea467256f49ff62da3930d`, includes the favicon and audio follow-up. `DEPLOYMENT.md` owns the current hosted verification and follow-up; older candidate evidence below retains its original scope and chronology.
 
 ## Still Atlas Playground card, November 13, 2026

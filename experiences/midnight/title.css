@@ -1,0 +1,338 @@
+/* Two stops on the same street. Keep the live car visible between the
+   wordmark and the driver's controls. The directory scrolls into reach with
+   a tap, swipe, mouse wheel, keyboard focus or a screen reader. */
+#stage[data-state='garage'][data-deck='home'] #garage {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  inset: max(12dvh, 78px, calc(env(safe-area-inset-top) + 52px)) auto max(13dvh, 68px) var(--pad);
+  transform: none;
+  width: min(52%, 740px);
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+#garage .nightRoll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+#garage .nightRoll::-webkit-scrollbar {
+  display: none;
+}
+#garage .nightRoll button {
+  touch-action: pan-y;
+}
+.nightCover,
+#clubDirectory {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  scroll-snap-align: start;
+  padding: 8px;
+}
+.nightSignal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a9ebff;
+  font:
+    800 clamp(11px, 1vw, 15px)/1.35 Arial,
+    sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.nightSignal::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7af7ff;
+  box-shadow: 0 0 10px #1eebff;
+}
+#stage[data-deck='home'] #garage .nightTitle h1 {
+  margin: 0.23em 0 0.2em;
+  font-size: min(7.9vw, 14dvh, 132px);
+  transform: skew(-4deg) translateX(0.04em);
+}
+#stage[data-deck='home'] #garage .nightTitle p {
+  margin: 0;
+  font:
+    600 clamp(16px, 1.4vw, 23px)/1.4 'Trebuchet MS',
+    Arial,
+    sans-serif;
+  text-shadow: 0 2px 6px #050418;
+  color: #f7ede7;
+}
+.nightLaunch {
+  margin-top: clamp(16px, 4dvh, 42px);
+}
+#garage .nightLaunch .buttons,
+#garage #clubDirectory .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#garage .nightLaunch .buttons button,
+#garage #clubDirectory .buttons button {
+  min-height: 49px;
+  padding: 0.85em 1.55em;
+}
+#garage .nightLaunch .buttons button.go {
+  box-shadow:
+    inset 0 -3px 0 #9ebd33,
+    0 4px 26px -10px #deff62a6;
+}
+#garage #start {
+  background: #12132fc9;
+  box-shadow: inset 0 0 0 1px #acbadd8c;
+}
+#garage #start:hover {
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+#garage .nightNav {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  margin-top: 5px;
+}
+#garage .nightNav button,
+#garage [data-action='cover'] {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font-size: clamp(14px, 1.1vw, 18px);
+  font-weight: 700;
+  min-height: 44px;
+  color: #e6ecff;
+}
+#garage .nightNav button:hover,
+#garage [data-action='cover']:hover {
+  color: var(--lime);
+}
+#garage .nightNav .liveLink {
+  color: #83efff;
+}
+#garage .nightRoll:has(.driver.updatePending) [data-action='browse']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--lime);
+}
+#stage[data-deck='home'] #garage .nightTitle .careerTicket {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+#garage .nightNav.returning {
+  justify-content: space-between;
+  max-width: 430px;
+  gap: 8px;
+}
+#garage .nightNav.returning button {
+  gap: 3px;
+  font-size: clamp(11px, min(3.4vw, 3.55dvh), 15px);
+}
+#garage .nightNav.returning .liveLink::before {
+  display: none;
+}
+.clubSheet {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(10px, 2vw, 28px);
+  gap: 14px;
+  background: linear-gradient(120deg, #090f28fa, #111735df);
+  border-top: 1px solid #a1eaff90;
+  border-radius: 10px;
+  width: min(100%, 580px);
+}
+.nightBar {
+  display: flex;
+  align-items: center;
+  gap: 4px 20px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#stage[data-deck='home'] #garage #clubDirectory .homeLinks {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+  max-width: 100%;
+  width: auto;
+  background: none;
+}
+#stage[data-deck='home'] #clubDirectory .homeLinks button {
+  min-height: 44px;
+  background: none;
+  margin: 0;
+  padding: 0;
+}
+#stage[data-deck='home'] #garage > .warn {
+  margin: 0;
+  padding: 6px;
+  background: #090b24ed;
+  order: -1;
+}
+@media (orientation: portrait) {
+  #stage[data-state='garage'][data-deck='home'] #garage {
+    inset: max(12dvh, 70px, calc(env(safe-area-inset-top) + 55px)) var(--pad)
+      max(12px, env(safe-area-inset-bottom)) var(--pad);
+    width: auto;
+  }
+  #stage[data-state='garage'][data-deck='home'] footer {
+    display: none;
+  }
+  #stage[data-state='garage'][data-deck='home'] #wash {
+    background: linear-gradient(
+      #080a20e6,
+      #080c2591 30%,
+      transparent 51%,
+      transparent 65%,
+      #06081ac4 83%,
+      #06091cf7
+    );
+  }
+  .nightCover {
+    justify-content: space-between;
+    margin: auto;
+    max-width: 600px;
+    padding: 1dvh 6px 0;
+  }
+  #stage[data-deck='home'] #garage .nightTitle h1 {
+    font-size: min(15.9vw, 8.5dvh);
+    margin: 0.24em 0;
+  }
+  #stage[data-deck='home'] #garage .nightTitle p {
+    font-size: clamp(15px, 4.1vw, 21px);
+  }
+  #garage .nightLaunch .buttons button {
+    min-height: clamp(50px, 6.9dvh, 68px);
+    padding-inline: 10px;
+    font-size: clamp(14px, 4vw, 20px);
+    flex: 1;
+  }
+  #garage .nightLaunch .buttons .go {
+    flex: 1.35;
+  }
+  #garage .nightLaunch .buttons .go::after {
+    padding-left: 0.55em;
+  }
+  #garage .nightNav {
+    justify-content: center;
+    gap: 26px;
+    margin-top: 9px;
+  }
+  #clubDirectory {
+    justify-content: flex-start;
+    padding: 0;
+  }
+  .clubSheet {
+    margin-inline: auto;
+    gap: 20px;
+  }
+  #garage #clubDirectory .buttons button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+}
+@media (orientation: portrait) and (max-height: 715px) {
+  .clubSheet {
+    gap: 8px;
+    padding-block: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #stage[data-state='garage'][data-deck='home'] #garage {
+    inset: max(52px, calc(env(safe-area-inset-top) + 48px)) auto
+      max(6px, env(safe-area-inset-bottom)) var(--pad);
+    width: min(53%, 460px);
+  }
+  #stage[data-state='garage'][data-deck='home'] footer {
+    display: none;
+  }
+  #stage[data-deck='home'] #garage .nightTitle h1 {
+    font-size: min(7.5vw, 12.8dvh);
+    margin: 0.2em 0;
+  }
+  #stage[data-deck='home'] #garage .nightTitle p {
+    font-size: 14px;
+  }
+  #garage .nightLaunch {
+    margin-top: 12px;
+  }
+  #garage .nightLaunch .buttons button,
+  #garage #clubDirectory .buttons button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  #garage .nightNav {
+    margin: 0;
+  }
+  .clubSheet {
+    padding: 8px;
+    gap: 6px;
+  }
+  #clubDirectory {
+    padding: 0;
+  }
+  .nightBar {
+    gap: 4px;
+  }
+  #garage #clubDirectory .licenseLink {
+    font-size: 10px;
+  }
+}
+@media (max-width: 380px) {
+  #garage #clubDirectory .licenseLink {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #garage .nightLaunch .buttons button {
+    padding-inline: 5px;
+  }
+  #garage .nightLaunch .buttons .go::after {
+    padding-left: 0.3em;
+  }
+}
+@media (orientation: portrait) {
+  #garage:has(.memberKey) .nightLaunch .buttons .go::after {
+    content: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 39%, rgb(120 196 253 / 38%), transparent 65%);
+    opacity: 0;
+    animation: cabinet-light 0.68s ease-out backwards;
+  }
+  @keyframes cabinet-light {
+    from {
+      opacity: 1;
+      transform: scale(0.55);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.55);
+    }
+  }
+}

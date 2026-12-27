@@ -128,7 +128,10 @@ for (const room of chambers) {
       const configurations = room.instruments.reduce(
         (sets, piece) =>
           sets.flatMap((prefix) =>
-            (piece.kind === 'mirror' ? [0, 1, 2] : [0, 1]).map((value) => [...prefix, value])
+            (piece.kind === 'mirror' && !piece.twoStops ? [0, 1, 2] : [0, 1]).map((value) => [
+              ...prefix,
+              value,
+            ])
           ),
         [[]]
       )
@@ -216,4 +219,33 @@ test('room map restores a completed journey and rejects broken or forged progres
     Object.assign(changed.rooms[room.id], corrupted)
     assert.equal(parseJourney(serializeJourney(changed)), null)
   }
+})
+
+test('the two-turn introduction uses the same light and scoring rules as the other tables', () => {
+  const [room] = chambers
+  assert.equal(room.id, 'observatory')
+  assert.equal(chambers.length, 6)
+  assert.equal(room.par, 2)
+  const afterA = turnInstrument(room, room.start, 0)
+  assert.equal(traceChamber(room, afterA).solved, false)
+  assert.deepEqual(turnInstrument(room, afterA, 0), room.start)
+  assert.deepEqual(traceChamber(room, turnInstrument(room, afterA, 1)).lit, [0])
+})
+
+test('a five-table save keeps progress and its old crystal without inventing a star', () => {
+  const legacy = newJourney()
+  delete legacy.rooms.observatory
+  legacy.active = 'glasshouse'
+  legacy.observatoryComplete = true
+  legacy.last = 'observatory'
+  legacy.rooms.glasshouse.state.moves = 1
+  legacy.rooms.glasshouse.state.turns = turnInstrument(chambers[1], chambers[1].start, 1)
+  const restored = parseJourney(serializeJourney(legacy))
+  assert.deepEqual(restored.rooms.glasshouse, legacy.rooms.glasshouse)
+  assert.equal(restored.active, legacy.active)
+  assert.equal(restored.observatoryComplete, true)
+  assert.equal(restored.last, 'observatory')
+  assert.deepEqual(restored.rooms.observatory, newJourney().rooms.observatory)
+  const bonus = { ...restored, active: 'observatory', bonus: true }
+  assert.deepEqual(parseJourney(serializeJourney(bonus)), bonus)
 })

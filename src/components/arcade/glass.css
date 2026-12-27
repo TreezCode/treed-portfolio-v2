@@ -1,0 +1,32 @@
+/* Fade the light on the glass, keeping the actual game and its targets still. */
+@media (prefers-reduced-motion: no-preference) {
+  .game-stage::before {
+    --lamp: 242 216 80;
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 39%,
+      rgb(var(--lamp) / 42%),
+      rgb(var(--lamp) / 13%) 25%,
+      transparent 65%
+    );
+    opacity: 0;
+    animation: cabinet-light 680ms cubic-bezier(0.28, 0.09, 0.45, 1) backwards;
+  }
+  .game-stage:has(.keeper-intro)::before {
+    --lamp: 210 131 255;
+  }
+  @keyframes cabinet-light {
+    from {
+      opacity: 1;
+      transform: scale(0.55);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.55);
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Treehouse from '@/components/portfolio/Treehouse'
+import { GeometryMark } from '@/components/portfolio/PortfolioChrome'
 import { PortfolioComparison } from './PortfolioComparison'
 import styles from './redesign.module.css'
 import type { Article } from './types'
@@ -61,9 +62,10 @@ export const portfolioRedesign: Article = {
       <figure className={styles.demo} aria-label="Try the homepage fireflies">
         <Treehouse />
       </figure>
-      <p>
-        See that flower? Now look at the little gold mark next to “buildwithtreez” at the top of the
-        site. Those six overlapping circles have been there since the green version.
+      <p className={styles.flowermark}>
+        <GeometryMark />
+        See that flower? It’s hiding in the little gold mark next to “buildwithtreez.” Those six
+        overlapping circles have been there since the green version.
       </p>
       <p>
         The treehouse is an AI-generated illustration. The swarm runs in your browser. Astra wrote

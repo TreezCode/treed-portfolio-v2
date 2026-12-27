@@ -19,7 +19,8 @@ test('page spacing survives shared typography and production CSS ordering', asyn
       for (const [selector, minimum] of Object.entries(margins)) {
         const spaces = await page.locator(selector).evaluateAll((elements) =>
           elements.map((e) => {
-            const before = e.previousElementSibling!
+            // Featured titles now have their own link beneath the interactive image.
+            const before = (e.closest('#work article > a') ?? e).previousElementSibling!
             return e.getBoundingClientRect().top - before.getBoundingClientRect().bottom
           })
         )

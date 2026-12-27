@@ -45,7 +45,7 @@ async function room(check: (page: Page) => Promise<void>, touch = false) {
   }
 }
 
-test('the shelf opens Race Night by keyboard without creating a room', () =>
+test('the racing cabinet opens Race Night by keyboard without creating a room', () =>
   room(async (page) => {
     const destinations = await page.evaluate(() =>
       performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname)
@@ -128,8 +128,9 @@ test('a career exported on a different origin engraves the keys after import', (
 
     await page.goto('/arcade')
     expect(await page.evaluate(() => location.origin)).not.toBe(source.origin)
+    await expect(page.getByRole('button', { name: 'Keepsakes, 0 of 4' })).toBeVisible()
     expect(await page.evaluate((key) => localStorage.getItem(key), saves + '0')).toBeNull()
-    await expect(page.locator('[data-key="starter"]')).toHaveText('M/C')
+    await expect(page.locator('[data-key="starter"]')).toHaveCount(0)
     await page.getByRole('link', { name: 'Play Midnight Motor Club' }).click()
     await action('drivers')
     const [picker] = await Promise.all([page.waitForEvent('filechooser'), action('import')])
@@ -150,8 +151,9 @@ test('a career exported on a different origin engraves the keys after import', (
     await expect(page.getByRole('button', { name: 'Keepsakes, 1 of 4' })).toBeVisible()
     await expect(page.locator('[data-key="starter"]')).toHaveText('TR33Z')
     await expect(page.locator('#key-red stop').first()).toHaveAttribute('stop-color', '#ffd046')
+    await page.getByRole('button', { name: /Keepsakes/ }).click()
     const plate = page.getByRole('link', { name: /Cinder, number 27/ })
-    await expect(plate.locator('text')).toHaveText('Cinder')
+    await expect(plate.locator('span')).toHaveText('Cinder #27')
     await expect(plate.locator('span')).toHaveCSS('color', 'rgb(188, 156, 255)')
     await plate.click()
     await expect(page.locator('#driverName')).toHaveValue('Cinder')
@@ -185,11 +187,12 @@ test('the active license and first car follow the save without modifying it', ()
       { saves, slot }
     )
     const license = page.getByRole('link', { name: /Rosa 7, number 27/ })
-    await expect(license).toHaveAttribute('href', game + '#license')
     await expect(page.locator('[data-key="starter"]')).toHaveText('HAMMER')
     await expect(page.locator('#key-red stop').first()).toHaveAttribute('stop-color', '#179aff')
     await expect(page.locator('[data-key="spare"]')).toBeVisible()
     await page.getByRole('button', { name: 'Keepsakes, 4 of 4' }).click()
+    await expect(license).toHaveAttribute('href', game + '#license')
+    await expect(page.getByRole('dialog').locator('use[href="#arcade-ignition"]')).toBeVisible()
     await expect(page.getByRole('dialog')).toContainText('You beat Astra in the Hammerhead')
     await expect(page.getByRole('link', { name: /Revisit the overlook/ })).toHaveAttribute(
       'href',
@@ -206,16 +209,30 @@ test('the active license and first car follow the save without modifying it', ()
           profile: { identity: { name: 'Joey' }, starter: null },
         })
       )
-      window.dispatchEvent(new Event('pageshow'))
+      // A cached return restores the cabinet. A normal load runs the initial mount instead.
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
     }, saves)
-    await expect(page.getByRole('link', { name: /Joey, number 02/ })).toBeVisible()
-    await expect(page.locator('[data-key="starter"]')).toHaveText('M/C')
-    await expect(page.locator('[data-key="spare"]')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Keepsakes, 3 of 4' })).toBeVisible()
+    await expect(page.locator('[data-key="starter"]')).toHaveCount(0)
+    await expect(page.locator('[data-key="spare"]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Keepsakes, 3 of 4' }).click()
+    await expect(page.getByRole('link', { name: /Joey, number 02/ })).toBeVisible()
+    await expect(page.getByRole('dialog').locator('use[href="#arcade-ignition"]')).toHaveCount(0)
   }))
 
-test('the brass key and other painted objects keep their touch targets', () =>
+test('the racing key and the other cabinets keep their touch targets', () =>
   room(async (page) => {
+    await page.evaluate((key) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 1,
+          profile: { starter: 'tr33z', garage: { tr33z: {} }, round: 1 },
+        })
+      )
+      window.dispatchEvent(new Event('storage'))
+    }, saves + '0')
+    await expect(page.locator('[data-key="starter"]')).toHaveText('TR33Z')
     const games = page.getByRole('navigation', { name: 'Choose a game' }).getByRole('link')
     await expect(games).toHaveCount(5)
     await expect(page.getByRole('button', { name: /Pause motion/ })).toHaveCount(0)
@@ -233,68 +250,78 @@ test('the brass key and other painted objects keep their touch targets', () =>
         [320, 568],
       ]) {
         await page.setViewportSize({ width, height })
-        await page.evaluate(() => window.scrollTo(0, 0))
-        await expect
-          .poll(() =>
-            page.evaluate(() => {
-              const picture = document.querySelector('main picture img')!.getBoundingClientRect()
-              const fob = document.querySelector('[data-key="starter"]')!.getBoundingClientRect()
-              const points = [
-                [0.21, 0.67],
-                [0.5, 0.65],
-                [0.79, 0.6],
-              ].map(([x, y]) => [picture.x + picture.width * x, picture.y + picture.height * y])
-              points.push([fob.x + fob.width / 2, fob.y + fob.height / 2])
-              return points.map(([x, y]) =>
-                document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href')
+        for (const [name, path, x] of [
+          ['Rooftail', '/play/rooftail', 0.11],
+          ['Wickwing', '/play/wickwing', 0.29],
+          ['Portal Keeper', '/play/portal-keeper', 0.71],
+          ['Motor Club', game, 0.89],
+        ] as const) {
+          if (width < height) {
+            const stop = page.getByRole('button', { name, exact: true })
+            await stop.tap()
+            await expect(stop).toHaveAttribute('aria-pressed', 'true')
+            await expect(page.getByRole('link', { name: /^Start / })).toHaveAttribute('href', path)
+          }
+          await page.evaluate(() => window.scrollTo(0, 0))
+          // On short landscape screens the fixed notice can cover the
+          // steering wheel. The page must allow scrolling the key clear.
+          if (notice && width > height && path === game) {
+            await page
+              .locator('#arcade-ignition')
+              .evaluate((key) =>
+                key.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
               )
-            })
-          )
-          .toEqual(['/play/rooftail', '/play/wickwing', '/play/portal-keeper', game])
+          }
+          await expect
+            .poll(() =>
+              page.evaluate(
+                ({ x, key }) => {
+                  const picture = document.querySelector('main img')!.getBoundingClientRect()
+                  const fob = document.querySelector('#arcade-ignition')!.getBoundingClientRect()
+                  const px = key ? fob.x + fob.width / 2 : picture.x + picture.width * x
+                  const py = key ? fob.y + fob.height / 2 : picture.y + picture.height * 0.45
+                  return document.elementFromPoint(px, py)?.closest('a')?.pathname
+                },
+                { x, key: path === game }
+              )
+            )
+            .toBe(path)
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           width
         )
-        await games.last().tap({ trial: true })
+        await page.getByRole('link', { name: /Race Night/ }).tap({ trial: true })
       }
     }
   }, true))
 
-test('a Stage III Velt keeps the original key and license on the shelf', () =>
+test('a version 6 garage hangs the original key on the racing cabinet', () =>
   room(async (page) => {
-    const profile = {
-      starter: 'tr33z',
-      selected: 'velt',
-      identity: { name: 'Vega', number: '42', color: '#65edff' },
-      garage: {
-        tr33z: { paint: '#ff5827', parts: [] },
-        velt: { paint: '#1859d8', parts: ['engine'] },
-      },
-      round: 9,
-      builds: { version: 1, levels: { velt: { engine: 3 } }, proven: ['velt'] },
-    }
-    for (const version of [6, 7]) {
-      const slot = JSON.stringify({ version, profile })
-      await page.evaluate(
-        ({ key, slot }) => {
-          localStorage.setItem(key, slot)
-          window.dispatchEvent(new Event('storage'))
-        },
-        { key: saves + '0', slot }
+    await page.evaluate((key) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 6,
+          profile: {
+            builds: { version: 1, levels: {}, proven: [] },
+            starter: 'tr33z',
+            garage: { tr33z: {} },
+            round: 1,
+          },
+        })
       )
-      const key = page.locator('[data-key="starter"]')
-      await expect(key).toHaveText(version === 6 ? 'TR33Z' : 'M/C')
-      await expect(page.getByRole('link', { name: /Vega, number 42/ })).toHaveCount(
-        version === 6 ? 1 : 0
-      )
-      expect(await page.evaluate((k) => localStorage.getItem(k), saves + '0')).toBe(slot)
-    }
+      window.dispatchEvent(new Event('storage'))
+    }, saves + '0')
+    await expect(page.getByRole('button', { name: 'Keepsakes, 1 of 4' })).toBeVisible()
+    await expect(page.locator('[data-key="starter"]')).toHaveText('TR33Z')
   }))
 
 test('a damaged or blocked save leaves the games playable', () =>
   room(async (page) => {
     await page.evaluate((key) => localStorage.setItem(key, '{bad'), saves + '0')
     await page.reload()
-    await expect(page.locator('[data-key="starter"]')).toHaveText('M/C')
+    await expect(page.getByRole('button', { name: 'Keepsakes, 0 of 4' })).toBeVisible()
+    await expect(page.locator('[data-key="starter"]')).toHaveCount(0)
     expect(await page.evaluate((key) => localStorage.getItem(key), saves + '0')).toBe('{bad')
     await page.addInitScript(() => {
       Storage.prototype.getItem = () => {

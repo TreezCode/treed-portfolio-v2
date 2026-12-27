@@ -43,6 +43,7 @@ const circle = 2 * Math.PI
 const horizontal: Point = [half, 0, 0]
 const up = new Vector3(0, 1, 0)
 const themes: Record<string, [string, string]> = {
+  observatory: ['#114c50', '#86f9e3'],
   glasshouse: ['#1c5652', '#83ffd9'],
   tide: ['#164766', '#6eeaff'],
   kiln: ['#612835', '#ff773e'],
@@ -436,6 +437,65 @@ function cherry(m: Model, moving: Assembly[], x: number, z: number, rand: () => 
   }
 }
 
+// The threshold sits just behind the numbered flower. The socket remains the
+// physical end of the ray and keeps its projected marker at every camera angle.
+function observatoryGate(m: Model, x: number, z: number, lit: boolean) {
+  const glow = lit ? '#fff3a3' : '#7be5d4'
+  const enamel = lit ? '#237970' : '#092b42'
+  const height = 1.17
+  const r = 0.71
+  m.add('enamel', enamel, [x, height / 2, z], [1.4, height, 0.09])
+  // Two steps catch the reflected light at the base of the door.
+  m.box(bronze, [x, 0.04, z + 0.08], 1.82, 0.08, 0.3)
+  m.box(gilt, [x, 0.084, z + 0.08], 1.82, 0.02, 0.3)
+  m.box('#1b5554', [x, 0.13, z + 0.06], 1.62, 0.08, 0.2)
+  m.box(gilt, [x, 0.18, z + 0.06], 1.62, 0.018, 0.2)
+  for (let i = -2; i <= 2; i++) {
+    m.light(glow, [x + i * 0.217, 0.34 + 0.057 * Math.abs(i), z + 0.052], lit ? 0.041 : 0.019)
+  }
+  m.post(enamel, [x, height, z], 0.701, 0.09, horizontal)
+  for (const side of [-1, 1]) {
+    const column = x + side * r
+    m.post(brass, [column, height / 2, z], 0.084, height)
+    m.post(gilt, [column - side * 0.095, height / 2, z + 0.045], 0.021, height)
+    for (const y of [0.08, 0.21, height - 0.076, height]) {
+      m.post(y === 0.08 ? bronze : gilt, [column, y, z], 0.121, 0.052)
+    }
+    m.light(glow, [column, height, z + 0.06], 0.054, 0.46)
+    for (let j = 0; j < 6; j++) {
+      const a = j * 2.39
+      const px = x + side * 0.89
+      m.stem(
+        j % 2 ? '#24ac82' : '#0d695d',
+        [px, 0, z],
+        [px + 0.36 * Math.sin(a), 0.36 + j * 0.096, z + 0.37 * Math.cos(a)],
+        0.063,
+        0.11
+      )
+    }
+  }
+  for (const radius of [0.604, 0.69, 0.727, 0.76]) {
+    m.add('arch', radius < 0.7 ? gilt : brass, [x, height, z + 0.052], [radius, radius, radius])
+  }
+  for (let i = 1; i < 10; i++) {
+    const a = (i * Math.PI) / 10
+    m.ball(gilt, [x + r * Math.cos(a), height + r * Math.sin(a), z + 0.09], 0.03)
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i * circle) / 6
+    if (lit) m.light(glow, [x + 0.474 * Math.cos(a), 1.055 + 0.474 * Math.sin(a), z + 0.092], 0.041)
+    m.ring(
+      lit ? gilt : brass,
+      [x + 0.241 * Math.cos(a), 1.055 + 0.241 * Math.sin(a), z + 0.073],
+      0.241,
+      [0, 0, 0]
+    )
+  }
+  m.ring(gilt, [x, 1.055, z + 0.064], 0.509, [0, 0, 0])
+  m.light(glow, [x, 1.055, z + 0.13], lit ? 0.14 : 0.066, lit ? 1.54 : 0.45)
+  m.light(glow, [x, height + 0.74, z + 0.095], 0.083, lit ? 1.08 : 0.7)
+}
+
 function buildScenery(id: string) {
   const [enamel, glow] = themes[id]
   const fixed = new Model()
@@ -445,6 +505,17 @@ function buildScenery(id: string) {
   for (const side of [-1, 1]) {
     const x = side * 4.47,
       z = side * -1.26
+    if (id === 'observatory') {
+      dais(fixed, x, z, 0.68, enamel)
+      fixed.post(brass, [x, 0.51, z], 0.042, 1.02)
+      fixed.ring(gilt, [x, 0.97, z], 0.69, [0.31, 0, 0.12])
+      fixed.ring(brass, [x, 0.97, z], 0.58, [0.31, 0.21, 0.67])
+      fixed.light('#ffdc7c', [x, 0.97, z], 0.205, 2.05)
+      const moons = new Model()
+      moons.ring(gilt, [0, 0, 0], 0.47, [1.7, 0.26, 0.47])
+      moons.ball('#34abaf', [0, 0.07, 0.46], 0.105)
+      moving.push({ parts: moons, at: [x, 0.97, z], motion: 'orbit' })
+    }
     if (id === 'glasshouse') glasshouse(fixed, moving, x, z, rand)
     if (id === 'garden') cherry(fixed, moving, x, z, rand)
     if (id === 'orrery') armillary(fixed, moving, x, z)
@@ -453,7 +524,7 @@ function buildScenery(id: string) {
       forge(fixed, moving, x, z, 1.16, rand)
       forge(fixed, moving, x, -z, 0.58, rand)
     }
-    if (id === 'glasshouse' || id === 'garden') {
+    if (id === 'glasshouse' || id === 'garden' || id === 'observatory') {
       for (let i = 0; i < 10; i++) {
         const px = x + rand() * 0.45 - 0.23,
           pz = -2.65 + i * 0.58
@@ -527,6 +598,23 @@ export function ChamberScenery({ room, awake, entered, active }: SceneryProps) {
   const moving = useRef<Group>(null)
   const time = useRef(0)
   const lit = awake || entered
+  const gate = useMemo(() => {
+    if (room.id !== 'observatory' || entered) return null
+    const target = room.targets[0]
+    const parts = new Model()
+    observatoryGate(parts, target.x - 3, target.y - 3 - 0.52, awake)
+    // The old lantern's iron handle frames the common projector. Its opening
+    // faces the first mirror, leaving the entire flight of the ray visible.
+    const x = room.source.x - 3,
+      z = room.source.y - 3
+    parts.ring(gilt, [x, 0.07, z], 0.475)
+    parts.add('arch', gilt, [x, 0.27, z], [0.442, 0.644, 0.47], [0, half, 0])
+    for (const sign of [-1, 1]) {
+      parts.post(brass, [x, 0.173, z + sign * 0.442], 0.034, 0.22)
+    }
+    parts.light('#ffce73', [x, 0.92, z], 0.059, 0.7)
+    return parts
+  }, [room, entered, awake])
   useFrame((_, delta) => {
     if (!active || !moving.current) return
     const step = Math.min(delta, 0.06)
@@ -547,6 +635,7 @@ export function ChamberScenery({ room, awake, entered, active }: SceneryProps) {
   return (
     <group>
       <Parts model={model.fixed} awake={lit} />
+      {gate && <Parts model={gate} awake={lit} />}
       <group ref={moving}>
         {model.moving.map(({ at, parts }, i) => (
           <group position={at} key={i}>

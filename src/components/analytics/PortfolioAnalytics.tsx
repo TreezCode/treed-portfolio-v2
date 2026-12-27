@@ -28,7 +28,15 @@ const consentSnapshot = () => currentTabChoice ?? savedAnalyticsConsent()
 const serverConsent = () => null
 
 export function AnalyticsPreferencesButton() {
-  return <button className="analytics-preferences-button" type="button" onClick={() => window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT))}>Analytics preferences</button>
+  return (
+    <button
+      className="analytics-preferences-button"
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT))}
+    >
+      Analytics preferences
+    </button>
+  )
 }
 
 export function PortfolioAnalytics({
@@ -40,7 +48,8 @@ export function PortfolioAnalytics({
 }) {
   const pathname = usePathname()
   const consent = useSyncExternalStore(subscribeConsent, consentSnapshot, serverConsent)
-  const [preferencesOpen, setPreferencesOpen] = useState(false)
+  const [preferencesOn, setPreferencesOn] = useState<string | null>(null)
+  const preferencesOpen = preferencesOn === pathname
   const panel = useRef<HTMLElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
   const configured = /^G-[A-Z0-9]+$/.test(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? '')
@@ -54,7 +63,7 @@ export function PortfolioAnalytics({
   useEffect(() => {
     const open = () => {
       returnFocus.current = document.activeElement as HTMLElement | null
-      setPreferencesOpen(true)
+      setPreferencesOn(pathname)
       requestAnimationFrame(() => panel.current?.focus())
     }
     const storage = (event: StorageEvent) => {
@@ -70,17 +79,22 @@ export function PortfolioAnalytics({
       window.removeEventListener(ANALYTICS_PREFERENCES_EVENT, open)
       window.removeEventListener('storage', storage)
     }
-  }, [projectIds, articlePaths])
+  }, [pathname, projectIds, articlePaths])
 
   useEffect(() => {
     const click = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return
       const link = event.target.closest<HTMLAnchorElement>('a[href]')
       if (!link) return
-      if (link.pathname === '/joey-kubalak-resume.pdf' && link.origin === location.origin) trackAnalytics('resume_click')
+      if (link.pathname === '/joey-kubalak-resume.pdf' && link.origin === location.origin)
+        trackAnalytics('resume_click')
       else if (link.protocol === 'mailto:') trackAnalytics('email_click')
       else if (link.dataset.analyticsEvent === 'project_link_click') {
-        trackAnalytics('project_link_click', { project_id: link.dataset.projectId ?? '', destination_domain: link.hostname, link_kind: link.dataset.linkKind ?? '' })
+        trackAnalytics('project_link_click', {
+          project_id: link.dataset.projectId ?? '',
+          destination_domain: link.hostname,
+          link_kind: link.dataset.linkKind ?? '',
+        })
       }
     }
     document.addEventListener('click', click)
@@ -91,22 +105,47 @@ export function PortfolioAnalytics({
     currentTabChoice = value
     saveAnalyticsConsent(value)
     window.dispatchEvent(new Event(CHOICE_EVENT))
-    setPreferencesOpen(false)
+    setPreferencesOn(null)
     returnFocus.current?.focus()
     returnFocus.current = null
   }
 
-  if (!preferencesOpen && (consent !== null || !configured)) return null
+  // First visits stay opt-in. Offer the choice in flow beyond the footer,
+  // never on top of artwork, game controls, or a visitor’s first action.
+  if (
+    !preferencesOpen &&
+    (consent !== null ||
+      !configured ||
+      pathname === '/arcade' ||
+      pathname.startsWith('/play/') ||
+      pathname.startsWith('/playground/'))
+  )
+    return null
 
   return (
-    <section className="analytics-notice" aria-labelledby="analytics-notice-title" ref={panel} tabIndex={-1}>
+    <section
+      className="analytics-notice"
+      data-inline={!preferencesOpen || undefined}
+      aria-labelledby="analytics-notice-title"
+      ref={panel}
+      tabIndex={-1}
+    >
       <div>
-        <h2 className="sr-only" id="analytics-notice-title">Optional analytics</h2>
-        <p>May I use analytics to see which projects people explore? <Link href="/privacy">Privacy details</Link></p>
+        <h2 className="sr-only" id="analytics-notice-title">
+          Optional analytics
+        </h2>
+        <p>
+          May I use analytics to see which projects people explore?{' '}
+          <Link href="/privacy">Privacy details</Link>
+        </p>
       </div>
       <div className="analytics-notice-actions">
-        <button type="button" onClick={() => choose('declined')}>No analytics</button>
-        <button type="button" onClick={() => choose('accepted')}>Allow analytics</button>
+        <button type="button" onClick={() => choose('declined')}>
+          No analytics
+        </button>
+        <button type="button" onClick={() => choose('accepted')}>
+          Allow analytics
+        </button>
       </div>
     </section>
   )
