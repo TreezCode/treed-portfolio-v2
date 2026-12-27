@@ -1,0 +1,196 @@
+.test {
+  --glass: #88e2d4;
+  margin: 0 0 1.8em;
+  padding: clamp(1.35rem, 3vw, 2rem) clamp(0.9rem, 3vw, 2rem);
+  border-block: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 18%, #15505a55, transparent 70%), var(--surface);
+  container-type: inline-size;
+  text-align: center;
+  line-height: 1.45;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.test figcaption {
+  max-width: 32ch;
+  margin-inline: auto;
+  color: var(--muted);
+  font-size: 1.04rem;
+}
+
+.line {
+  margin: 1.1rem auto 1.4rem;
+  font-family: var(--display);
+  font-size: clamp(1.85rem, 7.1cqw, 2.7rem);
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+}
+
+.blank {
+  display: inline-block;
+  min-width: 2.45em;
+  border-bottom: 2px solid;
+  color: var(--accent);
+  font-style: italic;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.blank span[aria-hidden] {
+  visibility: hidden;
+}
+
+.test:has(details[open]) .blank span {
+  visibility: visible;
+}
+
+.test summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 1.15rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid var(--accent);
+  border-radius: 99rem;
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 570;
+  font-size: 1rem;
+  line-height: 1.25;
+  scroll-margin-block: calc(var(--folio-header-visible-height) + 1rem);
+}
+
+.test summary::-webkit-details-marker,
+.hide,
+.test details[open] .show {
+  display: none;
+}
+
+.test summary:hover {
+  background: var(--ink);
+}
+
+.test summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.test details[open] summary {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.test details[open] summary:hover {
+  border-color: currentColor;
+}
+
+.test details[open] .hide {
+  display: inline;
+}
+
+.test details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.answer {
+  margin-top: 1.4rem;
+  font-size: 1rem;
+}
+
+.answer strong {
+  display: block;
+  font: 480 clamp(1.35rem, 5cqw, 1.8rem) / 1.18 var(--display);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.4rem;
+}
+
+.plot {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  margin: 1.15rem auto;
+}
+
+.answer dl {
+  display: flex;
+  justify-content: space-around;
+  align-items: end;
+  max-width: 30rem;
+  gap: 0.4rem;
+  margin: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer dl > div {
+  flex: 1;
+}
+
+.answer dl > div:first-child {
+  color: var(--accent);
+}
+
+.answer dl > div:last-child {
+  color: var(--glass);
+}
+
+.answer dt {
+  font-size: 0.94rem;
+}
+
+.answer dd {
+  font: 500 2.15rem / 1.2 var(--display);
+}
+
+.answer small {
+  display: block;
+  margin: 1rem auto 0;
+  max-width: 56ch;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+@container (width < 19rem) {
+  .answer dl {
+    display: grid;
+    gap: 0.12rem;
+    justify-content: stretch;
+  }
+
+  .answer dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6rem;
+    text-align: left;
+  }
+
+  .answer dd {
+    font-size: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .test:has(details[open]) .blank span[aria-hidden],
+  .test details[open] .answer {
+    animation: appear 280ms ease-out;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(0.25rem);
+    }
+  }
+}

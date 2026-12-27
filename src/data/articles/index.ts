@@ -1,3 +1,4 @@
+import { valsAgents } from './vals-ai-200-agents-73-hours'
 import { figureRobots } from './figure-400-robots-one-second'
 import { anthropicAiAgents } from './anthropic-ai-agents-23-seconds'
 import { steamAiDisclosures } from './steam-ai-disclosures'
@@ -6,6 +7,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  valsAgents,
   figureRobots,
   anthropicAiAgents,
   portfolioRedesign,
