@@ -1,0 +1,172 @@
+.clocks {
+  margin-block: 1.5em;
+  padding: clamp(1rem, 3vw, 1.7rem) clamp(0.55rem, 2.3vw, 1.5rem);
+  background: radial-gradient(ellipse at 72% 36%, #15505a42, transparent 60%), var(--surface);
+  border-block: 1px solid var(--line);
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.4;
+  container-type: inline-size;
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4%;
+  max-width: 33rem;
+  margin-inline: auto;
+}
+
+.watch {
+  color: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+}
+
+.watch + .watch {
+  color: #88e2d4;
+}
+
+.label {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  font-size: clamp(0.93rem, 3.8cqw, 1.12rem);
+  line-height: 1.22;
+  text-wrap: balance;
+  font-weight: 520;
+}
+
+.watch svg {
+  margin-top: 0.6rem;
+  width: 100%;
+  max-width: 13.75rem;
+  background: radial-gradient(circle, var(--paper) 35%, transparent 70%);
+}
+
+.digits {
+  font-family: var(--display);
+  font-size: 31px;
+  font-weight: 440;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink);
+  letter-spacing: -1.1px;
+}
+
+.unit {
+  font-size: 12px;
+  font-weight: 520;
+  letter-spacing: 1.15px;
+  fill: currentColor;
+  white-space: pre;
+}
+
+.clocks figcaption {
+  margin: 1rem auto 0;
+  line-height: 1.55;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  max-width: 33rem;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.clocks figcaption b,
+.clocks figcaption strong {
+  color: var(--accent);
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.clocks figcaption strong {
+  color: #88e2d4;
+}
+
+.clocks figcaption i {
+  font-style: normal;
+  padding-inline: 0.25em;
+}
+
+.clocks button:not([hidden]) {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  min-width: min(100%, 12rem);
+  margin-top: 1.1rem;
+  padding: 0.6rem 1.1rem;
+  color: var(--paper);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 99rem;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 570;
+  cursor: pointer;
+}
+
+.clocks button:hover {
+  background: var(--ink);
+}
+
+.clocks button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.clocks button path {
+  display: none;
+}
+
+.clocks [data-action='play'] path:first-child,
+.clocks [data-action='pause'] path:nth-child(2),
+.clocks [data-action='replay'] path:last-child {
+  display: block;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@container (width < 15rem) {
+  .comparison {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.15em;
+  }
+  .comparison + .comparison {
+    margin-top: 0.6em;
+  }
+  .clocks figcaption strong {
+    white-space: normal;
+  }
+
+  .faces {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .watch svg {
+    max-width: 10rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clocks button:not([hidden]) {
+    display: none;
+  }
+}
