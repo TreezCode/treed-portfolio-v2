@@ -1,3 +1,4 @@
+import { aiWedding } from './ai-wedding-million-conversations'
 import { grokReview } from './grok-four-minute-code-review'
 import { valsAgents } from './vals-ai-200-agents-73-hours'
 import { figureRobots } from './figure-400-robots-one-second'
@@ -8,6 +9,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  aiWedding,
   grokReview,
   valsAgents,
   figureRobots,

@@ -1,0 +1,376 @@
+.panel,
+.garden {
+  --mint: #9bdfcd;
+  --gold: #ffcf80;
+  --pale: #faf4e5;
+  --soft: #bfdbd7;
+  --rule: #88b4a964;
+  container-type: inline-size;
+  margin: 1.65em 0;
+  padding: clamp(1rem, 4vw, 2rem);
+  border-block: 1px solid var(--line);
+  text-align: center;
+  line-height: 1.4;
+  font-size: 1rem;
+  text-wrap: balance;
+}
+.panel {
+  background: var(--surface);
+  color: var(--ink);
+}
+.panel figcaption,
+.garden figcaption {
+  font: 500 clamp(1.4rem, 5.8cqi, 2rem)/1.15 var(--display);
+  letter-spacing: -0.03em;
+}
+.panel button,
+.garden button,
+.notes summary {
+  cursor: pointer;
+  touch-action: manipulation;
+  min-height: 46px;
+  font-family: inherit;
+  line-height: 1.23;
+}
+.panel button,
+.garden button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: inherit;
+  background: none;
+  font-size: inherit;
+}
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 1.4rem auto 0;
+  gap: 0.55rem;
+}
+.answers button {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  gap: 0.55em;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.66em 0.74em;
+}
+.answers span {
+  font: italic 480 1.23em var(--display);
+  color: var(--accent);
+}
+.panel button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.panel button:focus-visible,
+.garden button:focus-visible,
+.notes summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.panel button:hover {
+  border-color: var(--accent);
+}
+.verdict:not(:empty) {
+  font: 490 1.27em/1.2 var(--display);
+  margin-top: 1.6em;
+}
+.comparison {
+  margin: 1rem auto 0;
+  max-width: 29rem;
+}
+.tabs,
+.choices {
+  display: flex;
+  justify-content: center;
+}
+.tabs button {
+  flex: 1;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  font-size: 0.93em;
+}
+.tabs button + button {
+  margin-left: -1px;
+}
+.sub {
+  margin: 1.15em auto;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.row {
+  font-size: 0.94em;
+  margin: 0.72em 0;
+}
+.row[data-lead='true'] {
+  color: var(--accent);
+}
+.row div:first-child,
+.odds {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4em;
+}
+.row strong,
+.odds strong,
+.stage {
+  font-variant-numeric: tabular-nums;
+}
+.rail {
+  margin-top: 0.32rem;
+  border-radius: 4px;
+  background: var(--line);
+  height: 7px;
+  overflow: hidden;
+}
+.rail i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  border-radius: 4px;
+}
+.panel small,
+.garden small {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 1.15rem;
+}
+.panel .reset {
+  color: var(--accent);
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  margin: 0.75em auto -0.45em;
+  border: none;
+}
+.garden {
+  color: var(--pale);
+  border-color: #c69c584d;
+  background: radial-gradient(ellipse at 50% 26%, #184944 0%, #08262e 45%, #06161d 100%);
+  position: relative;
+}
+.garden .kicker {
+  color: var(--mint);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin: 0.22rem 0 0.8rem;
+}
+.garden button:focus-visible,
+.notes summary:focus-visible {
+  outline-color: var(--mint);
+}
+.choices {
+  margin: 1.25rem auto 0.2rem;
+  max-width: 18.5rem;
+  padding: 0.18rem;
+  border-radius: 2rem;
+  border: 1px solid var(--rule);
+  background: #061e25b3;
+}
+.choices button {
+  flex: 1;
+  padding: 0.25rem 0.55rem;
+  border-radius: 2rem;
+  min-height: 44px;
+  border: 0;
+}
+.choices button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #041219;
+  font-weight: 620;
+}
+.beds {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 1.5rem auto 1rem;
+  position: relative;
+  max-width: 30rem;
+}
+.beds::before {
+  content: '';
+  position: absolute;
+  top: calc((100% - 2.45rem) / 2);
+  left: 9%;
+  right: 9%;
+  border-top: 1px solid #dfb77888;
+}
+.beds button {
+  display: flex;
+  flex-direction: column;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  gap: 0.4rem;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.flower {
+  display: block;
+  aspect-ratio: 1;
+  width: 94%;
+  background-repeat: no-repeat;
+  background-size: 500% auto;
+  background-image: url('/portfolio/2026/articles/ai-wedding-million-conversations/blossoms.webp');
+  border-radius: 50%;
+  opacity: 0.86;
+}
+.beds button span:last-child {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-weight: 550;
+}
+.beds button[aria-pressed='true'] .flower {
+  opacity: 1;
+  transform: translateY(-4%) scale(1.09);
+  filter: drop-shadow(0 0 7px #ffcf8057);
+}
+.beds button[aria-pressed='true'] span:last-child {
+  background: var(--gold);
+  color: #09212b;
+}
+.output {
+  max-width: 28rem;
+  margin: auto;
+  border-top: 1px solid var(--rule);
+  padding: 1.1em 0 0.22em;
+}
+.stage {
+  font-size: 0.91rem;
+  color: var(--mint);
+}
+.stage span {
+  margin: 0 0.14rem;
+}
+.line {
+  font: 460 clamp(1.46rem, 8cqi, 2.65rem)/1.22 var(--display);
+  letter-spacing: -0.04em;
+  margin: 0.5em auto 0.7em;
+}
+.line em {
+  display: inline-block;
+  color: var(--gold);
+  font-style: italic;
+}
+.odds {
+  font-size: 0.92rem;
+  gap: 0.25em;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--soft);
+}
+.odds strong {
+  color: var(--gold);
+  margin-left: auto;
+}
+.garden .rail {
+  background: #30494b;
+  height: 5px;
+  color: var(--gold);
+}
+.garden small {
+  color: var(--soft);
+  max-width: 37ch;
+  margin-inline: auto;
+}
+.notes {
+  margin: 1em auto -0.4em;
+  border-top: 1px solid var(--rule);
+  max-width: 30rem;
+  text-align: left;
+  text-wrap: pretty;
+  font-size: 0.94rem;
+  color: var(--soft);
+}
+.notes summary {
+  display: list-item;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--mint);
+  padding: 0.95rem 0;
+  text-align: center;
+}
+.notes div + div {
+  margin-top: 0.8rem;
+}
+.notes table {
+  width: 100%;
+  text-align: center;
+  margin: 1em auto;
+  font-size: clamp(0.72rem, 3.4cqi, 0.95rem);
+  border-collapse: collapse;
+}
+.notes caption,
+.notes th {
+  color: var(--gold);
+  padding: 0.38em 0.12em;
+}
+.notes td {
+  padding: 0.4em 0.1em;
+  border-top: 1px solid var(--rule);
+}
+@container (max-width: 26rem) {
+  .answers {
+    grid-template-columns: 1fr;
+    gap: 0.46rem;
+  }
+  .answers button {
+    padding: 0.62em 0.9rem;
+  }
+}
+@container (max-width: 18rem) {
+  .odds {
+    font-size: 0.81rem;
+  }
+  .line {
+    font-size: 1.33rem;
+  }
+  .notes table {
+    font-size: 0.72rem;
+  }
+  .choices button {
+    padding-inline: 0.32em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flower,
+  .beds button span:last-child,
+  .rail i {
+    transition:
+      transform 0.28s ease,
+      opacity 0.28s ease,
+      filter 0.25s ease,
+      background-color 0.2s,
+      width 0.35s ease;
+  }
+  .line em {
+    animation: appear 0.3s ease-out both;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0.4;
+    transform: translateY(0.13em);
+  }
+}
+@media (scripting: none) {
+  .answers,
+  .garden .beds,
+  .garden .choices,
+  .garden small,
+  .garden .output {
+    display: none;
+  }
+  .panel noscript {
+    display: block;
+    margin: 1.3em auto 0;
+  }
+}
