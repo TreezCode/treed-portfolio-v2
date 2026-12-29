@@ -1,3 +1,4 @@
+import { aiMemory } from './ai-memory-24-characters'
 import { island } from './ai-being-watched-one-berry'
 import { aiWedding } from './ai-wedding-million-conversations'
 import { grokReview } from './grok-four-minute-code-review'
@@ -10,6 +11,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  aiMemory,
   island,
   aiWedding,
   grokReview,
