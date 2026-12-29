@@ -1,0 +1,278 @@
+.clock,
+.sheets {
+  margin: 1.6em 0;
+  padding: clamp(1rem, 3vw, 1.75rem) clamp(0.625rem, 2vw, 1.6rem);
+  text-align: center;
+  border-block: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 36%, #19615b59, transparent 68%), var(--surface);
+  container-type: inline-size;
+  font-size: 1rem;
+  line-height: 1.42;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.clock figcaption {
+  margin-inline: auto;
+  font: 470 clamp(1.25rem, 5.2cqi, 1.72rem)/1.2 var(--display);
+  letter-spacing: -0.02em;
+  max-width: 32ch;
+}
+.watch {
+  position: relative;
+  width: clamp(9.3rem, 52cqi, 12rem);
+  aspect-ratio: 300/330;
+  margin: 0.75rem auto;
+  background: url('/portfolio/2026/articles/grok-four-minute-code-review/stopwatch.webp')
+    center/contain no-repeat;
+  container-type: inline-size;
+}
+.watch svg {
+  width: 100%;
+  height: 100%;
+}
+.face {
+  position: absolute;
+  inset: 54.545% 0 auto;
+  transform: translateY(-50%);
+  line-height: 1.1;
+  text-transform: uppercase;
+  font-size: 6cqi;
+  color: var(--accent);
+  font-weight: 660;
+  letter-spacing: 0.1em;
+}
+.face span {
+  display: block;
+  font: 520 23cqi/1.16 var(--display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.receipt {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: var(--muted);
+  font-size: 0.92rem;
+  min-height: 4.2em;
+}
+.receipt strong {
+  color: var(--accent);
+  font-size: 1.13rem;
+}
+.receipt[data-signed] strong {
+  color: #91ebd1;
+  position: relative;
+}
+.receipt[data-signed] strong::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + 0.35rem);
+  top: -0.06rem;
+  width: 1.62rem;
+  height: 1.62rem;
+  background: url('/portfolio/2026/articles/grok-four-minute-code-review/seal.webp') center/contain
+    no-repeat;
+}
+.start,
+.fallback summary {
+  background: var(--accent);
+  color: #041219;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  min-height: 3rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 2rem;
+  margin: 0.68rem auto 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.start:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 11.6rem;
+}
+.start[aria-disabled='true'] {
+  cursor: wait;
+}
+.start:hover {
+  background: #ffe4b8;
+}
+.start:focus-visible,
+.math summary:focus-visible,
+.fallback summary:focus-visible {
+  outline: 3px solid #89e9d3;
+  outline-offset: 4px;
+}
+.result:not(:empty) {
+  margin: 1.1rem auto 0.7rem;
+  font-size: clamp(0.94rem, 4.7cqi, 1.14rem);
+  line-height: 1.55;
+}
+.result b {
+  color: var(--accent);
+}
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.fallback[open] summary {
+  margin-bottom: 1rem;
+}
+.evidence,
+.sheets figcaption,
+.math div,
+.related {
+  font-size: 0.94rem;
+  line-height: 1.54;
+  color: var(--muted);
+}
+.evidence,
+.sheets figcaption {
+  margin: 1rem auto 0;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+.evidence strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 0.28rem;
+}
+.math {
+  margin-block: 1em;
+  border-block: 1px solid var(--line);
+}
+.math summary {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 560;
+  padding-block: 0.8rem;
+  cursor: pointer;
+}
+.math table {
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  margin-bottom: 1em;
+  border-collapse: collapse;
+  text-align: right;
+}
+.math div {
+  padding: 0 0.25rem 1rem;
+}
+.math caption {
+  text-align: left;
+  margin-block: 0.2rem 1rem;
+}
+.math th,
+.math td {
+  padding: 0.35em 0;
+  border-bottom: 1px solid var(--line);
+}
+.math th:first-child,
+.math td:first-child {
+  text-align: left;
+}
+.math th,
+.math td:last-child {
+  color: var(--ink);
+}
+.note {
+  margin: 1.1em 0;
+  padding: 0.2rem 0.15rem 0.2rem clamp(0.9rem, 4vw, 1.7rem);
+  border-inline-start: 2px solid var(--accent);
+  font: 470 clamp(1.29rem, 2.1vw, 1.68rem)/1.4 var(--display);
+  color: var(--accent);
+  text-wrap: pretty;
+}
+.sheets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4%;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(0.87rem, 3.8cqi, 1.06rem);
+}
+.group strong {
+  color: var(--accent);
+  margin-block: auto 0.7rem;
+  line-height: 1.2;
+}
+.papers {
+  width: 100%;
+  max-width: 13.5rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1%;
+  margin-inline: auto;
+}
+.papers i {
+  aspect-ratio: 300/336;
+  display: grid;
+  place-items: center;
+  background: url('/portfolio/2026/articles/grok-four-minute-code-review/sheet.webp') center/contain
+    no-repeat;
+}
+.papers i::after {
+  content: '';
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: 1;
+}
+.signed::after {
+  background: url('/portfolio/2026/articles/grok-four-minute-code-review/seal.webp') center/contain
+    no-repeat;
+}
+.papers .reviewed::after {
+  content: 'Y';
+  background: #23588b;
+  color: #fff;
+  width: 54%;
+  border-radius: 12%;
+  font: 620 clamp(0.74rem, 3.2cqi, 1.22rem)/1 var(--display);
+}
+.papers .stopped::after {
+  width: 37%;
+  height: 3px;
+  background: #714623;
+}
+.group ul {
+  list-style: none;
+  margin: 1rem auto 0;
+  text-align: left;
+  padding: 0;
+}
+.group li {
+  line-height: 1.8;
+  display: flex;
+  gap: 0.38em;
+  align-items: baseline;
+}
+.group b {
+  min-width: 1.32em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--accent);
+}
+.sheets figcaption {
+  grid-column: 1 / -1;
+}
+.related {
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+@media (max-height: 660px) {
+  .watch {
+    width: 8.8rem;
+  }
+}
