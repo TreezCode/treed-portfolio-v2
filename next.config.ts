@@ -48,6 +48,11 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   poweredByHeader: false,
+  // Article reels are served directly from public. Dynamic image and game paths
+  // otherwise pull every reel into the Netlify server function as well.
+  outputFileTracingExcludes: {
+    '/*': ['public/portfolio/*/articles/*/*.mp4'],
+  },
   experimental: {
     optimizePackageImports: ['@react-three/drei', '@react-three/fiber', 'three'],
   },
