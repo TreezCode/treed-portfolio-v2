@@ -1,3 +1,4 @@
+import { practiceWorld } from './ai-robot-practice-world'
 import { aiMemory } from './ai-memory-24-characters'
 import { island } from './ai-being-watched-one-berry'
 import { aiWedding } from './ai-wedding-million-conversations'
@@ -11,6 +12,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  practiceWorld,
   aiMemory,
   island,
   aiWedding,
