@@ -1,3 +1,4 @@
+import { secretVote } from './ai-secret-vote'
 import { fireflyEffect } from './ai-firefly-effect'
 import { twoHalves } from './two-ai-halves'
 import { practiceWorld } from './ai-robot-practice-world'
@@ -14,6 +15,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  secretVote,
   fireflyEffect,
   twoHalves,
   practiceWorld,
