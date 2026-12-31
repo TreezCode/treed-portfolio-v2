@@ -54,18 +54,21 @@ export const developmentProjects: PortfolioProject[] = [
     kind: 'Independent studio',
     year: '2026',
     description:
-      'My web studio, brought to life through editorial layouts, purposeful motion and a direct path from an idea to a conversation.',
+      'I built my studio site so small business owners can see what an extra page costs, what it adds and how to request a quote.',
     role: 'Founder, brand direction, design and engineering',
     image: {
-      src: '/portfolio/2026/codorus-web-hero.webp',
-      alt: 'The current Codorus Web homepage opening, with its studio headline and original hero artwork.',
+      src: '/portfolio/2026/codorus-web-20261231.webp',
+      alt: 'Four website services and their pricing beside a cobalt folder holding the Ascension Roofing project.',
     },
-    tags: ['Astro', 'TypeScript', 'Motion design', 'Netlify'],
+    tags: ['Astro', 'JavaScript', 'Cloudflare Workers', 'D1'],
     story: [
-      'Codorus Web is where I work with businesses on websites, online stores, web apps, identity and motion. The site makes the work tangible through real client journeys and original motion studies.',
-      'I built a static Astro site with carefully timed sequences, an editorial service directory and useful alternatives for touch, reduced motion and JavaScript-free browsing. The identity, website and release workflow are part of the same ongoing studio practice.',
+      'At Codorus Web I build and repair websites for small businesses. I designed the studio site around the decisions owners face, from fixing a contact form to opening a store.',
+      'I built the pages in Astro and the inquiry system on Cloudflare. Visitors can change the scope of a sample project and carry that choice into a quote request.',
     ],
-    links: [{ label: 'Visit Codorus Web', href: 'https://codorusweb.com/' }],
+    links: [
+      { label: 'Visit Codorus Web', href: 'https://codorusweb.com/' },
+      { label: 'Try the pricing example', href: 'https://codorusweb.com/pricing/' },
+    ],
     featured: true,
   },
   {

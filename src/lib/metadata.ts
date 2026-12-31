@@ -23,10 +23,12 @@ export function createPageMetadata({
   noIndex = false,
 }: PageMetadata): Metadata {
   const socialTitle = title.includes('Joey Kubalak') ? title : `${title} | Joey Kubalak`
+  const version =
+    image.url === '/share/project-codorus-web' ? 'studio-20261231' : 'treehouse-20261211'
   const socialImage = {
     url:
       image.url.startsWith('/share/') || image.url === '/opengraph-image'
-        ? `${image.url}?v=treehouse-20261211`
+        ? `${image.url}?v=${version}`
         : image.url,
     width: 1200,
     height: 630,

@@ -2,11 +2,10 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { ArrowUpRight, LayoutGrid, List, Search, X } from 'lucide-react'
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useRef } from 'react'
 import type { PortfolioCategory, PortfolioProject } from '@/data/portfolio-types'
-import { rememberProject, useWorkPosition } from './WorkReturn'
+import { CollectionLocation, useCollection } from './CollectionNavigation'
 
 type Project = Omit<PortfolioProject, 'story' | 'links'>
 const filters = {
@@ -17,30 +16,9 @@ const filters = {
 } satisfies Record<PortfolioCategory | 'All work', string>
 const categories = Object.keys(filters) as (keyof typeof filters)[]
 
-// Next's links to /work can remove the fragment without a native hashchange.
-// Isolate the URL subscription so the entire gallery still renders statically.
-function WorkNavigation({ onChange }: { onChange: (hash: string) => void }) {
-  const params = useSearchParams()
-  useLayoutEffect(() => {
-    const sync = () => onChange(location.hash)
-    sync()
-    window.addEventListener('hashchange', sync)
-    window.addEventListener('popstate', sync)
-    return () => {
-      window.removeEventListener('hashchange', sync)
-      window.removeEventListener('popstate', sync)
-    }
-  }, [onChange, params])
-  return null
-}
-
 export default function ProjectCollection({ projects }: { projects: Project[] }) {
   const search = useRef<HTMLInputElement>(null)
-  const [hash, setHash] = useState('')
-  const timer = useRef(0)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  useWorkPosition(hash)
-  const params = new URLSearchParams(hash.slice(1))
+  const { params, setHash, updateHash, remember } = useCollection('work')
   const category = categories.find((key) => filters[key] === params.get('category')) ?? 'All work'
   const query = params.get('q') ?? ''
   const compact = params.get('view') === 'list'
@@ -52,18 +30,7 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
     if (filter) next.set('category', filter)
     if (value) next.set('q', value)
     if (changes.compact ?? compact) next.set('view', 'list')
-    // Keep search text in the fragment, out of request URLs and referrers.
-    // Filter immediately, but batch typing to stay within browser history limits.
-    const before = location.href
-    const url = new URL(before)
-    url.hash = next.toString()
-    setHash(url.hash)
-    const write = () => {
-      if (location.href === before) history.replaceState(history.state, '', url)
-    }
-    window.clearTimeout(timer.current)
-    if (changes.query) timer.current = window.setTimeout(write, 200)
-    else write()
+    updateHash(next, Boolean(changes.query))
   }
 
   const terms = query.toLowerCase().trim().split(/\s+/)
@@ -92,7 +59,7 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
       aria-labelledby="archive-title"
     >
       <Suspense fallback={null}>
-        <WorkNavigation onChange={setHash} />
+        <CollectionLocation onChange={setHash} />
       </Suspense>
       <h2 id="archive-title" className="sr-only">
         Selected projects
@@ -194,7 +161,7 @@ export default function ProjectCollection({ projects }: { projects: Project[] })
                 id={`project-${project.id}`}
                 href={`/work/${project.id}`}
                 prefetch={false}
-                onNavigate={() => rememberProject(project.id, hash)}
+                onNavigate={() => remember(project.id)}
               >
                 {project.title}
                 <ArrowUpRight size={19} />

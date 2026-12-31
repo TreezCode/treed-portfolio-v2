@@ -12,6 +12,14 @@ export const caseImageSizes: Record<string, { width: number; height: number }> =
     "width": 1280,
     "height": 720
   },
+  "/portfolio/cases/codorus-pricing-20261231.webp": {
+    "width": 1440,
+    "height": 900
+  },
+  "/portfolio/cases/codorus-quote-20261231.webp": {
+    "width": 1440,
+    "height": 900
+  },
   "/portfolio/cases/codorus-service-directory.webp": {
     "width": 1440,
     "height": 900

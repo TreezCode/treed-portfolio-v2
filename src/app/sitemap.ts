@@ -7,7 +7,10 @@ import { clubPath, midnightPublished } from '@/lib/midnight'
 export default function sitemap(): MetadataRoute.Sitemap {
   const arcadeUpdated = midnightPublished ? '2026-12-13' : '2026-12-12'
   const updated: Record<string, string> = {
-    work: '2026-12-11',
+    work: '2026-12-31',
+    'work/codorus-web': '2026-12-31',
+    'work/portal-keeper': '2026-12-11',
+    about: '2026-12-31',
     'playground/geometry-bench': '2026-12-11',
     playground: arcadeUpdated,
     arcade: arcadeUpdated,
@@ -18,9 +21,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
   return [
     {
-      url: 'https://buildwithtreez.com',
-      lastModified: new Date('2026-12-12'),
-      changeFrequency: 'monthly',
+      url: SITE_URL,
+      // The first two stories on the homepage change with the article registry.
+      lastModified: new Date(articles[0].date),
       priority: 1,
     },
     ...(midnightPublished
@@ -66,7 +69,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...indexablePortfolioProjects.map((project) => ({
       url: `https://buildwithtreez.com/work/${project.id}`,
-      lastModified: new Date(project.id === 'portal-keeper' ? '2026-12-11' : '2026-11-03'),
+      lastModified: new Date(updated[`work/${project.id}`] ?? '2026-11-03'),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),

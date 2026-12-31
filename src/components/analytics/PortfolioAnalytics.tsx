@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ANALYTICS_CONSENT_KEY,
   ANALYTICS_PREFERENCES_EVENT,
@@ -32,7 +33,9 @@ export function AnalyticsPreferencesButton() {
     <button
       className="analytics-preferences-button"
       type="button"
-      onClick={() => window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT))}
+      onClick={(event) =>
+        event.currentTarget.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT, { bubbles: true }))
+      }
     >
       Analytics preferences
     </button>
@@ -54,6 +57,25 @@ export function PortfolioAnalytics({
   const returnFocus = useRef<HTMLElement | null>(null)
   const configured = /^G-[A-Z0-9]+$/.test(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? '')
 
+  // Visiting another page ends the interaction, including on browser Back.
+  if (preferencesOn !== null && !preferencesOpen) setPreferencesOn(null)
+
+  const dismiss = useCallback(() => {
+    setPreferencesOn(null)
+    returnFocus.current?.focus()
+    returnFocus.current = null
+  }, [])
+
+  useEffect(() => {
+    if (!preferencesOpen) return
+    panel.current?.focus()
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) dismiss()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [preferencesOpen, dismiss])
+
   useEffect(() => {
     const analytics = initializeAnalytics(projectIds, articlePaths)
     analytics.consent(consent)
@@ -61,10 +83,10 @@ export function PortfolioAnalytics({
   }, [pathname, projectIds, articlePaths, consent])
 
   useEffect(() => {
-    const open = () => {
-      returnFocus.current = document.activeElement as HTMLElement | null
+    const open = (event: Event) => {
+      // Pointer activation does not focus buttons in every browser.
+      returnFocus.current = event.target instanceof HTMLElement ? event.target : null
       setPreferencesOn(pathname)
-      requestAnimationFrame(() => panel.current?.focus())
     }
     const storage = (event: StorageEvent) => {
       if (event.key === ANALYTICS_CONSENT_KEY || event.key === null) {
@@ -105,9 +127,7 @@ export function PortfolioAnalytics({
     currentTabChoice = value
     saveAnalyticsConsent(value)
     window.dispatchEvent(new Event(CHOICE_EVENT))
-    setPreferencesOn(null)
-    returnFocus.current?.focus()
-    returnFocus.current = null
+    dismiss()
   }
 
   // First visits stay opt-in. Offer the choice in flow beyond the footer,
@@ -147,6 +167,16 @@ export function PortfolioAnalytics({
           Allow analytics
         </button>
       </div>
+      {preferencesOpen && (
+        <button
+          type="button"
+          className="analytics-notice-close"
+          aria-label="Close analytics preferences"
+          onClick={dismiss}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      )}
     </section>
   )
 }

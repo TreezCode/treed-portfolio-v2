@@ -133,41 +133,41 @@ export const clientCaseStudies: PortfolioCaseStudy[] = [
   {
     projectId: 'codorus-web',
     introduction:
-      'My own web studio needed to demonstrate the same care it offers clients. I built Codorus Web as a practical service website with an editorial visual identity, original motion, real project evidence, and clear routes into a conversation.',
+      'What does one more page buy you? On my studio site, you can give a painter’s website a fifth page and see exactly what changes.',
     challenge:
-      'The offer spans new websites, rebuilds, ecommerce, web apps, ongoing help, identity, and motion. Visitors needed a recognizable starting point without having to understand development terminology or sit through a presentation before finding a service.',
+      'A price range is useful until you have to place your own project inside it. I wanted a business owner to see what I’d build at each price and have a way to ask about that exact version.',
     decisions: [
       {
-        title: 'Organize around the work people need',
-        body: 'The service directory groups Websites and apps, Website help, and Identity and motion. It pairs concrete destinations with Ascension client proof. On mobile, one scrolling directory exposes all three groups, with Work and Let’s talk available first.',
+        title: 'Start with the job',
+        body: 'I put four common requests on the homepage. A shop owner with a broken contact form can see a repair price right away. For a rebuild, I need to see the existing site before I can give a quote.',
       },
       {
-        title: 'Use motion to explain a journey',
-        body: 'The homepage’s three-phone sequence connects exploring a service, inspecting a project, and requesting an estimate. The service panel opens with a coordinated reveal and retracts on pointer exit. Keyboard departure and reduced-motion modes respond immediately, preserving clear control.',
+        title: 'Show what the extra page does',
+        body: 'In my sample project, the fourth page gives a painter room to show past jobs. The fifth gives cabinet painting a page of its own. As you switch between versions, the preview, the work involved and the price change together.',
       },
       {
-        title: 'Build the quiet parts as carefully',
-        body: 'Astro provides the page structure, with focused JavaScript enhancements for navigation and motion. Native disclosure retains a usable path without JavaScript. Forms, confirmation states, redirects, and consent behavior are part of the delivered experience, alongside the visual work.',
+        title: 'Keep the choice in the link',
+        body: 'The link to the quote form carries the selected example in its URL. You can reopen that link, see the same scope and price, and change your mind without having to describe the project from scratch.',
       },
     ],
     delivery: {
-      title: 'A working studio, expressed through its website',
-      body: 'Published the current service structure across the retained site, then added the persistent navigation and refined motion. Desktop, narrow-screen, keyboard, and static-mode checks informed the implementation. Live form verification followed requests through provider records to the notification inbox.',
+      title: 'From the form to my inbox',
+      body: 'I built the site in Astro. A Cloudflare Worker saves each request in a D1 database and retries failed email notifications. At launch I traced a test quote from its confirmation screen to the stored request and the matching email in my inbox.',
     },
     reflection:
-      'Working on the studio itself sharpened the balance I want in client work: enough character to be memorable, with practical destinations always close at hand.',
+      'Every choice the site remembers saves a question on the form. For a new website, I can start with “What should visitors do on your new site?”',
     gallery: [
       {
-        src: '/portfolio/cases/codorus-service-directory.webp',
-        alt: 'Codorus Web service directory with three service groups and a featured Ascension Roofing project.',
+        src: '/portfolio/cases/codorus-pricing-20261231.webp',
+        alt: 'Five pages selected for a sample painter’s website, with a cabinet painting preview and a $750 example price.',
         caption:
-          'The expanded directory makes the studio’s range easy to scan and connects it to real work.',
+          'The painter’s fifth page has a specific job. It gives customers looking for cabinet painting a place to start.',
       },
       {
-        src: '/portfolio/cases/codorus-phone-journey.webp',
-        alt: 'Three phone screens showing an Ascension service page, project evidence, and estimate form.',
+        src: '/portfolio/cases/codorus-quote-20261231.webp',
+        alt: 'The new website quote form shows the same five pages and $750 example above the first question.',
         caption:
-          'The homepage sequence explains the route from a useful service page to a relevant inquiry.',
+          'The form opens with the same price and page count. Choose Change to compare the other options.',
       },
     ],
   },

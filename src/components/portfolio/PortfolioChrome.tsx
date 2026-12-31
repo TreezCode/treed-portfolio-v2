@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowDownToLine, ArrowUpRight } from 'lucide-react'
 import { AnalyticsPreferencesButton } from '@/components/analytics/PortfolioAnalytics'
+import { CopyrightYear } from './CopyrightYear'
 import { TieredHeader } from './TieredHeader'
 
 export type PortfolioSection = 'work' | 'playground' | 'articles' | 'about' | 'contact'
@@ -131,7 +132,10 @@ export function PortfolioFooter() {
         <a href="https://www.linkedin.com/in/joey-kubalak/" target="_blank" rel="noreferrer">
           LinkedIn <ArrowUpRight size={15} />
         </a>
-        <span>© 2026 Joey Kubalak</span>
+        <span>
+          © <CopyrightYear />
+          Joey Kubalak
+        </span>
       </div>
     </footer>
   )
