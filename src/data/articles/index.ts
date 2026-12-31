@@ -1,3 +1,4 @@
+import { fireflyEffect } from './ai-firefly-effect'
 import { twoHalves } from './two-ai-halves'
 import { practiceWorld } from './ai-robot-practice-world'
 import { aiMemory } from './ai-memory-24-characters'
@@ -13,6 +14,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  fireflyEffect,
   twoHalves,
   practiceWorld,
   aiMemory,
