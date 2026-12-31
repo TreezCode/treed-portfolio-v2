@@ -13,7 +13,7 @@ import {
 } from '@/data/portfolio'
 import { PortfolioFooter, PortfolioHeader } from '@/components/portfolio/PortfolioChrome'
 import { PortfolioCTA } from '@/components/portfolio/PortfolioShell'
-import { WorkReturn } from '@/components/portfolio/WorkReturn'
+import { CollectionReturn } from '@/components/portfolio/CollectionNavigation'
 import CaseStudyBody from '@/components/portfolio/CaseStudyBody'
 import { getCaseStudy } from '@/data/portfolio-case-studies'
 import '@/components/portfolio/portfolio.css'
@@ -83,9 +83,13 @@ export default async function ProjectPage({ params }: Props) {
                 <ArrowLeft size={17} /> Little Portal Studio collections
               </Link>
             ) : (
-              <WorkReturn id={project.id} className="folio-text-link folio-detail-back">
+              <CollectionReturn
+                collection="work"
+                id={project.id}
+                className="folio-text-link folio-detail-back"
+              >
                 <ArrowLeft size={17} /> Selected work
-              </WorkReturn>
+              </CollectionReturn>
             )}
             <h1>{project.title}</h1>
             <p className="folio-detail-summary">{project.description}</p>

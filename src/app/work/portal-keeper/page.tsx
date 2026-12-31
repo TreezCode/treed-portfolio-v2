@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, ArrowDown, ArrowUpRight } from 'lucide-react'
 import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
-import { WorkReturn } from '@/components/portfolio/WorkReturn'
+import { CollectionReturn } from '@/components/portfolio/CollectionNavigation'
 import LightPathDemo from '@/components/portal-keeper/LightPathDemo'
 import '@/components/portal-keeper/keeper-case-study.css'
 
@@ -23,9 +23,13 @@ export default function PortalKeeperCaseStudyPage() {
     <PortfolioShell active="work">
       <article className="keeper-case">
         <header className="keeper-case-opening folio-container">
-          <WorkReturn id="portal-keeper" className="folio-text-link keeper-case-back">
+          <CollectionReturn
+            collection="work"
+            id="portal-keeper"
+            className="folio-text-link keeper-case-back"
+          >
             <ArrowLeft size={16} /> Selected work
-          </WorkReturn>
+          </CollectionReturn>
           <div className="keeper-case-title-row">
             <div>
               <h1>

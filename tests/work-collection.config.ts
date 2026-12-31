@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
-  testMatch: 'work-collection.spec.ts',
+  testMatch: ['work-collection.spec.ts', 'article-archive.spec.ts'],
   outputDir: '../output/playwright/work-collection-tests',
   workers: 1,
   timeout: 45000,

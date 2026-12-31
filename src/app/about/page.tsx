@@ -50,9 +50,9 @@ export default function AboutPage() {
             <div>
               <dt>Everyday tools</dt>
               <dd>
-                TypeScript, React, Next.js
+                JavaScript, TypeScript, React
                 <br />
-                Python, SQL and Blender
+                Next.js, SQL and Blender
               </dd>
             </div>
           </dl>

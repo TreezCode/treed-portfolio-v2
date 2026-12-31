@@ -1,5 +1,13 @@
 # Build With Treez Portfolio Brief
 
+## December 31, 2026 | Article discovery and current work
+
+Local review based on the December 31 production snapshot. Keep the treehouse identity, individual story openings and direct project routes. The original Articles page repeated the launch story's full layout for each later entry. Use the full presentation once for the newest story, then show a scan-friendly grid or compact phone rows. Keep a direct HTML link to every story, including when scripting is unavailable. Return readers to the same result, filters and focus. Keep the portfolio and Codorus Web studio journeys distinct.
+
+**OpenSEO live.** US English project, first-party Search Console data across countries. December 31 URL Inspection covered all 47 sitemap URLs. Three of thirteen stories were indexed. The other ten and the archive were unknown to Google. The December 26 sitemap read reported 37 pages. These are discovery checks, not a forecast. Each live story returned 200 and declared the correct canonical address and BlogPosting URL. The archive metadata describes the subjects people can browse. Search and filter labels follow the existing Work controls. No paid keyword or competitor research.
+
+Reference points for the archive were [Josh Comeau's writing](https://www.joshwcomeau.com/) for a personal opening and subject navigation, and the [web.dev blog](https://web.dev/blog) for browsing dated technical posts. The review used the site's own artwork, headlines and dates. See [Codorus capture notes](content/codorus-web-2026-12-31/README.md) for project evidence.
+
 ## December 26, 2026 | First visit on a phone
 
 Joey approved the first-visit review across the whole portfolio. A visitor can go straight to work, the resume or the treehouse. Keep the entrance silent and sound in games opt-in. Leave analytics off until accepted. The ordinary choice sits after the portfolio footer and the visitor can open preferences directly.

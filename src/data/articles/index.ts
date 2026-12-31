@@ -34,6 +34,29 @@ const entries: Article[] = [
 export const articles = entries.sort((a, b) => b.date.localeCompare(a.date))
 export const articlePath = (slug: string) => `/articles/${slug}`
 
+// Connections across topics that a date sort would miss. New stories also
+// surface automatically alongside other work on the same subject.
+const pairs: [Article, Article][] = [
+  [portfolioRedesign, radialSymmetry],
+  [portfolioRedesign, fireflyEffect],
+  [practiceWorld, figureRobots],
+  [island, aiMemory],
+  [twoHalves, aiWedding],
+  [valsAgents, grokReview],
+  [steamAiDisclosures, grokReview],
+  [figureRobots, anthropicAiAgents],
+  [aiMemory, twoHalves],
+  [practiceWorld, radialSymmetry],
+]
+
+export function readingSuggestions(current: Article) {
+  const connected = pairs.flatMap(([a, b]) => (a === current ? [b] : b === current ? [a] : []))
+  const similar = articles.filter((item) => item.topic === current.topic)
+  return [...new Set([...connected, ...similar, ...articles])]
+    .filter((item) => item !== current)
+    .slice(0, 2)
+}
+
 export function articleDate(date: string) {
   return new Intl.DateTimeFormat('en-US', {
     dateStyle: 'long',

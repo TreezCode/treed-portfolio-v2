@@ -181,7 +181,7 @@
 }
 .folio-collection .folio-card-image img { padding: 0; }
 .folio-collection .cover-presentsphere { --mat: #2a574f; }
-.folio-collection .cover-codorus-web { --mat: #170f1a; }
+.folio-collection .cover-codorus-web { --mat: #161633; }
 .folio-collection .cover-ascension-roofing { --mat: #142423; }
 .folio-collection .cover-honeyden { --mat: #895b4f; }
 .folio-collection .cover-renamerly { --mat: #0e1013; }
@@ -467,7 +467,7 @@
   --case-accent: #b0d4e5;
 }
 .case-codorus-web {
-  --case-accent: #c9b8ea;
+  --case-accent: #b9baff;
 }
 .folio-case-page .folio-detail-header {
   padding-top: 55px;

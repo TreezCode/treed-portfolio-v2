@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { PortfolioShell } from '@/components/portfolio/PortfolioShell'
-import { articles, articleDate, articlePath } from '@/data/articles'
+import { CollectionReturn } from '@/components/portfolio/CollectionNavigation'
+import { articles, articleDate, articlePath, readingSuggestions } from '@/data/articles'
 import { createPageMetadata, SITE_URL } from '@/lib/metadata'
 import styles from '../articles.module.css'
 
@@ -45,6 +46,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function ArticlePage({ params }: Props) {
   const article = getArticle((await params).slug)
   const media = article.media
+  const suggestions = readingSuggestions(article)
   const url = new URL(articlePath(article.slug), SITE_URL).href
   const blogPosting = {
     '@context': 'https://schema.org',
@@ -76,9 +78,9 @@ export default async function ArticlePage({ params }: Props) {
         <header className={styles.opening} data-media={media ? 'true' : undefined}>
           <div className={styles.openingText}>
             <div className={styles.trail}>
-              <Link href="/articles">
+              <CollectionReturn collection="articles" id={article.slug}>
                 <ArrowLeft size={15} aria-hidden="true" /> Articles
-              </Link>
+              </CollectionReturn>
               <span className={styles.topic}>{article.topic}</span>
             </div>
             <h1>{article.feature?.heading ?? article.title}</h1>
@@ -142,9 +144,32 @@ export default async function ArticlePage({ params }: Props) {
             </aside>
           )}
         </div>
-        <Link className={`folio-text-link ${styles.back}`} href="/articles">
+        {suggestions.length > 0 && (
+          <nav className={styles.suggestions} aria-labelledby="keep-reading">
+            <h2 id="keep-reading">Keep reading</h2>
+            <div>
+              {suggestions.map((next) => (
+                <Link key={next.slug} href={articlePath(next.slug)} prefetch={false}>
+                  <Image
+                    src={next.cover.src}
+                    width={1200}
+                    height={630}
+                    sizes="(max-width: 760px) 30vw, 16vw"
+                    alt=""
+                  />
+                  <span>{next.title}</span>
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
+        <CollectionReturn
+          collection="articles"
+          id={article.slug}
+          className={`folio-text-link ${styles.back}`}
+        >
           <ArrowLeft size={17} aria-hidden="true" /> All articles
-        </Link>
+        </CollectionReturn>
       </article>
     </PortfolioShell>
   )

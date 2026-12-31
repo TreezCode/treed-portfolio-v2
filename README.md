@@ -12,6 +12,8 @@ Create a story file in `src/data/articles/` using `steam-ai-disclosures.tsx` as 
 
 Keep its public assets together under `public/portfolio/<year>/articles/<story>/`. Import the story into `src/data/articles/index.ts` and add it to `entries`. The dated index, article route, metadata and sitemap use that list. The story template also generates `BlogPosting` structured data from the entry and its byline. Use the original publication timestamp in UTC when known. Run `npm run build` to check the result.
 
+The latest entry also supplies the homepage and archive sitemap date. The archive needs only a summary, so keep interactive story bodies out of its client component. Check the two recommendations under Keep reading. Add a pair in `src/data/articles/index.ts` when a cross-topic connection is stronger than the automatic suggestions. Check the archive with scripts off and verify search, topic selection and Back on a phone. The Playwright suite in `tests/work-collection.config.ts` covers both collections. A sitemap entry alone cannot establish Google indexing. Use the published canonical address in Search Console URL Inspection for that check.
+
 ## November 2026 release
 
 - `/`: Living Archive, the approved direction with three featured stories and a creative selection.
