@@ -1,3 +1,4 @@
+import { fivePhrases } from './ai-five-phrases'
 import { hiddenMessage } from './ai-hidden-message'
 import { secretVote } from './ai-secret-vote'
 import { fireflyEffect } from './ai-firefly-effect'
@@ -16,6 +17,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  fivePhrases,
   hiddenMessage,
   secretVote,
   fireflyEffect,
@@ -39,6 +41,8 @@ export const articlePath = (slug: string) => `/articles/${slug}`
 // Connections across topics that a date sort would miss. New stories also
 // surface automatically alongside other work on the same subject.
 const pairs: [Article, Article][] = [
+  [fivePhrases, aiMemory],
+  [fivePhrases, hiddenMessage],
   [hiddenMessage, fireflyEffect],
   [hiddenMessage, anthropicAiAgents],
   [portfolioRedesign, radialSymmetry],
