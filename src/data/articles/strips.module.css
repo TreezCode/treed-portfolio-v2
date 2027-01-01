@@ -1,0 +1,194 @@
+.panel {
+  --honey: #ffcf78;
+  --mint: #80efdc;
+  --ink: #0c1922;
+  container-type: inline-size;
+  isolation: isolate;
+  position: relative;
+  margin: 1.8em auto;
+  color: #fff4de;
+  border-radius: 1.3rem;
+  border: 1px solid #c69a5690;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #18445388, transparent 65%),
+    linear-gradient(145deg, #132937, #08151e 70%, #102631);
+  box-shadow: inset 0 0 0 5px #101f29, 0 15px 35px #09172117;
+  color-scheme: dark;
+  text-align: center;
+  font: 480 1rem/1.4 var(--font-archivo), Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  scroll-margin-top: 5rem;
+}
+.panel button {
+  display: block;
+  font: inherit;
+  font-weight: 640;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #8eacaf80;
+  border-radius: .75rem;
+  background: #172f3b;
+  cursor: pointer;
+  min-height: 46px;
+  touch-action: manipulation;
+  transition: background-color .18s, color .18s, border-color .18s;
+}
+.panel button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.panel button:disabled { opacity: .65; }
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.4rem;
+  padding: .66rem 6%;
+  color: var(--honey);
+  font: 570 .8rem/1.25 var(--font-geist-mono), monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.time {
+  font-size: clamp(1rem, 5.4cqi, 1.28rem);
+  letter-spacing: -.02em;
+  text-transform: lowercase;
+}
+.track { background: #324750; height: 3px; }
+.track div {
+  height: 100%;
+  background: var(--honey);
+  transform-origin: left;
+}
+.game, .map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 1rem;
+  padding: 1.25rem 5% 1.45rem;
+}
+.fan .strip { min-width: 0; }
+.game { min-height: clamp(23rem, 98cqi, 26rem); }
+.head, .total {
+  font: 510 clamp(1.32rem, 6.55cqi, 1.96rem)/1.12 var(--display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.hint, .results div > span:last-child {
+  color: #cddee0;
+  font: 470 clamp(.9rem, 4.25cqi, 1.03rem)/1.45 var(--font-archivo), sans-serif;
+  letter-spacing: normal;
+}
+.actions { display: grid; gap: .35rem; justify-items: center; width: 100%; }
+.panel .go, .panel .free {
+  padding: .72rem .8rem;
+  width: min(100%, 19rem);
+  border: none;
+}
+.panel .go { background: var(--honey); color: var(--ink); }
+.panel .free { background: transparent; font-size: .95rem; color: #e6f7f6; }
+.strip {
+  display: block;
+  width: 100%;
+  aspect-ratio: 62 / 88;
+  background: #10313d url('/portfolio/2027/articles/grok-5-540-strips/lilies.webp') no-repeat;
+}
+.fan {
+  display: flex;
+  justify-content: center;
+  width: min(89%, 18rem);
+  margin: 1rem 0 .75rem;
+}
+.fan .strip {
+  width: 25%;
+  margin: 0 -4%;
+  border: 2px solid #ffe8c1;
+  box-shadow: 3px 6px 12px #040a1170;
+  transform-origin: center bottom;
+}
+.fan .strip:first-child { transform: translateY(12%) rotate(-17deg); }
+.fan .strip:nth-child(2) { transform: translateY(2%) rotate(-9deg); }
+.fan .strip:nth-child(3) { transform: translateY(-6%); }
+.fan .strip:nth-child(4) { transform: translateY(2%) rotate(9deg); }
+.fan .strip:last-child { transform: translateY(12%) rotate(17deg); }
+.joined {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(49cqi, 12rem);
+  border-radius: .45rem;
+  overflow: hidden;
+  box-shadow: 0 5px 16px #070e1770;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  background: #0a1d29;
+  border: 2px dashed #ffcf7899;
+  border-radius: 0 .45rem .45rem 0;
+  font: 460 2.2rem/1 var(--display);
+  color: var(--honey);
+}
+.fit { animation: lock .25s both; }
+@keyframes lock { from { opacity: .4; transform: translateX(14%); } }
+.choices, .results, .tabs, .guesses {
+  display: grid;
+  width: min(100%, 23rem);
+  gap: clamp(.55rem, 3cqi, 1rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.choices { width: min(80cqi, 20rem); }
+.panel .choice {
+  overflow: hidden;
+  border: 2px solid #7c969d;
+  border-radius: .5rem;
+  padding-bottom: .2rem;
+  line-height: 1.7;
+}
+.panel .choice[data-state="fit"] { background: var(--mint); border-color: var(--mint); color: var(--ink); }
+.panel .choice[data-state="miss"] { background: #ffac99; border-color: #ffac99; color: var(--ink); }
+.panel .choice[data-state="idle"] { opacity: .55; }
+.results { width: 100%; gap: 2.5%; margin-block: .75rem; }
+.results .joined { width: 100%; margin-bottom: .6rem; }
+.results b, .results div > span:last-child { display: block; font-size: clamp(.79rem, 3.6cqi, .98rem); }
+.results b { color: var(--mint); }
+.map { padding-top: 0; }
+.diagram {
+  width: 100%;
+  background: #10313d url('/portfolio/2027/articles/grok-5-540-strips/lilies.webp') center / cover;
+  border-radius: .55rem;
+  overflow: hidden;
+}
+.diagram svg { display: block; width: 100%; }
+.diagram[data-counting="true"] svg { background: #03142784; }
+.markers { font: 730 46px var(--font-archivo), sans-serif; }
+.guesses { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.guesses button { font: 540 1.4rem/1 var(--display); }
+.tabs {
+  gap: .4rem;
+  grid-template-columns: 1fr 1.2fr .63fr;
+  width: min(100%, 28rem);
+}
+.tabs button { padding: .4rem .25rem; font-size: clamp(.82rem, 3.8cqi, .99rem); line-height: 1.1; }
+.tabs button[aria-pressed="true"] { border-color: #fff4de; background: #fff4de; color: var(--ink); }
+.tabs button:first-child[aria-pressed="true"] { background: var(--honey); border-color: var(--honey); }
+.tabs button:nth-child(2)[aria-pressed="true"] { background: var(--mint); border-color: var(--mint); }
+.total .hint { margin-bottom: .25rem; }
+.total span:first-of-type { color: var(--honey); }
+.total span:nth-of-type(2), .tabs:has(button:nth-child(2)[aria-pressed="true"]) + .total span { color: var(--mint); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (hover: hover) {
+  .panel button:not(:disabled):not([aria-disabled="true"]):hover { border-color: var(--honey); background-color: #294051; color: #fff; }
+  .panel .go:not(:disabled):hover { color: var(--ink); background-color: #ffe1a4; }
+}
+@media (max-height: 620px) {
+  .game { padding-block: .75rem; gap: .7rem; min-height: 0; }
+  .game > .joined { width: min(49cqi, 9rem); }
+  .choices { width: min(80cqi, 15rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel button { transition: none; }
+  .fit { animation: none; }
+}

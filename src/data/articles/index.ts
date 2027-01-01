@@ -1,3 +1,4 @@
+import { stripStory } from './grok-5-540-strips'
 import { auction } from './ai-auction'
 import { fivePhrases } from './ai-five-phrases'
 import { hiddenMessage } from './ai-hidden-message'
@@ -18,6 +19,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  stripStory,
   auction,
   fivePhrases,
   hiddenMessage,
@@ -43,6 +45,8 @@ export const articlePath = (slug: string) => `/articles/${slug}`
 // Connections across topics that a date sort would miss. New stories also
 // surface automatically alongside other work on the same subject.
 const pairs: [Article, Article][] = [
+  [stripStory, hiddenMessage],
+  [stripStory, grokReview],
   [fivePhrases, aiMemory],
   [fivePhrases, hiddenMessage],
   [hiddenMessage, fireflyEffect],
