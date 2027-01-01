@@ -1,3 +1,4 @@
+import { auction } from './ai-auction'
 import { fivePhrases } from './ai-five-phrases'
 import { hiddenMessage } from './ai-hidden-message'
 import { secretVote } from './ai-secret-vote'
@@ -17,6 +18,7 @@ import { portfolioRedesign } from './portfolio-redesign-with-astra'
 import type { Article } from './types'
 
 const entries: Article[] = [
+  auction,
   fivePhrases,
   hiddenMessage,
   secretVote,
@@ -55,6 +57,8 @@ const pairs: [Article, Article][] = [
   [figureRobots, anthropicAiAgents],
   [aiMemory, twoHalves],
   [practiceWorld, radialSymmetry],
+  [auction, fireflyEffect],
+  [auction, secretVote],
 ]
 
 export function readingSuggestions(current: Article) {
